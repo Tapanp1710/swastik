@@ -30,8 +30,11 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-/* no CSS smooth scrolling: it fights GSAP's scrollTo. scrollbar-gutter: no layout jump when scroll is locked */
-html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+/* no CSS smooth scrolling: it fights GSAP's scrollTo */
+html { -webkit-text-size-adjust: 100%; }
+/* scrollbars hidden everywhere (wheel, touch and keys still scroll); no scrollbar also means no layout jump when scroll locks */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
 body {
   margin: 0; font-family: var(--body); font-size: 16px; line-height: 1.6;
   color: var(--ink); background: var(--cream); overflow-x: hidden; -webkit-font-smoothing: antialiased;
@@ -149,8 +152,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
 }
 /* header slides away on scroll down: move the bar up so cards don't show in the gap */
 body:has(.site-header.is-hidden) .filters { top: 8px; }
-.chips { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
-.chips::-webkit-scrollbar { display: none; }
+.chips { display: flex; gap: 4px; overflow-x: auto; }
 .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 1em; border-radius: 999px; font-weight: 600; font-size: .9rem; white-space: nowrap; }
 .chip span { font-size: .72rem; color: var(--muted); }
 .chip:hover { background: var(--cream-2); }
