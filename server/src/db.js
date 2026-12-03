@@ -1,0 +1,79 @@
+/* Data access: Supabase when configured, otherwise the bundled catalogue
+   and an in-memory order store (handy for local development). */
+import { readFileSync } from "node:fs";
+import { createClient } from "@supabase/supabase-js";
+import { config } from "./config.js";
+
+const catalogue = JSON.parse(
+  readFileSync(new URL("../../shared/catalogue.json", import.meta.url), "utf8")
+);
+
+export const supabase =
+  config.supabase.url && config.supabase.serviceKey
+    ? createClient(config.supabase.url, config.supabase.serviceKey, { auth: { persistSession: false } })
+    : null;
+
+const memoryOrders = new Map();
+const memoryMessages = [];
+
+function fromRow(r) {
+  return {
+    id: r.id, name: r.name, te: r.name_te, cat: r.category, desc: r.description,
+    art: r.art, badge: r.badge, image: r.image_url, variants: r.variants
+  };
+}
+
+let cache = { at: 0, data: null };
+const CACHE_MS = 60_000;
+
+export async function getProducts() {
+  if (!supabase) return catalogue.products;
+  if (cache.data && Date.now() - cache.at < CACHE_MS) return cache.data;
+  const { data, error } = await supabase
+    .from("products")
+    .select("*")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true });
+  if (error) {
+    console.error("[db] products query failed, using bundled catalogue:", error.message);
+    return catalogue.products;
+  }
+  cache = { at: Date.now(), data: data.map(fromRow) };
+  return cache.data;
+}
+
+export async function insertOrder(order) {
+  if (!supabase) {
+    const row = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...order };
+    memoryOrders.set(row.id, row);
+    return row;
+  }
+  const { data, error } = await supabase.from("orders").insert(order).select().single();
+  if (error) throw new Error("Could not save order: " + error.message);
+  return data;
+}
+
+export async function getOrder(id) {
+  if (!supabase) return memoryOrders.get(id) || null;
+  const { data, error } = await supabase.from("orders").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function updateOrder(id, patch) {
+  if (!supabase) {
+    const row = memoryOrders.get(id);
+    if (!row) return null;
+    Object.assign(row, patch);
+    return row;
+  }
+  const { data, error } = await supabase.from("orders").update(patch).eq("id", id).select().single();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function insertMessage(msg) {
+  if (!supabase) { memoryMessages.push({ ...msg, created_at: new Date().toISOString() }); return; }
+  const { error } = await supabase.from("contact_messages").insert(msg);
+  if (error) throw new Error(error.message);
+}
