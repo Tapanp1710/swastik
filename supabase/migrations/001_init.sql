@@ -1,5 +1,5 @@
 -- =========================================================
--- PITHIN Home Food — Supabase schema
+-- SWASTIK Home Food — Supabase schema
 -- Run in Supabase Dashboard → SQL Editor (or `supabase db push`).
 -- Amounts are stored in whole rupees (INR).
 -- =========================================================

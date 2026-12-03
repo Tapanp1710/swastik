@@ -3,7 +3,7 @@ import catalogue from "../../../shared/catalogue.json";
 import { api } from "../lib/api.js";
 import { SITE } from "../config.js";
 
-const CART_KEY = "pithin_cart_v1";
+const CART_KEY = "swastik_cart_v1";
 const ShopContext = createContext(null);
 
 function readCart() {
@@ -90,7 +90,7 @@ export function ShopProvider({ children }) {
 export const useShop = () => useContext(ShopContext);
 
 /* Buy Now: a single-item checkout that skips the cart */
-const BUY_KEY = "pithin_buynow_v1";
+const BUY_KEY = "swastik_buynow_v1";
 export const buyNow = {
   set: (id, w, qty = 1) => { try { sessionStorage.setItem(BUY_KEY, JSON.stringify({ id, w, qty })); } catch { /* ignore */ } },
   get: () => { try { return JSON.parse(sessionStorage.getItem(BUY_KEY)); } catch { return null; } },

@@ -39,7 +39,7 @@ export function Loader() {
           <rect className="loader-fill" x="14" y="30" width="52" height="64" rx="6" fill="#F2711C" />
         </svg>
       </div>
-      <p className="loader-word">PITHIN</p>
+      <p className="loader-word">SWASTIK</p>
     </div>
   );
 }
@@ -50,7 +50,7 @@ export function Footer() {
     <footer className="site-footer">
       <div className="container footer-grid">
         <div>
-          <Link className="brand" to="/"><BrandMark /><span className="brand-text">PITHIN<small>Home Food</small></span></Link>
+          <Link className="brand" to="/"><BrandMark /><span className="brand-text">SWASTIK<small>Home Food</small></span></Link>
           <p className="muted">Traditional Telugu snacks, sweets and podis — made at home with love.</p>
         </div>
         <div>
@@ -67,7 +67,7 @@ export function Footer() {
         </div>
       </div>
       <div className="container footer-bottom">
-        <span>© {new Date().getFullYear()} PITHIN Home Food. All rights reserved.</span>
+        <span>© {new Date().getFullYear()} SWASTIK Home Food. All rights reserved.</span>
         <span>Made with ❤ at home.</span>
       </div>
     </footer>

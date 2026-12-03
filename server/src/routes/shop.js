@@ -15,7 +15,7 @@ const bad = (res, msg, code = 400) => res.status(code).json({ error: msg });
 function orderNumber() {
   const d = new Date();
   const ymd = d.toISOString().slice(2, 10).replace(/-/g, "");
-  return "PHF-" + ymd + "-" + crypto.randomBytes(3).toString("hex").toUpperCase();
+  return "SHF-" + ymd + "-" + crypto.randomBytes(3).toString("hex").toUpperCase();
 }
 
 function publicOrder(o) {

@@ -74,7 +74,7 @@ export function createJar(canvas, state, onReady) {
       g.lineWidth = 3; g.setLineDash([14, 12]); roundRect(g, cx - 528, cy - 170, 1056, 340, 170); g.stroke(); g.setLineDash([]);
       g.textAlign = "center"; g.textBaseline = "middle";
       g.fillStyle = "#D9480F"; g.font = "800 190px Fraunces, Georgia, serif";
-      g.fillText("PITHIN", cx, cy - 22);
+      g.fillText("SWASTIK", cx, cy - 22);
       g.fillStyle = "#7A3A06"; g.font = "600 58px Poppins, Arial, sans-serif";
       g.fillText("H O M E   F O O D", cx, cy + 112);
       // side decorations
@@ -108,7 +108,7 @@ export function createJar(canvas, state, onReady) {
     g.strokeStyle = "rgba(255,240,200,.6)"; g.lineWidth = 6;
     g.beginPath(); g.arc(256, 256, 200, 0, Math.PI * 2); g.stroke();
     g.fillStyle = "#FFF6DA"; g.textAlign = "center"; g.textBaseline = "middle";
-    g.font = "800 150px Fraunces, Georgia, serif"; g.fillText("P", 256, 268);
+    g.font = "800 150px Fraunces, Georgia, serif"; g.fillText("S", 256, 268);
     var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
 

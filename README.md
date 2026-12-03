@@ -1,6 +1,6 @@
-# PITHIN Home Food
+# SWASTIK Home Food
 
-Storefront for PITHIN Home Food: homemade Telugu snacks, sweets and podis.
+Storefront for SWASTIK Home Food: homemade Telugu snacks, sweets and podis.
 
 - **Frontend:** React 18 + Vite, GSAP ScrollTrigger + Flip, Lenis smooth scroll, Three.js (3D jar)
 - **Backend:** Node.js + Express (`/api`)

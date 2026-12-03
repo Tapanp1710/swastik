@@ -30,5 +30,5 @@ app.use((err, _req, res, _next) => {
 });
 
 app.listen(config.port, () => {
-  console.log(`PITHIN API on http://localhost:${config.port}  ·  db: ${supabase ? "supabase" : "in-memory"}  ·  payments: ${paymentsLive ? "razorpay" : "demo"}`);
+  console.log(`SWASTIK API on http://localhost:${config.port}  ·  db: ${supabase ? "supabase" : "in-memory"}  ·  payments: ${paymentsLive ? "razorpay" : "demo"}`);
 });

@@ -191,7 +191,7 @@ export default function Home() {
       {/* ============ HERO: 3D jar spins 360° with scroll ============ */}
       <section className="hero" id="top">
         <div className="hero-bg" aria-hidden="true">
-          <div className="hero-word">PITHIN</div>
+          <div className="hero-word">SWASTIK</div>
           <div className="sun" />
         </div>
         <div className="spices" aria-hidden="true">
@@ -252,7 +252,7 @@ export default function Home() {
       <section className="shop" id="shop">
         <div className="container">
           <div className="section-head">
-            <p className="eyebrow" data-reveal>The PITHIN pantry</p>
+            <p className="eyebrow" data-reveal>The SWASTIK pantry</p>
             <h2 className="section-title" data-split>Fresh from our kitchen</h2>
             <p className="section-sub" data-reveal data-delay=".1">Pick a favourite, choose your pack size and we'll make it fresh for you.</p>
           </div>
@@ -301,7 +301,7 @@ export default function Home() {
       <section className="why">
         <div className="container">
           <div className="section-head">
-            <p className="eyebrow" data-reveal>Why PITHIN</p>
+            <p className="eyebrow" data-reveal>Why SWASTIK</p>
             <h2 className="section-title" data-split>Made the way it should be</h2>
           </div>
           <div className="why-grid">
@@ -351,7 +351,7 @@ export default function Home() {
               <p>Order today — we'll start frying tomorrow morning.</p>
               <div className="hero-ctas">
                 <Link to="/#shop" className="btn btn-light btn-lg">Order now</Link>
-                <a href={waHref("Hi PITHIN Home Food! I'd like to place an order.")} target="_blank" rel="noopener noreferrer" className="btn btn-ghost-light btn-lg">Chat on WhatsApp</a>
+                <a href={waHref("Hi SWASTIK Home Food! I'd like to place an order.")} target="_blank" rel="noopener noreferrer" className="btn btn-ghost-light btn-lg">Chat on WhatsApp</a>
               </div>
             </div>
             <div className="cta-art" aria-hidden="true">

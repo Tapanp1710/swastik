@@ -10,7 +10,7 @@ export function BrandMark() {
       <rect x="10" y="2" width="20" height="8" rx="2" fill="#F2711C" />
       <path d="M8 12h24c3 0 4 2 4 4v26c0 3-2 5-5 5H9c-3 0-5-2-5-5V16c0-2 1-4 4-4z" fill="#FFC83D" />
       <rect x="4" y="22" width="32" height="12" fill="#fff" />
-      <text x="20" y="31" textAnchor="middle" fontSize="9" fontWeight="800" fill="#D9480F" fontFamily="Fraunces, serif">P</text>
+      <text x="20" y="31" textAnchor="middle" fontSize="9" fontWeight="800" fill="#D9480F" fontFamily="Fraunces, serif">S</text>
     </svg>
   );
 }
@@ -42,9 +42,9 @@ export default function Header() {
 
   return (
     <header className={cls}>
-      <Link className="brand" to="/" aria-label="PITHIN Home Food home">
+      <Link className="brand" to="/" aria-label="SWASTIK Home Food home">
         <BrandMark />
-        <span className="brand-text">PITHIN<small>Home Food</small></span>
+        <span className="brand-text">SWASTIK<small>Home Food</small></span>
       </Link>
       <nav className="nav" aria-label="Main">
         <NavLink to="/" end className={({ isActive }) => (isActive && !location.hash ? "is-active" : "")}>Home</NavLink>

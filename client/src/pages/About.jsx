@@ -71,7 +71,7 @@ export default function About() {
           ))}
         </div>
         <div className="container about-hero-inner">
-          <p className="eyebrow">About PITHIN Home Food</p>
+          <p className="eyebrow">About SWASTIK Home Food</p>
           <h1 className="hero-title">
             <span className="line"><span>Made at home.</span></span>{" "}
             <span className="line"><span>Shared with <em>love.</em></span></span>
@@ -86,7 +86,7 @@ export default function About() {
           <p className="eyebrow" data-reveal>Our story</p>
           <h2 className="section-title" data-split>It started with amma's kitchen</h2>
           <p data-reveal>Every festival at home meant the smell of murukulu frying, ariselu cooling on banana leaves and fresh podi being ground for the week. Friends and neighbours kept asking for “just one more box”.</p>
-          <p data-reveal>PITHIN Home Food is how we share it. Same recipes, same hands, same care — packed fresh and sent to your door.</p>
+          <p data-reveal>SWASTIK Home Food is how we share it. Same recipes, same hands, same care — packed fresh and sent to your door.</p>
           <div className="stats">
             <div data-reveal="tilt"><strong><span data-count="100">0</span>%</strong><span>Homemade</span></div>
             <div data-reveal="tilt" data-delay=".1"><strong><span data-count="0">0</span></strong><span>Preservatives</span></div>
@@ -128,7 +128,7 @@ export default function About() {
 
         <div className="contact-cards">
           <a className="contact-card" href={telHref(c.phone)}><span className="cc-icon">📞</span><span className="cc-label">Call us</span><strong>{c.phone}</strong></a>
-          <a className="contact-card" href={waHref("Hi PITHIN Home Food!")} target="_blank" rel="noopener noreferrer"><span className="cc-icon">💬</span><span className="cc-label">WhatsApp</span><strong>Chat with us</strong></a>
+          <a className="contact-card" href={waHref("Hi SWASTIK Home Food!")} target="_blank" rel="noopener noreferrer"><span className="cc-icon">💬</span><span className="cc-label">WhatsApp</span><strong>Chat with us</strong></a>
           <a className="contact-card" href={"mailto:" + c.email}><span className="cc-icon">✉️</span><span className="cc-label">Email</span><strong>{c.email}</strong></a>
           <div className="contact-card"><span className="cc-icon">📍</span><span className="cc-label">Kitchen</span><strong>{c.address}</strong><span className="muted small">{c.hours}</span></div>
         </div>

@@ -17,7 +17,7 @@ export default function Checkout() {
   const t = totals(lines);
 
   const [form, setForm] = useState(() => {
-    try { return { ...EMPTY, ...JSON.parse(localStorage.getItem("pithin_customer") || "{}") }; } catch { return EMPTY; }
+    try { return { ...EMPTY, ...JSON.parse(localStorage.getItem("swastik_customer") || "{}") }; } catch { return EMPTY; }
   });
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
@@ -63,7 +63,7 @@ export default function Checkout() {
     e.preventDefault();
     setError("");
     if (!lines.length || !validate()) return;
-    try { localStorage.setItem("pithin_customer", JSON.stringify({ ...form, notes: "" })); } catch { /* ignore */ }
+    try { localStorage.setItem("swastik_customer", JSON.stringify({ ...form, notes: "" })); } catch { /* ignore */ }
     setBusy(true);
     try {
       const res = await api("/orders", {
@@ -111,7 +111,7 @@ export default function Checkout() {
 
   /* ---------- success ---------- */
   if (done) {
-    const msg = `Hi PITHIN Home Food! My order ${done.orderNumber} (${formatPrice(done.total)}) is placed.`;
+    const msg = `Hi SWASTIK Home Food! My order ${done.orderNumber} (${formatPrice(done.total)}) is placed.`;
     return (
       <div ref={root} className="checkout container">
         <div className="success-card co-panel">
