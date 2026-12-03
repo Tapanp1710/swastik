@@ -6,10 +6,10 @@ import { useScroll } from "../context/ScrollContext.jsx";
 export function BrandMark() {
   return (
     <svg className="brand-mark" viewBox="0 0 40 48" aria-hidden="true">
-      <rect x="10" y="2" width="20" height="8" rx="2" fill="#F2711C" />
-      <path d="M8 12h24c3 0 4 2 4 4v26c0 3-2 5-5 5H9c-3 0-5-2-5-5V16c0-2 1-4 4-4z" fill="#FFC83D" />
-      <rect x="4" y="22" width="32" height="12" fill="#fff" />
-      <text x="20" y="31" textAnchor="middle" fontSize="9" fontWeight="800" fill="#D9480F" fontFamily="Fraunces, serif">S</text>
+      <rect x="10" y="2" width="20" height="8" rx="2" fill="#8C0037" />
+      <path d="M8 12h24c3 0 4 2 4 4v26c0 3-2 5-5 5H9c-3 0-5-2-5-5V16c0-2 1-4 4-4z" fill="#EF9300" />
+      <rect x="4" y="22" width="32" height="12" fill="#FFFADA" />
+      <text x="20" y="31" textAnchor="middle" fontSize="9" fontWeight="800" fill="#8C0037" fontFamily="Fraunces, serif">S</text>
     </svg>
   );
 }

@@ -81,7 +81,7 @@ export default function Checkout() {
           name: SITE.brand,
           description: "Order " + res.order.orderNumber,
           prefill: res.payment.prefill,
-          theme: { color: "#F2711C" },
+          theme: { color: "#8C0037" },
           handler: async (resp) => {
             try {
               const v = await api("/payments/verify", { method: "POST", body: { orderId: res.order.id, ...resp } });
@@ -116,8 +116,8 @@ export default function Checkout() {
       <div ref={root} className="checkout container">
         <div className="success-card co-panel">
           <svg className="tick" viewBox="0 0 52 52" aria-hidden="true">
-            <circle cx="26" cy="26" r="24" fill="#FFC83D" />
-            <path className="tick-path" d="M15 27l7 7 15-16" fill="none" stroke="#7A3A06" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="60" />
+            <circle cx="26" cy="26" r="24" fill="#EF9300" />
+            <path className="tick-path" d="M15 27l7 7 15-16" fill="none" stroke="#8C0037" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="60" />
           </svg>
           <h1>Thank you, {done.customerName.split(" ")[0]}!</h1>
           <p className="lead">Your order <strong>{done.orderNumber}</strong> is confirmed. We'll confirm on WhatsApp or phone before it ships.</p>

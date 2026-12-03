@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useShop, buyNow } from "../context/ShopContext.jsx";
-import { gsap, useGSAP } from "../lib/motion.js";
+import { gsap, ScrollTrigger, useGSAP } from "../lib/motion.js";
 import { waHref } from "../config.js";
+import { useScroll } from "../context/ScrollContext.jsx";
 import Jar3D from "../components/Jar3D.jsx";
 import ProductCard from "../components/ProductCard.jsx";
 
@@ -16,7 +17,8 @@ export default function Home() {
   const { products, categories, add, toast, openCart } = useShop();
   const navigate = useNavigate();
   const root = useRef(null);
-  const jarState = useRef({ progress: 0, rot: 0, mx: 0, my: 0, tx: 0, ty: 0, visible: true, ready: false });
+  const { stop: scrollStop, start: scrollStart } = useScroll();
+  const jarState = useRef({ progress: 0, lid: 0, mx: 0, my: 0, tx: 0, ty: 0, visible: true, ready: false });
   const fallbackRef = useRef(null);
 
   const [cat, setCat] = useState("all");
@@ -46,17 +48,45 @@ export default function Home() {
   };
   const onBuy = (p, w) => { buyNow.set(p.id, w, 1); navigate("/checkout?buy=1"); };
 
-  // The jar turns as the hero scrolls out of view. No pinning, so the page scrolls normally.
+  // Jar intro, ~1.8s, started by the first scroll past the hero: page glides to the jar scene
+  // (scroll locked), the jar rises in and spins 360°, the lid unscrews, then the page glides on
+  // to the shop. Scrolling back to the hero resets it. Reduced motion: none of this, the jar just sits there.
   useGSAP(() => {
-    gsap.to({}, {
-      scrollTrigger: {
-        trigger: root.current.querySelector(".hero"), start: "top top", end: "bottom top", scrub: true,
-        onUpdate: (self) => {
-          jarState.current.progress = self.progress;
-          if (fallbackRef.current) fallbackRef.current.style.transform = `rotateY(${self.progress * 360}deg)`;
-        }
-      }
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const scene = root.current.querySelector(".jar-scene");
+      const filters = root.current.querySelector(".filters");
+      const jar = jarState.current;
+      const spinFallback = () => { if (fallbackRef.current) fallbackRef.current.style.transform = `rotateY(${jar.progress * 360}deg)`; };
+
+      // jar only, no scroll tweens, so rewinding it never moves the page
+      const intro = gsap.timeline({ paused: true })
+        .fromTo(scene.querySelector(".jar-stage"), { autoAlpha: 0, y: 140, scale: 0.7 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.7, ease: "power3.out" }, 0)
+        .to(jar, { progress: 1, duration: 0.85, ease: "power3.inOut", onUpdate: spinFallback }, 0.15)
+        .to(jar, { lid: 1, duration: 0.45, ease: "power2.out" }, 0.85);
+
+      let busy = false, glide;
+      const release = () => { busy = false; scrollStart(); };
+      const play = () => {
+        if (busy) return;
+        if (scene.getBoundingClientRect().top <= 0) { intro.progress(1); return; } // jumped past it
+        busy = true;
+        window.scrollTo({ top: window.scrollY, behavior: "instant" }); // cancel any native smooth scroll (#shop link)
+        scrollStop();
+        intro.restart();
+        glide = gsap.timeline({ onComplete: release })
+          .to(window, { scrollTo: { y: scene }, duration: 0.6, ease: "power2.inOut" })
+          .to(window, { scrollTo: { y: filters, offsetY: 24 }, duration: 0.65, ease: "power2.inOut" }, 1.15);
+      };
+
+      ScrollTrigger.create({
+        trigger: scene, start: "top 92%",
+        onEnter: play,
+        onLeaveBack: () => { if (!busy) intro.pause(0); }
+      });
+      return () => { glide && glide.kill(); if (busy) release(); };
     });
+    return () => mm.revert();
   }, { scope: root });
 
   return (
@@ -71,8 +101,11 @@ export default function Home() {
               <Link to="/about" className="btn btn-outline btn-lg">Our story</Link>
             </div>
           </div>
-          <Jar3D stateRef={jarState} fallbackRef={fallbackRef} />
         </div>
+      </section>
+
+      <section className="jar-scene">
+        <Jar3D stateRef={jarState} fallbackRef={fallbackRef} />
       </section>
 
       <section className="shop" id="shop">

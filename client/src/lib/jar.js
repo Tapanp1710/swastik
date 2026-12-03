@@ -1,7 +1,7 @@
 /* =========================================================
-   3D pickle jar (Three.js) — rotates 360° with scroll.
+   3D pickle jar (Three.js) — spins 360°, then the lid comes off.
    createJar(canvas, state) → dispose()
-   state.progress (0..1) is written by the page's ScrollTrigger.
+   state.progress (spin) and state.lid (0..1) are tweened by the page.
    ========================================================= */
 import * as THREE from "three";
 
@@ -56,26 +56,26 @@ export function createJar(canvas, state, onReady) {
     function draw() {
       g.clearRect(0, 0, W, H);
       var grd = g.createLinearGradient(0, 0, 0, H);
-      grd.addColorStop(0, "#FFE27A"); grd.addColorStop(0.5, "#FFC83D"); grd.addColorStop(1, "#FFB627");
+      grd.addColorStop(0, "#FFDFA3"); grd.addColorStop(0.5, "#FFCD7C"); grd.addColorStop(1, "#EF9300");
       g.fillStyle = grd; g.fillRect(0, 0, W, H);
-      // orange bands with scallops
-      g.fillStyle = "#F2711C"; g.fillRect(0, 0, W, 70); g.fillRect(0, H - 70, W, 70);
+      // raspberry bands with scallops
+      g.fillStyle = "#8C0037"; g.fillRect(0, 0, W, 70); g.fillRect(0, H - 70, W, 70);
       for (var x = 0; x < W + 40; x += 56) {
         g.beginPath(); g.arc(x, 70, 28, 0, Math.PI); g.fill();
         g.beginPath(); g.arc(x, H - 70, 28, Math.PI, 0); g.fill();
       }
-      g.fillStyle = "#FFF6DA";
+      g.fillStyle = "#FFFADA";
       for (var d = 20; d < W; d += 56) { g.beginPath(); g.arc(d, 35, 7, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(d, H - 35, 7, 0, Math.PI * 2); g.fill(); }
       // central white badge
       var cx = W / 2, cy = H / 2;
-      g.fillStyle = "#FFFBF2";
+      g.fillStyle = "#FFFADA";
       roundRect(g, cx - 560, cy - 200, 1120, 400, 200); g.fill();
-      g.lineWidth = 10; g.strokeStyle = "#F2711C"; g.stroke();
+      g.lineWidth = 10; g.strokeStyle = "#E94584"; g.stroke();
       g.lineWidth = 3; g.setLineDash([14, 12]); roundRect(g, cx - 528, cy - 170, 1056, 340, 170); g.stroke(); g.setLineDash([]);
       g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillStyle = "#D9480F"; g.font = "800 190px Fraunces, Georgia, serif";
+      g.fillStyle = "#8C0037"; g.font = "800 190px Fraunces, Georgia, serif";
       g.fillText("SWASTIK", cx, cy - 22);
-      g.fillStyle = "#7A3A06"; g.font = "600 58px Poppins, Arial, sans-serif";
+      g.fillStyle = "#6E002B"; g.font = "600 58px Poppins, Arial, sans-serif";
       g.fillText("H O M E   F O O D", cx, cy + 112);
       // side decorations
       [cx - 790, cx + 790].forEach(function (sx, idx) {
@@ -83,7 +83,7 @@ export function createJar(canvas, state, onReady) {
         g.fillStyle = "#D7261E"; g.beginPath(); g.moveTo(-90, 0); g.bezierCurveTo(-40, -50, 60, -40, 110, 30); g.bezierCurveTo(40, 0, -40, 20, -90, 22); g.closePath(); g.fill();
         g.strokeStyle = "#2F7A1F"; g.lineWidth = 14; g.lineCap = "round"; g.beginPath(); g.moveTo(-90, 10); g.quadraticCurveTo(-120, -10, -112, -50); g.stroke();
         g.restore();
-        g.fillStyle = "#7A3A06"; g.font = "600 40px Poppins, Arial, sans-serif";
+        g.fillStyle = "#6E002B"; g.font = "600 40px Poppins, Arial, sans-serif";
         g.fillText(idx ? "NO PRESERVATIVES" : "HOMEMADE", sx, cy + 130);
         g.font = "500 44px 'Noto Sans Telugu', sans-serif";
         g.fillText(idx ? "స్వచ్ఛమైనది" : "ఇంటి రుచి", sx, cy - 120);
@@ -103,11 +103,11 @@ export function createJar(canvas, state, onReady) {
   function lidTopTexture(THREE) {
     var c = makeCanvas(512, 512), g = c.getContext("2d");
     var grd = g.createRadialGradient(220, 200, 20, 256, 256, 256);
-    grd.addColorStop(0, "#FFB066"); grd.addColorStop(1, "#E8590C");
+    grd.addColorStop(0, "#E94584"); grd.addColorStop(1, "#8C0037");
     g.fillStyle = grd; g.fillRect(0, 0, 512, 512);
     g.strokeStyle = "rgba(255,240,200,.6)"; g.lineWidth = 6;
     g.beginPath(); g.arc(256, 256, 200, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = "#FFF6DA"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = "#FFFADA"; g.textAlign = "center"; g.textBaseline = "middle";
     g.font = "800 150px Fraunces, Georgia, serif"; g.fillText("S", 256, 268);
     var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
@@ -115,7 +115,7 @@ export function createJar(canvas, state, onReady) {
   function shadowTexture(THREE) {
     var c = makeCanvas(256, 256), g = c.getContext("2d");
     var grd = g.createRadialGradient(128, 128, 10, 128, 128, 128);
-    grd.addColorStop(0, "rgba(122,58,6,.45)"); grd.addColorStop(0.5, "rgba(122,58,6,.15)"); grd.addColorStop(1, "rgba(122,58,6,0)");
+    grd.addColorStop(0, "rgba(90,0,35,.45)"); grd.addColorStop(0.5, "rgba(90,0,35,.15)"); grd.addColorStop(1, "rgba(90,0,35,0)");
     g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
     var t = new THREE.CanvasTexture(c); return t;
   }
@@ -135,7 +135,7 @@ export function createJar(canvas, state, onReady) {
     // studio environment for reflections (built in-code, no HDR download)
     var pmrem = new THREE.PMREMGenerator(renderer);
     var env = new THREE.Scene();
-    env.background = new THREE.Color(0xffe7b0);
+    env.background = new THREE.Color(0xfffada);
     function panel(color, x, y, z, w, h) {
       var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: color, side: THREE.DoubleSide }));
       m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m);
@@ -148,7 +148,7 @@ export function createJar(canvas, state, onReady) {
 
     var key = new THREE.DirectionalLight(0xfff1d6, 2.4); key.position.set(4, 6, 6); scene.add(key);
     var rim = new THREE.DirectionalLight(0xffa94d, 2.0); rim.position.set(-5, 3, -4); scene.add(rim);
-    scene.add(new THREE.HemisphereLight(0xfff6e0, 0xf2a14a, 0.6));
+    scene.add(new THREE.HemisphereLight(0xfff6e0, 0xef9300, 0.6));
 
     var jar = new THREE.Group();
     var spin = new THREE.Group();     // receives scroll rotation
@@ -205,7 +205,7 @@ export function createJar(canvas, state, onReady) {
 
     // lid
     var lid = new THREE.Group();
-    var lidMat = new THREE.MeshPhysicalMaterial({ color: 0xf2711c, metalness: 0.45, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.12 });
+    var lidMat = new THREE.MeshPhysicalMaterial({ color: 0x8c0037, metalness: 0.45, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.12 });
     var lidBody = new THREE.Mesh(new THREE.CylinderGeometry(0.97, 0.97, 0.38, 96, 1, true), lidMat);
     lid.add(lidBody);
     var lidTop = new THREE.Mesh(new THREE.CircleGeometry(0.97, 96), new THREE.MeshPhysicalMaterial({ map: lidTopTexture(THREE), metalness: 0.35, roughness: 0.3, clearcoat: 1 }));
@@ -251,11 +251,11 @@ export function createJar(canvas, state, onReady) {
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       var fovR = THREE.MathUtils.degToRad(camera.fov / 2);
-      var needH = (3.6 / 2) / Math.tan(fovR);
+      var needH = (4.4 / 2) / Math.tan(fovR); // jar plus the lid lifted mid-spin
       var needW = (3.4 / 2) / (Math.tan(fovR) * camera.aspect);
       var dist = Math.max(needH, needW) * 1.08;
-      camera.position.set(0, 2.2, dist);
-      camera.lookAt(0, 1.45, 0);
+      camera.position.set(0, 2.5, dist);
+      camera.lookAt(0, 1.8, 0);
       camera.updateProjectionMatrix();
     }
     var ro = new ResizeObserver(resize);
@@ -282,10 +282,8 @@ export function createJar(canvas, state, onReady) {
       var t = clock.getElapsedTime();
       var p = state.progress;
 
-      // 360° rotation driven by scroll (+ a gentle idle sway at the top)
-      var target = p * TAU + Math.sin(t * 0.6) * 0.12 * (1 - Math.min(1, p * 8));
-      state.rot += (target - state.rot) * 0.08;
-      spin.rotation.y = state.rot;
+      // 360° spin, already eased by the page's timeline (+ a gentle idle sway before it starts)
+      spin.rotation.y = p * TAU + Math.sin(t * 0.6) * 0.12 * (1 - Math.min(1, p * 8));
 
       // pointer tilt
       state.mx += (state.tx - state.mx) * 0.05;
@@ -294,17 +292,19 @@ export function createJar(canvas, state, onReady) {
       jar.rotation.z = -state.mx * 0.08;
       jar.position.y = Math.sin(t * 1.4) * 0.06;
 
-      // lid lifts and twists open mid-way through the spin
-      var bump = Math.sin(Math.min(1, Math.max(0, (p - 0.3) / 0.4)) * Math.PI);
-      var b = smooth(Math.max(0, bump));
-      lid.position.y = lidBaseY + b * 0.75;
-      lid.rotation.y = b * 1.4;
-      lid.rotation.z = b * 0.18;
+      // lid opens after the spin (state.lid 0..1): unscrews on the thread, then lifts and tips off
+      var l = state.lid || 0;
+      var twist = smooth(Math.min(1, l / 0.55));
+      var lift = smooth(Math.max(0, (l - 0.35) / 0.65));
+      lid.position.y = lidBaseY + twist * 0.08 + lift * 0.8;
+      lid.position.x = lift * 0.22;
+      lid.rotation.y = -twist * 2.4;
+      lid.rotation.z = -lift * 0.3;
 
       // slight zoom pulse
       var sc = 1 + Math.sin(p * Math.PI) * 0.06;
       jar.scale.setScalar(sc);
-      shadow.scale.setScalar(1 - b * 0.08 + Math.sin(t * 1.4) * -0.03);
+      shadow.scale.setScalar(1 - lift * 0.05 + Math.sin(t * 1.4) * -0.03);
 
       specks.children.forEach(function (m) {
         var d = m.userData;
