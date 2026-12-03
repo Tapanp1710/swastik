@@ -2,6 +2,7 @@
   "name": "swastik-home-food",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "SWASTIK Home Food — React storefront + Node.js API + Supabase",
   "workspaces": [
     "client",
