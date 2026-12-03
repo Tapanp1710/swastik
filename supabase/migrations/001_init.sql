@@ -88,3 +88,6 @@ on conflict (id) do update set
   name = excluded.name, name_te = excluded.name_te, category = excluded.category,
   description = excluded.description, art = excluded.art, badge = excluded.badge,
   variants = excluded.variants, sort_order = excluded.sort_order, updated_at = now();
+
+-- Product photos live in client/public/products/<id>.jpg (only fills rows that have none yet)
+update public.products set image_url = '/products/' || id || '.jpg' where image_url is null;
