@@ -48,7 +48,7 @@ export default function Home() {
   };
   const onBuy = (p, w) => { buyNow.set(p.id, w, 1); navigate("/checkout?buy=1"); };
 
-  // Jar intro, ~1.8s, started by the first scroll past the hero: page glides to the jar scene
+  // Jar intro, ~4.2s, started by the first scroll past the hero: page glides to the jar scene
   // (scroll locked), the jar rises in and spins 360°, the lid unscrews, then the page glides on
   // to the shop. Scrolling back to the hero resets it. Reduced motion: none of this, the jar just sits there.
   useGSAP(() => {
@@ -61,9 +61,9 @@ export default function Home() {
 
       // jar only, no scroll tweens, so rewinding it never moves the page
       const intro = gsap.timeline({ paused: true })
-        .fromTo(scene.querySelector(".jar-stage"), { autoAlpha: 0, y: 140, scale: 0.7 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.7, ease: "power3.out" }, 0)
-        .to(jar, { progress: 1, duration: 0.85, ease: "power3.inOut", onUpdate: spinFallback }, 0.15)
-        .to(jar, { lid: 1, duration: 0.45, ease: "power2.out" }, 0.85);
+        .fromTo(scene.querySelector(".jar-stage"), { autoAlpha: 0, y: 60, scale: 0.85 }, { autoAlpha: 1, y: 0, scale: 1, duration: 1.2, ease: "power3.out" }, 0)
+        .to(jar, { progress: 1, duration: 1.9, ease: "sine.inOut", onUpdate: spinFallback }, 0.35)
+        .to(jar, { lid: 1, duration: 1.1, ease: "power2.inOut" }, 2.0); // starts unscrewing as the spin settles
 
       let busy = false, glide;
       const release = () => { busy = false; scrollStart(); };
@@ -75,8 +75,8 @@ export default function Home() {
         scrollStop();
         intro.restart();
         glide = gsap.timeline({ onComplete: release })
-          .to(window, { scrollTo: { y: scene }, duration: 0.6, ease: "power2.inOut" })
-          .to(window, { scrollTo: { y: filters, offsetY: 24 }, duration: 0.65, ease: "power2.inOut" }, 1.15);
+          .to(window, { scrollTo: { y: scene }, duration: 1.0, ease: "sine.inOut" })
+          .to(window, { scrollTo: { y: filters, offsetY: 24 }, duration: 1.3, ease: "sine.inOut" }, 2.9); // lid mostly off by now
       };
 
       ScrollTrigger.create({

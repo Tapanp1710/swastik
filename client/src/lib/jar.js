@@ -30,7 +30,8 @@ export function createJar(canvas, state, onReady) {
   function init(THREE) {
     var small = window.matchMedia("(max-width: 767px)").matches;
     var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.6 : 2));
+    // full-width canvas: 1.5x keeps edges crisp while shading ~44% fewer pixels than 2x, so frames don't drop mid-spin
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
