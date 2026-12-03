@@ -4,11 +4,12 @@ import FoodArt from "./FoodArt.jsx";
 
 export default function ProductCard({ product, onAdd, onBuy }) {
   const [w, setW] = useState(product.variants[0].w);
+  const [vegan, setVegan] = useState(false);
   const [added, setAdded] = useState(false);
   const variant = product.variants.find((v) => v.w === w) || product.variants[0];
 
   const add = () => {
-    onAdd(product, variant.w);
+    onAdd(product, variant.w, vegan);
     setAdded(true);
     setTimeout(() => setAdded(false), 1200);
   };
@@ -30,10 +31,16 @@ export default function ProductCard({ product, onAdd, onBuy }) {
             </button>
           ))}
         </div>
+        {product.vegan && (
+          <label className="vegan-pick">
+            <input type="checkbox" checked={vegan} onChange={(e) => setVegan(e.target.checked)} />
+            Vegan <span>no ghee or dairy</span>
+          </label>
+        )}
         <p className="price">{formatPrice(variant.p)}</p>
         <div className="card-actions">
           <button className={"btn btn-outline" + (added ? " is-added" : "")} onClick={add}>{added ? "Added" : "Add to cart"}</button>
-          <button className="btn btn-primary" onClick={() => onBuy(product, variant.w)}>Buy now</button>
+          <button className="btn btn-primary" onClick={() => onBuy(product, variant.w, vegan)}>Buy now</button>
         </div>
       </div>
     </article>

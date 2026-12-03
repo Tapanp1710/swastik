@@ -42,11 +42,11 @@ export default function Home() {
     return c;
   }, [products]);
 
-  const onAdd = (p, w) => {
-    add(p.id, w, 1);
-    toast(<><strong>{p.name}</strong> ({w}) added</>, { label: "View cart", onClick: openCart });
+  const onAdd = (p, w, vegan) => {
+    add(p.id, w, 1, vegan);
+    toast(<><strong>{p.name}</strong> ({w}{vegan ? ", vegan" : ""}) added</>, { label: "View cart", onClick: openCart });
   };
-  const onBuy = (p, w) => { buyNow.set(p.id, w, 1); navigate("/checkout?buy=1"); };
+  const onBuy = (p, w, vegan) => { buyNow.set(p.id, w, 1, vegan); navigate("/checkout?buy=1"); };
 
   // Jar intro, ~4.2s, started by the first scroll past the hero: page glides to the jar scene
   // (scroll locked), the jar rises in and spins 360°, the lid unscrews, then the page glides on

@@ -50,8 +50,10 @@ router.post("/orders", async (req, res, next) => {
       const p = products.find((x) => x.id === it?.id);
       const v = p?.variants.find((x) => x.w === it?.w);
       const qty = Number(it?.qty);
+      const vegan = it?.vegan === true;
       if (!p || !v || !Number.isInteger(qty) || qty < 1 || qty > 99) return bad(res, "One of the items in your cart is no longer available.");
-      lines.push({ id: p.id, name: p.name, w: v.w, qty, unit: v.p, total: v.p * qty });
+      if (vegan && !p.vegan) return bad(res, `${p.name} isn't available in a vegan version.`);
+      lines.push({ id: p.id, name: p.name, w: v.w, vegan, qty, unit: v.p, total: v.p * qty }); // vegan: same price
     }
 
     const c = customer || {};

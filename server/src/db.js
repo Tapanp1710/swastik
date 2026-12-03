@@ -19,7 +19,7 @@ const memoryMessages = [];
 function fromRow(r) {
   return {
     id: r.id, name: r.name, te: r.name_te, cat: r.category, desc: r.description,
-    art: r.art, badge: r.badge, image: r.image_url, variants: r.variants
+    art: r.art, badge: r.badge, image: r.image_url, vegan: !!r.vegan_option, variants: r.variants
   };
 }
 

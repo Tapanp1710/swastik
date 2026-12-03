@@ -39,7 +39,7 @@ create table if not exists public.orders (
   city              text,
   pincode           text not null,
   notes             text,
-  items             jsonb not null,   -- [{ id, name, w, qty, unit, total }]
+  items             jsonb not null,   -- [{ id, name, w, vegan, qty, unit, total }]
   subtotal          int not null,
   shipping          int not null,
   total             int not null,

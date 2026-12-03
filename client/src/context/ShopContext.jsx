@@ -6,6 +6,9 @@ import { SITE } from "../config.js";
 const CART_KEY = "swastik_cart_v1";
 const ShopContext = createContext(null);
 
+// vegan and regular packs of the same size are separate lines; a regular line's key is unchanged from older carts
+const lineKey = (id, w, vegan) => id + "|" + w + (vegan ? "|vegan" : "");
+
 function readCart() {
   try { return JSON.parse(localStorage.getItem(CART_KEY)) || []; } catch { return []; }
 }
@@ -44,7 +47,8 @@ export function ShopProvider({ children }) {
     const p = product(l.id);
     if (!p) return null;
     const v = p.variants.find((x) => x.w === l.w) || p.variants[0];
-    return { key: l.id + "|" + v.w, id: l.id, w: v.w, qty: l.qty, product: p, unit: v.p, total: v.p * l.qty };
+    const vegan = !!(l.vegan && p.vegan);
+    return { key: lineKey(l.id, v.w, vegan), id: l.id, w: v.w, vegan, qty: l.qty, product: p, unit: v.p, total: v.p * l.qty };
   }).filter(Boolean), [product]);
 
   const totals = useCallback((lines) => {
@@ -53,14 +57,25 @@ export function ShopProvider({ children }) {
     return { subtotal, shipping: ship, total: subtotal + ship };
   }, [shipping]);
 
-  const add = useCallback((id, w, qty = 1) => {
+  const add = useCallback((id, w, qty = 1, vegan = false) => {
     setItems((cur) => {
-      const key = id + "|" + w;
+      const key = lineKey(id, w, vegan);
       const found = cur.find((l) => l.key === key);
       if (found) return cur.map((l) => (l.key === key ? { ...l, qty: Math.min(99, l.qty + qty) } : l));
-      return [...cur, { key, id, w, qty }];
+      return [...cur, { key, id, w, qty, vegan }];
     });
     setBump((b) => b + 1);
+  }, []);
+  // switch a line between vegan and regular; merges into the other line if that one is already in the cart
+  const setVegan = useCallback((key, vegan) => {
+    setItems((cur) => {
+      const line = cur.find((l) => l.key === key);
+      if (!line) return cur;
+      const next = lineKey(line.id, line.w, vegan);
+      const twin = cur.find((l) => l.key === next);
+      if (twin) return cur.filter((l) => l.key !== key).map((l) => (l.key === next ? { ...l, qty: Math.min(99, l.qty + line.qty) } : l));
+      return cur.map((l) => (l.key === key ? { ...l, key: next, vegan } : l));
+    });
   }, []);
   const remove = useCallback((key) => setItems((cur) => cur.filter((l) => l.key !== key)), []);
   const setQty = useCallback((key, qty) => {
@@ -80,7 +95,7 @@ export function ShopProvider({ children }) {
 
   const value = {
     products, categories: catalogue.categories, product, shipping,
-    lines, count, totals, expand, add, remove, setQty, clear,
+    lines, count, totals, expand, add, remove, setQty, setVegan, clear,
     drawerOpen, openCart: () => setDrawerOpen(true), closeCart: () => setDrawerOpen(false),
     toasts, toast, dismissToast, bump, cartBtnRef
   };
@@ -92,7 +107,7 @@ export const useShop = () => useContext(ShopContext);
 /* Buy Now: a single-item checkout that skips the cart */
 const BUY_KEY = "swastik_buynow_v1";
 export const buyNow = {
-  set: (id, w, qty = 1) => { try { sessionStorage.setItem(BUY_KEY, JSON.stringify({ id, w, qty })); } catch { /* ignore */ } },
+  set: (id, w, qty = 1, vegan = false) => { try { sessionStorage.setItem(BUY_KEY, JSON.stringify({ id, w, qty, vegan })); } catch { /* ignore */ } },
   get: () => { try { return JSON.parse(sessionStorage.getItem(BUY_KEY)); } catch { return null; } },
   clear: () => { try { sessionStorage.removeItem(BUY_KEY); } catch { /* ignore */ } }
 };

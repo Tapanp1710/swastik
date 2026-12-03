@@ -85,7 +85,7 @@ export default function CartDrawer() {
               <div className="cart-thumb"><FoodArt product={l.product} /></div>
               <div className="cart-info">
                 <p className="cart-name">{l.product.name}</p>
-                <p className="muted small">{l.w} · {formatPrice(l.unit)}</p>
+                <p className="muted small">{l.w}{l.vegan && <> · <span className="vegan-tag">Vegan</span></>} · {formatPrice(l.unit)}</p>
                 <div className="qty">
                   <button onClick={() => setQty(l.key, l.qty - 1)} aria-label="Decrease quantity">−</button>
                   <span>{l.qty}</span>

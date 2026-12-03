@@ -7,6 +7,8 @@
   --lemon: #FFCD7C;
   --lipstick: #E94584; /* white text fails contrast on it, pair with --ink */
   --red: #C92A2A;
+  --leaf: #2B6A12;      /* vegan + success */
+  --leaf-soft: #E6F7DA;
   --cream: #FFFADA;
   --cream-2: #FFF0C6;
   --white: #FFFFFF;
@@ -174,6 +176,11 @@ body:has(.site-header.is-hidden) .filters { top: 8px; }
 .variant { min-height: 34px; padding: 0 .9em; border-radius: 999px; border: 1.5px solid var(--line); font-size: .82rem; font-weight: 600; color: var(--ink-2); }
 .variant:hover { border-color: var(--raspberry); }
 .variant.is-active { background: var(--ink); border-color: var(--ink); color: #fff; }
+/* vegan option (sweets) */
+.vegan-pick { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; margin: 2px 0 6px; font-size: .82rem; font-weight: 600; color: var(--leaf); cursor: pointer; }
+.vegan-pick input { width: 16px; height: 16px; margin: 0; accent-color: var(--leaf); cursor: pointer; }
+.vegan-pick span { font-weight: 400; color: var(--muted); font-size: .75rem; }
+.vegan-tag { color: var(--leaf); font-weight: 600; }
 .price { font-family: var(--display); font-weight: 800; font-size: 1.45rem; margin: 0 0 10px; }
 .card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .card-actions .btn { padding: .6em .6em; font-size: .88rem; }
@@ -255,7 +262,7 @@ body:has(.site-header.is-hidden) .filters { top: 8px; }
 .field-row { display: flex; gap: 14px; }
 .form-msg { padding: 10px 14px; border-radius: 12px; font-size: .9rem; }
 .form-msg.is-error { background: #FFE3E3; color: #A61E1E; }
-.form-msg.is-sent { background: #E6F7DA; color: #2B6A12; }
+.form-msg.is-sent { background: var(--leaf-soft); color: var(--leaf); }
 
 /* ---------- Checkout ---------- */
 .checkout { padding-top: calc(var(--header-h) + 40px); padding-bottom: 80px; min-height: 80vh; }

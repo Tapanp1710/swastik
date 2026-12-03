@@ -68,7 +68,7 @@ export default function Checkout() {
     try {
       const res = await api("/orders", {
         method: "POST",
-        body: { items: lines.map((l) => ({ id: l.id, w: l.w, qty: l.qty })), customer: form }
+        body: { items: lines.map((l) => ({ id: l.id, w: l.w, qty: l.qty, vegan: l.vegan })), customer: form }
       });
 
       if (res.payment.mode === "razorpay") {
@@ -123,7 +123,7 @@ export default function Checkout() {
           <p className="lead">Your order <strong>{done.orderNumber}</strong> is confirmed. We'll confirm on WhatsApp or phone before it ships.</p>
           <div className="success-lines">
             {done.items.map((l) => (
-              <div className="row" key={l.id + l.w}><span>{l.name} · {l.w} × {l.qty}</span><span>{formatPrice(l.total)}</span></div>
+              <div className="row" key={l.id + l.w + l.vegan}><span>{l.name} · {l.w}{l.vegan ? " · Vegan" : ""} × {l.qty}</span><span>{formatPrice(l.total)}</span></div>
             ))}
             <div className="row total"><span>Total paid</span><strong>{formatPrice(done.total)}</strong></div>
           </div>
@@ -183,7 +183,7 @@ export default function Checkout() {
             {lines.map((l) => (
               <div className="co-line" key={l.key}>
                 <div className="co-thumb"><FoodArt product={l.product} /><span className="co-qty">{l.qty}</span></div>
-                <div><p className="cart-name">{l.product.name}</p><p className="muted small">{l.w}</p></div>
+                <div><p className="cart-name">{l.product.name}</p><p className="muted small">{l.w}{l.vegan && <> · <span className="vegan-tag">Vegan</span></>}</p></div>
                 <strong>{formatPrice(l.total)}</strong>
               </div>
             ))}
