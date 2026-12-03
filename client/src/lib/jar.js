@@ -15,102 +15,8 @@ export function webglSupported() {
 export function createJar(canvas, state, onReady) {
   return init(THREE);
 
-  /* ---------- canvas textures ---------- */
+  /* ---------- contact shadow (drawn) ---------- */
   function makeCanvas(w, h) { var c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
-
-  function pickleTexture(THREE) {
-    var c = makeCanvas(1024, 512), g = c.getContext("2d");
-    var grd = g.createLinearGradient(0, 0, 0, 512);
-    grd.addColorStop(0, "#C2410C"); grd.addColorStop(0.5, "#B23A0A"); grd.addColorStop(1, "#8E2A06");
-    g.fillStyle = grd; g.fillRect(0, 0, 1024, 512);
-    var cols = ["#F59F00", "#E8590C", "#FFA94D", "#D9480F", "#FFD43B", "#F08C00"];
-    for (var i = 0; i < 230; i++) {
-      var x = Math.random() * 1024, y = Math.random() * 512, r = 12 + Math.random() * 30;
-      g.save(); g.translate(x, y); g.rotate(Math.random() * Math.PI);
-      g.beginPath();
-      var pts = 6 + Math.floor(Math.random() * 3);
-      for (var k = 0; k < pts; k++) {
-        var a = (k / pts) * Math.PI * 2, rr = r * (0.65 + Math.random() * 0.4);
-        g[k ? "lineTo" : "moveTo"](Math.cos(a) * rr, Math.sin(a) * rr * 0.75);
-      }
-      g.closePath();
-      g.fillStyle = cols[i % cols.length]; g.globalAlpha = 0.85; g.fill();
-      g.globalAlpha = 0.35; g.strokeStyle = "#6B1D03"; g.lineWidth = 3; g.stroke();
-      g.globalAlpha = 0.35; g.fillStyle = "#FFF3BF"; g.beginPath(); g.ellipse(-r * 0.25, -r * 0.25, r * 0.25, r * 0.12, 0.4, 0, Math.PI * 2); g.fill();
-      g.restore();
-    }
-    g.globalAlpha = 0.9;
-    for (var s = 0; s < 900; s++) {
-      g.fillStyle = Math.random() < 0.7 ? "#3B1E08" : "#F2E2B5";
-      g.beginPath(); g.arc(Math.random() * 1024, Math.random() * 512, 1.5 + Math.random() * 2.2, 0, Math.PI * 2); g.fill();
-    }
-    g.globalAlpha = 1;
-    var t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4;
-    return t;
-  }
-
-  function labelTexture(THREE) {
-    var W = 2048, H = 640;
-    var c = makeCanvas(W, H), g = c.getContext("2d");
-    function draw() {
-      g.clearRect(0, 0, W, H);
-      var grd = g.createLinearGradient(0, 0, 0, H);
-      grd.addColorStop(0, "#FFDFA3"); grd.addColorStop(0.5, "#FFCD7C"); grd.addColorStop(1, "#EF9300");
-      g.fillStyle = grd; g.fillRect(0, 0, W, H);
-      // raspberry bands with scallops
-      g.fillStyle = "#8C0037"; g.fillRect(0, 0, W, 70); g.fillRect(0, H - 70, W, 70);
-      for (var x = 0; x < W + 40; x += 56) {
-        g.beginPath(); g.arc(x, 70, 28, 0, Math.PI); g.fill();
-        g.beginPath(); g.arc(x, H - 70, 28, Math.PI, 0); g.fill();
-      }
-      g.fillStyle = "#FFFADA";
-      for (var d = 20; d < W; d += 56) { g.beginPath(); g.arc(d, 35, 7, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(d, H - 35, 7, 0, Math.PI * 2); g.fill(); }
-      // central white badge
-      var cx = W / 2, cy = H / 2;
-      g.fillStyle = "#FFFADA";
-      roundRect(g, cx - 560, cy - 200, 1120, 400, 200); g.fill();
-      g.lineWidth = 10; g.strokeStyle = "#E94584"; g.stroke();
-      g.lineWidth = 3; g.setLineDash([14, 12]); roundRect(g, cx - 528, cy - 170, 1056, 340, 170); g.stroke(); g.setLineDash([]);
-      g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillStyle = "#8C0037"; g.font = "800 190px Fraunces, Georgia, serif";
-      g.fillText("SWASTIK", cx, cy - 22);
-      g.fillStyle = "#6E002B"; g.font = "600 58px Poppins, Arial, sans-serif";
-      g.fillText("H O M E   F O O D", cx, cy + 112);
-      // side decorations
-      [cx - 790, cx + 790].forEach(function (sx, idx) {
-        g.save(); g.translate(sx, cy); g.rotate(idx ? 0.5 : -0.5);
-        g.fillStyle = "#D7261E"; g.beginPath(); g.moveTo(-90, 0); g.bezierCurveTo(-40, -50, 60, -40, 110, 30); g.bezierCurveTo(40, 0, -40, 20, -90, 22); g.closePath(); g.fill();
-        g.strokeStyle = "#2F7A1F"; g.lineWidth = 14; g.lineCap = "round"; g.beginPath(); g.moveTo(-90, 10); g.quadraticCurveTo(-120, -10, -112, -50); g.stroke();
-        g.restore();
-        g.fillStyle = "#6E002B"; g.font = "600 40px Poppins, Arial, sans-serif";
-        g.fillText(idx ? "NO PRESERVATIVES" : "HOMEMADE", sx, cy + 130);
-        g.font = "500 44px 'Noto Sans Telugu', sans-serif";
-        g.fillText(idx ? "స్వచ్ఛమైనది" : "ఇంటి రుచి", sx, cy - 120);
-      });
-    }
-    function roundRect(ctx, x, y, w, h, r) {
-      ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-      ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-    }
-    draw();
-    var t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { draw(); t.needsUpdate = true; });
-    return t;
-  }
-
-  function lidTopTexture(THREE) {
-    var c = makeCanvas(512, 512), g = c.getContext("2d");
-    var grd = g.createRadialGradient(220, 200, 20, 256, 256, 256);
-    grd.addColorStop(0, "#E94584"); grd.addColorStop(1, "#8C0037");
-    g.fillStyle = grd; g.fillRect(0, 0, 512, 512);
-    g.strokeStyle = "rgba(255,240,200,.6)"; g.lineWidth = 6;
-    g.beginPath(); g.arc(256, 256, 200, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = "#FFFADA"; g.textAlign = "center"; g.textBaseline = "middle";
-    g.font = "800 150px Fraunces, Georgia, serif"; g.fillText("S", 256, 268);
-    var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-  }
 
   function shadowTexture(THREE) {
     var c = makeCanvas(256, 256), g = c.getContext("2d");
@@ -148,7 +54,20 @@ export function createJar(canvas, state, onReady) {
 
     var key = new THREE.DirectionalLight(0xfff1d6, 2.4); key.position.set(4, 6, 6); scene.add(key);
     var rim = new THREE.DirectionalLight(0xffa94d, 2.0); rim.position.set(-5, 3, -4); scene.add(rim);
-    scene.add(new THREE.HemisphereLight(0xfff6e0, 0xef9300, 0.6));
+    // the bright studio env is for glass reflections; photo-textured parts take less of it or they wash out to pastel
+    scene.add(new THREE.HemisphereLight(0xfff6e0, 0xef9300, 0.35));
+
+    // photo textures from client/public/jar; the canvas only fades in once they've loaded
+    var texturesLoaded = false;
+    var loader = new THREE.TextureLoader(new THREE.LoadingManager(function () { texturesLoaded = true; }));
+    function photo(name) {
+      var t = loader.load("/jar/" + name + ".webp");
+      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+      return t;
+    }
+    var pickleMap = photo("pickle");
+    pickleMap.wrapS = pickleMap.wrapT = THREE.MirroredRepeatWrapping;
+    pickleMap.repeat.set(4, 1.3); // even count round the jar, so the mirrored tiles close without a seam; ~square tiles
 
     var jar = new THREE.Group();
     var spin = new THREE.Group();     // receives scroll rotation
@@ -159,9 +78,13 @@ export function createJar(canvas, state, onReady) {
 
     // contents (pickle)
     var contentProfile = [V(0, 0.06), V(0.86, 0.06), V(0.97, 0.14), V(1.0, 0.36), V(1.0, 1.98), V(0.94, 2.06), V(0, 2.06)];
+    var contentGeo = new THREE.LatheGeometry(contentProfile, 96);
+    // Lathe UVs advance per profile point, so the tall wall would get 1/6 of the texture: map by height instead
+    var cPos = contentGeo.attributes.position, cUv = contentGeo.attributes.uv;
+    for (var ci = 0; ci < cUv.count; ci++) cUv.setY(ci, (cPos.getY(ci) - 0.06) / 2);
     var contents = new THREE.Mesh(
-      new THREE.LatheGeometry(contentProfile, 96),
-      new THREE.MeshPhysicalMaterial({ map: pickleTexture(THREE), roughness: 0.38, clearcoat: 0.8, clearcoatRoughness: 0.2 })
+      contentGeo,
+      new THREE.MeshPhysicalMaterial({ map: pickleMap, envMapIntensity: 0.4, roughness: 0.38, clearcoat: 0.8, clearcoatRoughness: 0.2 })
     );
     spin.add(contents);
 
@@ -173,8 +96,8 @@ export function createJar(canvas, state, onReady) {
     var glassProfile = [V(0, 0), V(0.82, 0), V(0.98, 0.04), V(1.05, 0.18), V(1.08, 0.4), V(1.08, 2.02), V(1.04, 2.22), V(0.94, 2.36), V(0.88, 2.42), V(0.88, 2.62)];
     var glassGeo = new THREE.LatheGeometry(glassProfile, 128);
     var glass = new THREE.Mesh(glassGeo, new THREE.MeshPhysicalMaterial({
-      color: 0xffffff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.22,
-      clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 2.2, side: THREE.DoubleSide, depthWrite: false
+      color: 0xffffff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.12,
+      clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.4, side: THREE.DoubleSide, depthWrite: false
     }));
     glass.renderOrder = 2;
     spin.add(glass);
@@ -184,17 +107,17 @@ export function createJar(canvas, state, onReady) {
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       uniforms: { uColor: { value: new THREE.Color(0xfff4d6) } },
       vertexShader: "varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }",
-      fragmentShader: "uniform vec3 uColor; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 3.0); gl_FragColor = vec4(uColor*f*0.9, f*0.9); }"
+      fragmentShader: "uniform vec3 uColor; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 3.0); gl_FragColor = vec4(uColor*f*0.6, f*0.6); }"
     });
     var glassRim = new THREE.Mesh(glassGeo, rimMat);
     glassRim.scale.setScalar(1.002); glassRim.renderOrder = 3;
     spin.add(glassRim);
 
-    // label wraps ~200° of the front
-    var L = Math.PI * 1.12;
+    // label art is 4:1, so it wraps 234° of the front to keep its proportions
+    var L = Math.PI * 1.3;
     var label = new THREE.Mesh(
       new THREE.CylinderGeometry(1.095, 1.095, 1.12, 128, 1, true, -L / 2, L),
-      new THREE.MeshStandardMaterial({ map: labelTexture(THREE), roughness: 0.55, metalness: 0, side: THREE.FrontSide })
+      new THREE.MeshStandardMaterial({ map: photo("label"), envMapIntensity: 0.4, roughness: 0.55, metalness: 0, side: THREE.FrontSide })
     );
     label.position.y = 1.2; label.renderOrder = 4;
     spin.add(label);
@@ -205,10 +128,10 @@ export function createJar(canvas, state, onReady) {
 
     // lid
     var lid = new THREE.Group();
-    var lidMat = new THREE.MeshPhysicalMaterial({ color: 0x8c0037, metalness: 0.45, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.12 });
+    var lidMat = new THREE.MeshPhysicalMaterial({ color: 0x9f0319, envMapIntensity: 0.6, metalness: 0.2, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.12 }); // red sampled from lid.webp
     var lidBody = new THREE.Mesh(new THREE.CylinderGeometry(0.97, 0.97, 0.38, 96, 1, true), lidMat);
     lid.add(lidBody);
-    var lidTop = new THREE.Mesh(new THREE.CircleGeometry(0.97, 96), new THREE.MeshPhysicalMaterial({ map: lidTopTexture(THREE), metalness: 0.35, roughness: 0.3, clearcoat: 1 }));
+    var lidTop = new THREE.Mesh(new THREE.CircleGeometry(0.97, 96), new THREE.MeshPhysicalMaterial({ map: photo("lid"), envMapIntensity: 0.6, metalness: 0.2, roughness: 0.3, clearcoat: 1 }));
     lidTop.rotation.x = -Math.PI / 2; lidTop.position.y = 0.19; lid.add(lidTop);
     [0.19, -0.19].forEach(function (y) {
       var ring = new THREE.Mesh(new THREE.TorusGeometry(0.97, 0.035, 12, 96), lidMat);
@@ -278,7 +201,7 @@ export function createJar(canvas, state, onReady) {
     function smooth(t) { return t * t * (3 - 2 * t); }
     function tick() {
       raf = requestAnimationFrame(tick);
-      if (!state.visible) return;
+      if (!state.visible && state.ready) return; // render off-screen until ready, so the fade-in is done before the intro plays
       var t = clock.getElapsedTime();
       var p = state.progress;
 
@@ -314,7 +237,7 @@ export function createJar(canvas, state, onReady) {
       });
 
       renderer.render(scene, camera);
-      if (!state.ready) { state.ready = true; if (onReady) onReady(); }
+      if (!state.ready && texturesLoaded) { state.ready = true; if (onReady) onReady(); }
     }
     tick();
 
