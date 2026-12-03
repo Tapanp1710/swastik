@@ -133,10 +133,12 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
 /* ---------- Shop ---------- */
 .shop { padding: clamp(48px, 7vw, 88px) 0; }
 .jar-scene + .shop { padding-top: 40px; } /* room for the scalloped edge; the jar frame already leaves breathing room */
-/* Shop backdrop: kitchen line-art that scrolls with the page, scalloped top/bottom edges */
-.shop {
-  position: relative;
-  background: linear-gradient(rgb(255 220 151 / .35), rgb(255 220 151 / .35)), url("/patterns/kitchen.svg") center top / 440px, #FFDC97;
+/* Shop backdrop: kitchen line-art pinned to the screen (products scroll over it), scalloped top/bottom edges.
+   A fixed layer clipped by the section, because background-attachment: fixed is ignored on iPhones. */
+.shop { position: relative; clip-path: inset(0); }
+.shop::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(rgb(255 220 151 / .35), rgb(255 220 151 / .35)), url("/patterns/kitchen.svg") center / 440px, #FFDC97;
 }
 .shop::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
