@@ -91,7 +91,8 @@ export default function Home() {
       };
 
       ScrollTrigger.create({
-        trigger: scene, start: "top 92%", end: "bottom 8%",
+        // end at 45%: small scrolls up while browsing the shop stay put; only scrolling well back into the jar rewinds
+        trigger: scene, start: "top 92%", end: "bottom 45%",
         onEnter: play,        // scrolling down out of the hero
         onEnterBack: rewind,  // scrolling up out of the shop
         onLeaveBack: () => { if (!busy) intro.pause(0); }
