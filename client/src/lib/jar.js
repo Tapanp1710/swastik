@@ -175,11 +175,13 @@ export function createJar(canvas, state, onReady) {
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       var fovR = THREE.MathUtils.degToRad(camera.fov / 2);
-      var needH = (4.4 / 2) / Math.tan(fovR); // jar plus the lid lifted mid-spin
-      var needW = (3.4 / 2) / (Math.tan(fovR) * camera.aspect);
-      var dist = Math.max(needH, needW) * 1.08;
-      camera.position.set(0, 2.5, dist);
-      camera.lookAt(0, 1.8, 0);
+      var needH = (4.0 / 2) / Math.tan(fovR); // closed jar plus some lid headroom; the lifted lid may exit the top, which is the screen edge during the hold
+      var needW = (2.6 / 2) / (Math.tan(fovR) * camera.aspect);
+      var dist = Math.max(needH, needW) * 1.02;
+      // seat the jar's base near the frame bottom: on tall phone screens the spare height goes above, where the lid lifts into
+      var lookY = Math.tan(fovR) * dist - 0.32;
+      camera.position.set(0, lookY + 0.7, dist);
+      camera.lookAt(0, lookY, 0);
       camera.updateProjectionMatrix();
     }
     var ro = new ResizeObserver(resize);
@@ -220,10 +222,11 @@ export function createJar(canvas, state, onReady) {
       var l = state.lid || 0;
       var twist = smooth(Math.min(1, l / 0.55));
       var lift = smooth(Math.max(0, (l - 0.35) / 0.65));
-      lid.position.y = lidBaseY + twist * 0.08 + lift * 0.8;
-      lid.position.x = lift * 0.22;
+      // lift and tilt kept low enough that the open lid stays inside the frame
+      lid.position.y = lidBaseY + twist * 0.08 + lift * 0.55;
+      lid.position.x = lift * 0.3;
       lid.rotation.y = -twist * 2.4;
-      lid.rotation.z = -lift * 0.3;
+      lid.rotation.z = -lift * 0.22;
 
       // slight zoom pulse
       var sc = 1 + Math.sin(p * Math.PI) * 0.06;
