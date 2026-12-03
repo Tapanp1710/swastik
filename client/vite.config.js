@@ -11,7 +11,7 @@ export default defineConfig({
   build: {
     chunkSizeWarningLimit: 900,
     rollupOptions: {
-      output: { manualChunks: { three: ["three"], gsap: ["gsap", "@gsap/react", "lenis"] } }
+      output: { manualChunks: { three: ["three"], gsap: ["gsap", "@gsap/react"] } }
     }
   }
 });

@@ -66,18 +66,18 @@ export default function CartDrawer() {
         <div className="ship-meter">
           <p className="ship-text">
             {t.subtotal >= shipping.freeAbove
-              ? <>🎉 You've unlocked <strong>free delivery</strong>!</>
+              ? <>Delivery is <strong>free</strong> on this order.</>
               : <>Add <strong>{formatPrice(shipping.freeAbove - t.subtotal)}</strong> more for free delivery</>}
           </p>
           <div className="ship-bar"><span style={{ width: pct + "%" }} /></div>
         </div>
 
-        <div className="cart-lines" data-lenis-prevent>
+        <div className="cart-lines">
           {lines.length === 0 ? (
             <div className="cart-empty">
               <div className="cart-empty-art"><EmptyJar /></div>
               <p><strong>Your cart is empty</strong></p>
-              <p className="muted">Homemade goodness is just a click away.</p>
+              <p className="muted">Add something from the shop.</p>
               <Link to="/#shop" className="btn btn-outline" onClick={closeCart}>Start shopping</Link>
             </div>
           ) : lines.map((l) => (

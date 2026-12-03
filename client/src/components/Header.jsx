@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useShop } from "../context/ShopContext.jsx";
 import { useScroll } from "../context/ScrollContext.jsx";
-import { gsap } from "../lib/motion.js";
 
 export function BrandMark() {
   return (
@@ -33,9 +32,7 @@ export default function Header() {
   useEffect(() => { setMenuOpen(false); }, [location.pathname, location.hash]);
 
   useEffect(() => {
-    if (!bump || !badgeRef.current) return;
-    setHidden(false);
-    gsap.fromTo(badgeRef.current, { scale: 1.9 }, { scale: 1, duration: 0.7, ease: "elastic.out(1, 0.4)" });
+    if (bump) setHidden(false);
   }, [bump]);
 
   const cls = ["site-header", scrollY > 20 && "is-scrolled", hidden && "is-hidden", menuOpen && "menu-open"].filter(Boolean).join(" ");
@@ -49,7 +46,7 @@ export default function Header() {
       <nav className="nav" aria-label="Main">
         <NavLink to="/" end className={({ isActive }) => (isActive && !location.hash ? "is-active" : "")}>Home</NavLink>
         <Link to="/#shop" className={location.hash === "#shop" ? "is-active" : ""}>Shop</Link>
-        <NavLink to="/about">About &amp; Contact</NavLink>
+        <NavLink to="/about">About</NavLink>
       </nav>
       <div className="header-actions">
         <button ref={cartBtnRef} className="cart-btn" aria-label={`Open cart, ${count} items`} onClick={openCart}>

@@ -3,7 +3,7 @@ import { ShopProvider } from "./context/ShopContext.jsx";
 import { ScrollProvider } from "./context/ScrollContext.jsx";
 import Header from "./components/Header.jsx";
 import CartDrawer from "./components/CartDrawer.jsx";
-import { Footer, Loader, Toasts } from "./components/Chrome.jsx";
+import { Footer, Toasts } from "./components/Chrome.jsx";
 import Home from "./pages/Home.jsx";
 import About from "./pages/About.jsx";
 import Checkout from "./pages/Checkout.jsx";
@@ -12,7 +12,6 @@ export default function App() {
   return (
     <ScrollProvider>
       <ShopProvider>
-        <Loader />
         <Header />
         <main>
           <Routes>

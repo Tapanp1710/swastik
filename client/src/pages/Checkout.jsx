@@ -28,7 +28,7 @@ export default function Checkout() {
 
   useGSAP(() => {
     if (reduceMotion()) return;
-    gsap.from(".co-panel", { y: 60, opacity: 0, rotateX: -20, transformPerspective: 1000, stagger: 0.12, duration: 0.9, ease: "power3.out" });
+    gsap.from(".co-panel", { y: 16, opacity: 0, stagger: 0.08, duration: 0.5, ease: "power3.out" });
   }, { scope: root, dependencies: [done] });
 
   useEffect(() => {
@@ -120,7 +120,7 @@ export default function Checkout() {
             <path className="tick-path" d="M15 27l7 7 15-16" fill="none" stroke="#7A3A06" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="60" />
           </svg>
           <h1>Thank you, {done.customerName.split(" ")[0]}!</h1>
-          <p className="lead">Your order <strong>{done.orderNumber}</strong> is confirmed. We'll start cooking right away.</p>
+          <p className="lead">Your order <strong>{done.orderNumber}</strong> is confirmed. We'll confirm on WhatsApp or phone before it ships.</p>
           <div className="success-lines">
             {done.items.map((l) => (
               <div className="row" key={l.id + l.w}><span>{l.name} · {l.w} × {l.qty}</span><span>{formatPrice(l.total)}</span></div>
@@ -142,7 +142,7 @@ export default function Checkout() {
       <div ref={root} className="checkout container">
         <div className="success-card co-panel">
           <h1>Your cart is empty</h1>
-          <p className="lead">Add some homemade goodness before checking out.</p>
+          <p className="lead">Add something from the shop first.</p>
           <Link to="/#shop" className="btn btn-primary">Go to shop</Link>
         </div>
       </div>
@@ -154,8 +154,7 @@ export default function Checkout() {
   return (
     <div ref={root} className="checkout container">
       <div className="co-head">
-        <p className="eyebrow">{isBuyNow ? "Buy now" : "Checkout"}</p>
-        <h1 className="section-title">Almost there!</h1>
+        <h1 className="section-title">Checkout</h1>
       </div>
 
       <form className="co-grid" onSubmit={pay} noValidate>
@@ -203,7 +202,7 @@ export default function Checkout() {
       {demo && (
         <div className="modal" role="dialog" aria-modal="true" aria-labelledby="demo-title">
           <div className="modal-card">
-            <p className="eyebrow">Test mode</p>
+            <p className="muted small">Test mode</p>
             <h3 id="demo-title">Payment gateway not connected yet</h3>
             <p>Order <strong>{demo.orderNumber}</strong> for <strong>{formatPrice(demo.total)}</strong> was created. Once Razorpay keys are added on the server, customers will pay here with UPI, cards or net banking.</p>
             <div className="hero-ctas">
