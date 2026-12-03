@@ -2,7 +2,7 @@ import { useState } from "react";
 import { formatPrice } from "../config.js";
 import FoodArt from "./FoodArt.jsx";
 
-export default function ProductCard({ product, onAdd, onBuy }) {
+export default function ProductCard({ product, onAdd, onBuy, onView }) {
   const [w, setW] = useState(product.variants[0].w);
   const [vegan, setVegan] = useState(false);
   const [added, setAdded] = useState(false);
@@ -15,11 +15,12 @@ export default function ProductCard({ product, onAdd, onBuy }) {
   };
 
   return (
-    <article className="card">
-      <div className="card-media" data-cat={product.cat}>
+    // tapping the card (but not its controls) opens the quick view; the photo is the keyboard-reachable button for it
+    <article className="card" onClick={(e) => { if (!e.target.closest("button, input, label, a")) onView(product); }}>
+      <button type="button" className="card-media" data-cat={product.cat} onClick={() => onView(product)} aria-label={`View details: ${product.name}`}>
         {product.badge && <span className="badge">{product.badge}</span>}
         <div className="card-art"><FoodArt product={product} /></div>
-      </div>
+      </button>
       <div className="card-body">
         <p className="te" lang="te">{product.te}</p>
         <h3>{product.name}</h3>

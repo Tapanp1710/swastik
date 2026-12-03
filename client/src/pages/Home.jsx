@@ -6,6 +6,7 @@ import { waHref } from "../config.js";
 import { useScroll } from "../context/ScrollContext.jsx";
 import Jar3D from "../components/Jar3D.jsx";
 import ProductCard from "../components/ProductCard.jsx";
+import ProductModal from "../components/ProductModal.jsx";
 
 const POINTS = [
   { title: "Made at home", text: "Everything is made by hand in our kitchen in Hyderabad, in small batches." },
@@ -42,11 +43,12 @@ export default function Home() {
     return c;
   }, [products]);
 
-  const onAdd = (p, w, vegan) => {
-    add(p.id, w, 1, vegan);
-    toast(<><strong>{p.name}</strong> ({w}{vegan ? ", vegan" : ""}) added</>, { label: "View cart", onClick: openCart });
+  const [viewing, setViewing] = useState(null); // product open in the quick view pop-up
+  const onAdd = (p, w, vegan, qty = 1) => {
+    add(p.id, w, qty, vegan);
+    toast(<><strong>{p.name}</strong> ({w}{vegan ? ", vegan" : ""}{qty > 1 ? ` × ${qty}` : ""}) added</>, { label: "View cart", onClick: openCart });
   };
-  const onBuy = (p, w, vegan) => { buyNow.set(p.id, w, 1, vegan); navigate("/checkout?buy=1"); };
+  const onBuy = (p, w, vegan, qty = 1) => { buyNow.set(p.id, w, qty, vegan); navigate("/checkout?buy=1"); };
 
   // Jar intro, ~4.2s, started by the first scroll past the hero: page glides to the jar scene
   // (scroll locked), the jar rises in and spins 360°, the lid unscrews, then the page glides on
@@ -150,7 +152,7 @@ export default function Home() {
           </div>
 
           <div className="product-grid">
-            {list.map((p) => <ProductCard key={p.id} product={p} onAdd={onAdd} onBuy={onBuy} />)}
+            {list.map((p) => <ProductCard key={p.id} product={p} onAdd={onAdd} onBuy={onBuy} onView={setViewing} />)}
           </div>
           {list.length === 0 && (
             <div className="empty-state">
@@ -181,6 +183,12 @@ export default function Home() {
           <a href={waHref("Hi SWASTIK Home Food, I'd like to place an order.")} target="_blank" rel="noopener noreferrer" className="btn btn-light btn-lg">Message us</a>
         </div>
       </section>
+
+      {/* outside .shop: its clip-path (for the pinned backdrop) would clip a fixed pop-up */}
+      {viewing && (
+        <ProductModal key={viewing.id} product={viewing} onClose={() => setViewing(null)}
+          onAdd={(...a) => { onAdd(...a); setViewing(null); }} onBuy={onBuy} />
+      )}
     </div>
   );
 }

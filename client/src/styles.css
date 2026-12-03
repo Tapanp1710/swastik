@@ -281,7 +281,8 @@ body:has(.site-header.is-hidden) .filters { top: 8px; }
 .form-msg.is-sent { background: var(--leaf-soft); color: var(--leaf); }
 
 /* ---------- Checkout ---------- */
-.checkout { padding-top: calc(var(--header-h) + 40px); padding-bottom: 80px; min-height: 80vh; }
+.checkout { position: relative; padding-top: calc(var(--header-h) + 40px); padding-bottom: 80px; min-height: 80vh; }
+.co-close { position: absolute; top: calc(var(--header-h) + 14px); right: var(--gutter); z-index: 2; background: var(--white); box-shadow: var(--shadow-sm); }
 .co-head { text-align: center; margin-bottom: 30px; }
 .co-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 24px; align-items: start; }
 .co-panel { background: #fff; border-radius: var(--r-lg); padding: clamp(20px, 3vw, 34px); box-shadow: var(--shadow); border: 1px solid var(--line); }
@@ -306,6 +307,35 @@ body:has(.site-header.is-hidden) .filters { top: 8px; }
 .modal-card h3 { font-size: 1.6rem; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { opacity: 0; transform: translateY(30px) scale(.92); } }
+
+/* ---------- Product quick view: pop-up on laptops, bottom sheet on phones ---------- */
+.card { cursor: pointer; }
+.card-media { width: 100%; cursor: pointer; } /* a button now: opens the quick view */
+.card-media:focus-visible { outline-offset: -4px; }
+.card-media .food-photo { transition: transform .5s var(--ease); }
+.card:hover .card-media .food-photo { transform: scale(1.04); }
+.pm { position: relative; width: min(920px, 100%); max-width: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; }
+.pm-close { position: absolute; top: 12px; right: 12px; z-index: 2; background: var(--white); box-shadow: var(--shadow-sm); }
+.pm-gallery { position: relative; align-self: start; padding: 20px; }
+.pm-gallery .badge { left: 30px; top: 30px; }
+.pm-track { display: flex; aspect-ratio: 5 / 4; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: var(--r); background: var(--lemon); }
+.pm-track img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: center; }
+.pm-art { aspect-ratio: 5 / 4; display: grid; place-items: center; padding: 12%; border-radius: var(--r); background: var(--lemon); }
+.pm-thumbs { display: flex; gap: 8px; margin-top: 10px; }
+.pm-thumb { width: 64px; height: 50px; border-radius: 10px; overflow: hidden; border: 2px solid transparent; opacity: .65; transition: opacity .2s, border-color .2s; }
+.pm-thumb.is-active { border-color: var(--raspberry); opacity: 1; }
+.pm-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.pm-info { max-height: min(90vh, 680px); overflow-y: auto; padding: 28px 28px 24px 8px; }
+.pm-info h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); margin-bottom: .35em; padding-right: 44px; }
+.pm-desc { color: var(--ink); margin-bottom: .6em; }
+.pm-about { color: var(--ink-2); font-size: .92rem; }
+.pm-promises { list-style: none; padding: 0; margin: 0 0 18px; display: flex; flex-wrap: wrap; gap: 6px; }
+.pm-promises li { padding: 4px 10px; border-radius: 999px; background: var(--cream-2); font-size: .75rem; font-weight: 600; color: var(--ink-2); }
+.pm-label { font-size: .8rem; font-weight: 600; color: var(--muted); margin: 0 0 6px; }
+.pm .variants { margin-bottom: 8px; }
+.pm-total { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 14px; }
+.pm-total .price { margin: 0; }
+@keyframes sheet-up { from { transform: translateY(100%); } }
 
 
 /* ---------- About ---------- */
@@ -343,6 +373,14 @@ body:has(.site-header.is-hidden) .filters { top: 8px; }
 }
 
 @media (max-width: 767px) {
+  /* quick view becomes a bottom sheet; only the details scroll, so the X stays in view */
+  .pm-overlay { place-items: end center; padding: 0; }
+  .pm { display: flex; flex-direction: column; max-height: 92svh; border-radius: 22px 22px 0 0; animation: sheet-up .45s var(--ease) both; }
+  .pm-gallery { flex: none; padding: 0; }
+  .pm-gallery .badge { left: 12px; top: 12px; }
+  .pm-track, .pm-art { aspect-ratio: 16 / 10; border-radius: 0; }
+  .pm-thumbs { padding: 0 16px; }
+  .pm-info { flex: 1; min-height: 0; max-height: none; padding: 14px 18px calc(18px + env(safe-area-inset-bottom)); }
   :root { --header-h: 58px; }
   .nav {
     position: fixed; top: var(--header-h); left: 0; right: 0; flex-direction: column; gap: 0;
