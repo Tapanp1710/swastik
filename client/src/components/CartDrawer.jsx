@@ -17,8 +17,28 @@ export function EmptyJar() {
   );
 }
 
+/* Vegan reminder (cart + checkout): shown while any sweet in the order isn't vegan yet */
+const andList = new Intl.ListFormat("en", { type: "conjunction" });
+export function VeganNote({ lines }) {
+  const names = [...new Set(lines.filter((l) => l.product.vegan && !l.vegan).map((l) => l.product.name))];
+  if (!names.length) return null;
+  return (
+    <p className="vegan-note">
+      🌱 <strong>Prefer vegan?</strong> {andList.format(names)} can be made without ghee or dairy, at the same price. Tick <em>Vegan</em> on the item.
+    </p>
+  );
+}
+export function VeganSwitch({ line, onChange }) {
+  if (!line.product.vegan) return null;
+  return (
+    <label className="vegan-pick vegan-switch">
+      <input type="checkbox" checked={line.vegan} onChange={(e) => onChange(e.target.checked)} /> Vegan
+    </label>
+  );
+}
+
 export default function CartDrawer() {
-  const { drawerOpen, closeCart, lines, count, totals, setQty, remove, shipping } = useShop();
+  const { drawerOpen, closeCart, lines, count, totals, setQty, setVegan, remove, shipping } = useShop();
   const { stop, start } = useScroll();
   const ref = useRef(null);
   const navigate = useNavigate();
@@ -71,6 +91,7 @@ export default function CartDrawer() {
           </p>
           <div className="ship-bar"><span style={{ width: pct + "%" }} /></div>
         </div>
+        <VeganNote lines={lines} />
 
         <div className="cart-lines">
           {lines.length === 0 ? (
@@ -85,7 +106,8 @@ export default function CartDrawer() {
               <div className="cart-thumb"><FoodArt product={l.product} /></div>
               <div className="cart-info">
                 <p className="cart-name">{l.product.name}</p>
-                <p className="muted small">{l.w}{l.vegan && <> · <span className="vegan-tag">Vegan</span></>} · {formatPrice(l.unit)}</p>
+                <p className="muted small">{l.w} · {formatPrice(l.unit)}</p>
+                <VeganSwitch line={l} onChange={(on) => setVegan(l.key, on)} />
                 <div className="qty">
                   <button onClick={() => setQty(l.key, l.qty - 1)} aria-label="Decrease quantity">−</button>
                   <span>{l.qty}</span>

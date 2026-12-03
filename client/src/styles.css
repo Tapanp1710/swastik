@@ -180,7 +180,9 @@ body:has(.site-header.is-hidden) .filters { top: 8px; }
 .vegan-pick { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; margin: 2px 0 6px; font-size: .82rem; font-weight: 600; color: var(--leaf); cursor: pointer; }
 .vegan-pick input { width: 16px; height: 16px; margin: 0; accent-color: var(--leaf); cursor: pointer; }
 .vegan-pick span { font-weight: 400; color: var(--muted); font-size: .75rem; }
-.vegan-tag { color: var(--leaf); font-weight: 600; }
+.vegan-switch { min-height: 28px; margin: 0 12px 4px 0; }
+.vegan-note { margin: 0 22px 8px; padding: 10px 14px; border-radius: 14px; background: var(--leaf-soft); color: var(--leaf); font-size: .85rem; line-height: 1.45; }
+.co-summary .vegan-note { margin: 0 0 14px; }
 .price { font-family: var(--display); font-weight: 800; font-size: 1.45rem; margin: 0 0 10px; }
 .card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .card-actions .btn { padding: .6em .6em; font-size: .88rem; }
@@ -363,6 +365,7 @@ body:has(.site-header.is-hidden) .filters { top: 8px; }
   .card h3 { font-size: 1.05rem; }
   .te { font-size: .75rem; }
   .desc { display: none; }
+  .vegan-pick span { display: none; } /* like .desc: no room on phone cards; the cart reminder explains it */
   .variants { gap: 4px; }
   .variant { min-height: 32px; padding: 0 .65em; font-size: .75rem; }
   .price { font-size: 1.15rem; margin-bottom: 8px; }

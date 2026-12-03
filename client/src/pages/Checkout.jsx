@@ -5,16 +5,23 @@ import { api, loadRazorpay } from "../lib/api.js";
 import { formatPrice, SITE, waHref } from "../config.js";
 import { gsap, useGSAP, reduceMotion } from "../lib/motion.js";
 import FoodArt from "../components/FoodArt.jsx";
+import { VeganNote, VeganSwitch } from "../components/CartDrawer.jsx";
 
 const EMPTY = { name: "", phone: "", email: "", address: "", city: "", pincode: "", notes: "" };
 
 export default function Checkout() {
-  const { lines: cartLines, expand, totals, clear } = useShop();
+  const { lines: cartLines, expand, totals, clear, setVegan } = useShop();
   const [params] = useSearchParams();
   const isBuyNow = params.get("buy") === "1";
-  const buyItem = useMemo(() => (isBuyNow ? buyNow.get() : null), [isBuyNow]);
+  const [buyRev, setBuyRev] = useState(0); // re-read the Buy Now item after switching it to/from vegan
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const buyItem = useMemo(() => (isBuyNow ? buyNow.get() : null), [isBuyNow, buyRev]);
   const lines = useMemo(() => (buyItem ? expand([buyItem]) : cartLines), [buyItem, cartLines, expand]);
   const t = totals(lines);
+  const switchVegan = (l, on) => {
+    if (buyItem) { buyNow.set(l.id, l.w, l.qty, on); setBuyRev((n) => n + 1); }
+    else setVegan(l.key, on);
+  };
 
   const [form, setForm] = useState(() => {
     try { return { ...EMPTY, ...JSON.parse(localStorage.getItem("swastik_customer") || "{}") }; } catch { return EMPTY; }
@@ -179,11 +186,12 @@ export default function Checkout() {
 
         <aside className="co-panel co-summary">
           <h2>Order summary</h2>
+          <VeganNote lines={lines} />
           <div className="co-lines">
             {lines.map((l) => (
               <div className="co-line" key={l.key}>
                 <div className="co-thumb"><FoodArt product={l.product} /><span className="co-qty">{l.qty}</span></div>
-                <div><p className="cart-name">{l.product.name}</p><p className="muted small">{l.w}{l.vegan && <> · <span className="vegan-tag">Vegan</span></>}</p></div>
+                <div><p className="cart-name">{l.product.name}</p><p className="muted small">{l.w}</p><VeganSwitch line={l} onChange={(on) => switchVegan(l, on)} /></div>
                 <strong>{formatPrice(l.total)}</strong>
               </div>
             ))}
