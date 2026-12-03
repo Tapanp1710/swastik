@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useShop, buyNow } from "../context/ShopContext.jsx";
 import { api, loadRazorpay } from "../lib/api.js";
 import { formatPrice, SITE, waHref } from "../config.js";
@@ -22,6 +22,13 @@ export default function Checkout() {
     if (buyItem) { buyNow.set(l.id, l.w, l.qty, on); setBuyRev((n) => n + 1); }
     else setVegan(l.key, on);
   };
+  const navigate = useNavigate();
+  // X: back to the shop list (a jump, so the jar intro doesn't replay on the way)
+  const closeX = (
+    <button type="button" className="icon-btn co-close" onClick={() => navigate("/#shop", { state: { instant: true } })} aria-label="Close checkout">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+  );
 
   const [form, setForm] = useState(() => {
     try { return { ...EMPTY, ...JSON.parse(localStorage.getItem("swastik_customer") || "{}") }; } catch { return EMPTY; }
@@ -121,6 +128,7 @@ export default function Checkout() {
     const msg = `Hi SWASTIK Home Food! My order ${done.orderNumber} (${formatPrice(done.total)}) is placed.`;
     return (
       <div ref={root} className="checkout container">
+        {closeX}
         <div className="success-card co-panel">
           <svg className="tick" viewBox="0 0 52 52" aria-hidden="true">
             <circle cx="26" cy="26" r="24" fill="#EF9300" />
@@ -147,6 +155,7 @@ export default function Checkout() {
   if (!lines.length) {
     return (
       <div ref={root} className="checkout container">
+        {closeX}
         <div className="success-card co-panel">
           <h1>Your cart is empty</h1>
           <p className="lead">Add something from the shop first.</p>
@@ -160,6 +169,7 @@ export default function Checkout() {
 
   return (
     <div ref={root} className="checkout container">
+      {closeX}
       <div className="co-head">
         <h1 className="section-title">Checkout</h1>
       </div>
