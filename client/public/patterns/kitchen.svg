@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="480" height="480" viewBox="0 0 480 480">
+  <!-- Shop backdrop tile: Telugu kitchen line art (kolam, diya, leaves, chillies, pickle jar, mortar, laddus). Repeats seamlessly. -->
+  <style>.f{fill:#8C0037;stroke:none}</style>
+  <defs>
+    <path id="petal" d="M0-7C-7-15-7-26 0-33C7-26 7-15 0-7Z"/>
+    <g id="kolam">
+      <use href="#petal" xlink:href="#petal"/>
+      <use href="#petal" xlink:href="#petal" transform="rotate(90)"/>
+      <use href="#petal" xlink:href="#petal" transform="rotate(180)"/>
+      <use href="#petal" xlink:href="#petal" transform="rotate(270)"/>
+      <path d="M0-20V-14M20 0H14M0 20V14M-20 0H-14"/>
+      <circle class="f" r="3.2"/>
+      <circle class="f" cx="16" cy="16" r="2.4"/><circle class="f" cx="-16" cy="16" r="2.4"/>
+      <circle class="f" cx="16" cy="-16" r="2.4"/><circle class="f" cx="-16" cy="-16" r="2.4"/>
+      <circle class="f" cy="-40" r="2.2"/><circle class="f" cx="40" r="2.2"/><circle class="f" cy="40" r="2.2"/><circle class="f" cx="-40" r="2.2"/>
+    </g>
+    <path id="spark" class="f" d="M0-9Q1.6-1.6 9 0Q1.6 1.6 0 9Q-1.6 1.6-9 0Q-1.6-1.6 0-9Z"/>
+    <g id="diya">
+      <path d="M-24 2Q-22 18 0 19Q22 18 24 2"/>
+      <ellipse cy="2" rx="24" ry="4.5"/>
+      <path d="M-9 19L-7 25H7L9 19"/>
+      <path d="M0-3C-7-11-4-21 0-29C4-21 7-11 0-3Z"/>
+      <path d="M0-8C-2-11-1.5-15 0-18"/>
+    </g>
+    <g id="leaf"><path d="M0 0C7-7 19-7 26 0C19 7 7 7 0 0Z"/><path d="M4 0H21"/></g>
+    <g id="sprig">
+      <path d="M0 34C2 12 0-10-6-32"/>
+      <use href="#leaf" xlink:href="#leaf" transform="translate(1 20) rotate(-35)"/>
+      <use href="#leaf" xlink:href="#leaf" transform="translate(1 14) rotate(-145)"/>
+      <use href="#leaf" xlink:href="#leaf" transform="translate(-1 -4) rotate(-40)"/>
+      <use href="#leaf" xlink:href="#leaf" transform="translate(-2 -10) rotate(-150)"/>
+      <use href="#leaf" xlink:href="#leaf" transform="translate(-6 -32) rotate(-100) scale(.8)"/>
+    </g>
+    <g id="chilli">
+      <path d="M-20-8C-10 4 10 10 28 6C16 2 0-4-14-14Z"/>
+      <path d="M-20-8C-25-8-27-13-24-17C-21-15-17-15-14-14"/>
+      <path d="M-24-17C-27-21-25-26-19-28"/>
+      <path d="M-8-4C2 2 12 5 20 5"/>
+    </g>
+    <g id="jar">
+      <path d="M-15-12H15Q21-12 21-6V22Q21 30 13 30H-13Q-21 30-21 22V-6Q-21-12-15-12Z"/>
+      <path d="M-13-12V-17H13V-12"/>
+      <path d="M-18-17Q-18-26 0-27Q18-26 18-17Q12-13 6-17Q0-12-6-17Q-12-13-18-17Z"/>
+      <path d="M-15-19.5H15"/>
+      <circle cx="-8" cy="3" r="4.5"/><circle cx="6" cy="1" r="5"/><circle cx="-3" cy="15" r="4.5"/>
+      <circle cx="11" cy="16" r="3.8"/><circle cx="-13" cy="21" r="2.6"/>
+    </g>
+    <g id="mortar">
+      <path d="M2-2L16-30Q18-34 21.5-31.5Q24-29 21.5-26L8-2"/>
+      <path d="M-22-2H22L18 14Q16 20 9 20H-9Q-16 20-18 14Z"/>
+      <path d="M-15 6L-10 11L-5 6L0 11L5 6L10 11L15 6"/>
+      <path d="M-11 20L-13 26H13L11 20"/>
+    </g>
+    <g id="laddus">
+      <ellipse cy="12" rx="28" ry="8"/>
+      <path d="M-28 12Q-26 21 0 22Q26 21 28 12"/>
+      <circle cx="-10" cy="5" r="8"/><circle cx="10" cy="5" r="8"/><circle cy="-8" r="8"/>
+      <circle class="f" cx="-12" cy="3" r="1.1"/><circle class="f" cx="-7" cy="7" r="1.1"/><circle class="f" cx="9" cy="2" r="1.1"/>
+      <circle class="f" cx="13" cy="7" r="1.1"/><circle class="f" cx="-2" cy="-10" r="1.1"/><circle class="f" cx="3" cy="-6" r="1.1"/>
+    </g>
+    <path id="fpetal" d="M0-3C-4-7-4-13 0-15C4-13 4-7 0-3Z"/>
+    <g id="flower">
+      <use href="#fpetal" xlink:href="#fpetal"/>
+      <use href="#fpetal" xlink:href="#fpetal" transform="rotate(72)"/>
+      <use href="#fpetal" xlink:href="#fpetal" transform="rotate(144)"/>
+      <use href="#fpetal" xlink:href="#fpetal" transform="rotate(216)"/>
+      <use href="#fpetal" xlink:href="#fpetal" transform="rotate(288)"/>
+      <circle class="f" r="2.6"/>
+    </g>
+  </defs>
+
+  <g fill="none" stroke="#8C0037" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#kolam" xlink:href="#kolam" transform="translate(80 80) scale(1.25)"/>
+    <use href="#jar" xlink:href="#jar" transform="translate(240 78) scale(1.3)"/>
+    <use href="#sprig" xlink:href="#sprig" transform="translate(402 84) rotate(25) scale(1.3)"/>
+    <use href="#spark" xlink:href="#spark" x="160" y="160"/>
+    <use href="#spark" xlink:href="#spark" transform="translate(320 164) scale(.8)"/>
+    <use href="#diya" xlink:href="#diya" transform="translate(80 246) scale(1.3)"/>
+    <use href="#flower" xlink:href="#flower" transform="translate(158 250) scale(1.2)"/>
+    <use href="#kolam" xlink:href="#kolam" transform="translate(240 250) scale(1.25)"/>
+    <use href="#flower" xlink:href="#flower" transform="translate(322 252) rotate(36) scale(1.2)"/>
+    <use href="#mortar" xlink:href="#mortar" transform="translate(402 252) scale(1.3)"/>
+    <use href="#spark" xlink:href="#spark" transform="translate(160 336) scale(.8)"/>
+    <use href="#spark" xlink:href="#spark" x="320" y="338"/>
+    <use href="#chilli" xlink:href="#chilli" transform="translate(80 404) rotate(-20) scale(1.3)"/>
+    <use href="#laddus" xlink:href="#laddus" transform="translate(240 402) scale(1.3)"/>
+    <use href="#sprig" xlink:href="#sprig" transform="translate(400 400) rotate(-35) scale(1.3)"/>
+  </g>
+</svg>
