@@ -178,8 +178,9 @@ export function createJar(canvas, state, onReady) {
       var needH = (4.0 / 2) / Math.tan(fovR); // closed jar plus some lid headroom; the lifted lid may exit the top, which is the screen edge during the hold
       var needW = (2.6 / 2) / (Math.tan(fovR) * camera.aspect);
       var dist = Math.max(needH, needW) * 1.02;
-      // seat the jar's base near the frame bottom: on tall phone screens the spare height goes above, where the lid lifts into
-      var lookY = Math.tan(fovR) * dist - 0.32;
+      // laptops (height-limited): frame the jar plus the lifted lid, as before.
+      // portrait phones (width-limited, spare height): centre the jar, leaning a little up for the lid.
+      var lookY = needW > needH ? 1.5 : Math.tan(fovR) * dist - 0.32;
       camera.position.set(0, lookY + 0.7, dist);
       camera.lookAt(0, lookY, 0);
       camera.updateProjectionMatrix();
