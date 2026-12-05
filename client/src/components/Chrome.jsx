@@ -34,6 +34,7 @@ export function Footer() {
           <Link to="/#shop">Shop all</Link>
           <Link to="/about">About us</Link>
           <Link to="/about#contact">Contact</Link>
+          <Link to="/account">My orders</Link>
         </div>
         <div>
           <h4>Reach us</h4>

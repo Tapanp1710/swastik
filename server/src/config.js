@@ -9,8 +9,7 @@ export const config = {
   corsOrigins: list(env.CORS_ORIGINS || "http://localhost:5173"),
   supabase: {
     url: env.SUPABASE_URL || "",
-    serviceKey: env.SUPABASE_SERVICE_ROLE_KEY || "",
-    anonKey: env.SUPABASE_ANON_KEY || ""
+    serviceKey: env.SUPABASE_SERVICE_ROLE_KEY || ""
   },
   // Admins sign in with mobile OTP; only these numbers (10 digits, or with 91) get the admin portal.
   adminPhones: list(env.ADMIN_PHONES).map((p) => digits(p).slice(-10)),

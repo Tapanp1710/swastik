@@ -6,6 +6,9 @@ import path from "node:path";
 import { config, paymentsLive } from "./src/config.js";
 import { supabase } from "./src/db.js";
 import shop from "./src/routes/shop.js";
+import account from "./src/routes/account.js";
+import admin from "./src/routes/admin.js";
+import { requireAdmin } from "./src/auth.js";
 
 const app = express();
 app.disable("x-powered-by");
@@ -14,6 +17,8 @@ app.use("/api", cors({ origin: config.corsOrigins }));
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, db: supabase ? "supabase" : "memory", payments: paymentsLive ? "razorpay" : "demo" }));
 app.use("/api", shop);
+app.use("/api/me", account);
+app.use("/api/admin", requireAdmin, admin);
 app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 
 // Serve the built React app in production (npm run build → client/dist)

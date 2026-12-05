@@ -1,13 +1,17 @@
 // In dev, Vite proxies /api → http://localhost:4000. In production the Node
 // server hosts both, so the base is empty. Set VITE_API_URL to use a separate API host.
+import { supabase } from "./supabase.js";
+
 const BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
 export async function api(path, { method = "GET", body } = {}) {
   let res;
   try {
+    // signed in: send the Supabase access token (getSession refreshes it when it has expired)
+    const token = supabase && (await supabase.auth.getSession()).data.session?.access_token;
     res = await fetch(BASE + "/api" + path, {
       method,
-      headers: body ? { "Content-Type": "application/json" } : undefined,
+      headers: { ...(body && { "Content-Type": "application/json" }), ...(token && { Authorization: "Bearer " + token }) },
       body: body ? JSON.stringify(body) : undefined
     });
   } catch {

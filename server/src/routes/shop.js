@@ -2,7 +2,8 @@ import { Router } from "express";
 import crypto from "node:crypto";
 import Razorpay from "razorpay";
 import { config, paymentsLive } from "../config.js";
-import { getProducts, insertOrder, getOrder, getOrderByPaymentOrderId, markPaid, updateOrder, insertMessage } from "../db.js";
+import { getProducts, insertOrder, getOrder, getOrderByPaymentOrderId, markPaid, updateOrder, insertMessage, publicOrder } from "../db.js";
+import { readUser } from "../auth.js";
 import { notifyOrder } from "../notify.js";
 
 const router = Router();
@@ -17,14 +18,6 @@ function orderNumber() {
   const d = new Date();
   const ymd = d.toISOString().slice(2, 10).replace(/-/g, "");
   return "SHF-" + ymd + "-" + crypto.randomBytes(3).toString("hex").toUpperCase();
-}
-
-function publicOrder(o) {
-  return {
-    id: o.id, orderNumber: o.order_number, status: o.status, items: o.items,
-    subtotal: o.subtotal, shipping: o.shipping, total: o.total, currency: o.currency,
-    customerName: o.customer_name, createdAt: o.created_at, paidAt: o.paid_at
-  };
 }
 
 // Marks the order paid (once) and alerts the shop owner. Safe to call from both the browser callback and the webhook.
@@ -86,6 +79,7 @@ router.post("/orders", async (req, res, next) => {
     const shipping = subtotal >= config.shipping.freeAbove ? 0 : config.shipping.fee;
     const total = subtotal + shipping;
     const number = orderNumber();
+    const user = await readUser(req).catch(() => null); // signed in with OTP: link the order and mark the number verified
 
     let paymentOrderId = null;
     if (razorpay) {
@@ -100,7 +94,8 @@ router.post("/orders", async (req, res, next) => {
       order_number: number, customer_name: name, phone, email: email || null, address,
       city: city || null, pincode, notes: notes || null, items: lines,
       subtotal, shipping, total, currency: "INR", status: "pending",
-      payment_provider: razorpay ? "razorpay" : "demo", payment_order_id: paymentOrderId
+      payment_provider: razorpay ? "razorpay" : "demo", payment_order_id: paymentOrderId,
+      ...(user && { user_id: user.id, phone_verified: user.phone === phone })
     });
 
     res.status(201).json({

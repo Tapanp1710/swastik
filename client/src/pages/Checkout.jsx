@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useShop, buyNow } from "../context/ShopContext.jsx";
 import { api, loadRazorpay } from "../lib/api.js";
 import { formatPrice, SITE, waHref } from "../config.js";
 import FoodArt from "../components/FoodArt.jsx";
 import { VeganNote, VeganSwitch } from "../components/CartDrawer.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
 
 const EMPTY = { name: "", phone: "", email: "", address: "", city: "", pincode: "", notes: "" };
 
@@ -29,9 +30,12 @@ export default function Checkout() {
     </button>
   );
 
+  const { enabled: accounts, user, phone: myPhone } = useAuth();
   const [form, setForm] = useState(() => {
     try { return { ...EMPTY, ...JSON.parse(localStorage.getItem("swastik_customer") || "{}") }; } catch { return EMPTY; }
   });
+  // signed in with OTP: fill in the verified number if the field is empty
+  useEffect(() => { if (myPhone) setForm((f) => (f.phone ? f : { ...f, phone: myPhone })); }, [myPhone]);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -128,6 +132,11 @@ export default function Checkout() {
             ))}
             <div className="row total"><span>Total paid</span><strong>{formatPrice(done.total)}</strong></div>
           </div>
+          {accounts && (
+            <p className="muted small">
+              {user ? <>Track it any time in <Link to="/account">My orders</Link>.</> : <>Track it any time: <Link to="/login?next=/account">sign in with your mobile number</Link>.</>}
+            </p>
+          )}
           <div className="hero-ctas center">
             <Link to="/#shop" className="btn btn-primary">Continue shopping</Link>
             <a className="btn btn-outline" href={waHref(msg)} target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
@@ -163,6 +172,7 @@ export default function Checkout() {
       <form className="co-grid" onSubmit={pay} noValidate>
         <div className="co-panel co-form">
           <h2>Delivery details</h2>
+          {accounts && !user && <p className="muted small"><Link to={"/login?next=" + encodeURIComponent("/checkout" + (isBuyNow ? "?buy=1" : ""))} className="text-link">Sign in</Link> to track this order later. Or just check out as a guest.</p>}
           <div className="field-row">
             <label className="field"><span>Full name *</span><input {...inputProps("name")} autoComplete="name" />{errors.name && <em>{errors.name}</em>}</label>
             <label className="field"><span>Mobile number *</span><input {...inputProps("phone")} type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" />{errors.phone && <em>{errors.phone}</em>}</label>

@@ -16,15 +16,25 @@ export const supabase =
 const memoryOrders = new Map();
 const memoryMessages = [];
 
-function fromRow(r) {
+export function fromRow(r) {
   return {
-    id: r.id, name: r.name, te: r.name_te, cat: r.category, desc: r.description,
-    art: r.art, badge: r.badge, image: r.image_url, vegan: !!r.vegan_option, variants: r.variants
+    id: r.id, name: r.name, te: r.name_te, cat: r.category, desc: r.description, about: r.about,
+    art: r.art, badge: r.badge, image: r.image_url, gallery: r.gallery || [], vegan: !!r.vegan_option, variants: r.variants
+  };
+}
+
+export function publicOrder(o) {
+  return {
+    id: o.id, orderNumber: o.order_number, status: o.status, items: o.items,
+    subtotal: o.subtotal, shipping: o.shipping, total: o.total, currency: o.currency,
+    customerName: o.customer_name, createdAt: o.created_at, paidAt: o.paid_at, tracking: o.tracking || null
   };
 }
 
 let cache = { at: 0, data: null };
 const CACHE_MS = 60_000;
+// ponytail: per-instance cache; other serverless instances may show old prices for up to a minute after an edit
+export const clearProductCache = () => { cache = { at: 0, data: null }; };
 
 export async function getProducts() {
   if (!supabase) return catalogue.products;
