@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatPrice } from "../config.js";
 import FoodArt from "./FoodArt.jsx";
 
-export default function ProductCard({ product, onAdd, onBuy, onView }) {
+export default function ProductCard({ product, preferVegan = false, onAdd, onBuy, onView }) {
   const [w, setW] = useState(product.variants[0].w);
-  const [vegan, setVegan] = useState(false);
+  const [vegan, setVegan] = useState(preferVegan);
+  useEffect(() => { setVegan(preferVegan); }, [preferVegan]); // the shop's Vegan toggle ticks (or clears) the card's own box
   const [added, setAdded] = useState(false);
   const variant = product.variants.find((v) => v.w === w) || product.variants[0];
 
