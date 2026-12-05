@@ -8,10 +8,10 @@ const PROMISES = ["Made by hand in small batches", "No preservatives", "Packed t
 
 /* Quick view: a pop-up (centred on laptops, a bottom sheet on phones) with the item's photos,
    details and options. Closes with the X, Escape or a click on the backdrop. */
-export default function ProductModal({ product, onClose, onAdd, onBuy }) {
+export default function ProductModal({ product, preferVegan = false, onClose, onAdd, onBuy }) {
   const { stop, start } = useScroll();
   const [w, setW] = useState(product.variants[0].w);
-  const [vegan, setVegan] = useState(false);
+  const [vegan, setVegan] = useState(preferVegan && product.vegan); // shop's Vegan toggle on: start ticked
   const [qty, setQty] = useState(1);
   const [slide, setSlide] = useState(0);
   const card = useRef(null);

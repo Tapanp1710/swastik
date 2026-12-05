@@ -111,7 +111,7 @@ export default function Home() {
           </div>
           {list.length === 0 && (
             <div className="empty-state">
-              <p>Nothing matches that search.</p>
+              <p>{query.trim() ? "Nothing matches that search." : "No products match these filters."}</p>
               <button className="btn btn-outline" onClick={() => { setQuery(""); setCat("all"); setVegan(false); }}>Show all products</button>
             </div>
           )}
@@ -141,7 +141,7 @@ export default function Home() {
 
       {/* outside .shop: its clip-path (for the pinned backdrop) would clip a fixed pop-up */}
       {viewing && (
-        <ProductModal key={viewing.id} product={viewing} onClose={() => setViewing(null)}
+        <ProductModal key={viewing.id} product={viewing} preferVegan={vegan} onClose={() => setViewing(null)}
           onAdd={(...a) => { onAdd(...a); setViewing(null); }} onBuy={onBuy} />
       )}
     </div>
