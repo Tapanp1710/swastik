@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useShop } from "../context/ShopContext.jsx";
 import { useScroll } from "../context/ScrollContext.jsx";
@@ -16,28 +16,15 @@ export function BrandMark() {
 }
 
 export default function Header() {
-  const { count, bump, openCart, cartBtnRef, drawerOpen } = useShop();
+  const { count, openCart, cartBtnRef } = useShop();
   const { scrollY } = useScroll();
   const { enabled: accounts, user } = useAuth();
-  const [hidden, setHidden] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const lastY = useRef(0);
-  const badgeRef = useRef(null);
   const location = useLocation();
-
-  useEffect(() => {
-    const down = scrollY > lastY.current;
-    setHidden(scrollY > 320 && down && !drawerOpen && !menuOpen);
-    lastY.current = scrollY;
-  }, [scrollY, drawerOpen, menuOpen]);
 
   useEffect(() => { setMenuOpen(false); }, [location.pathname, location.hash]);
 
-  useEffect(() => {
-    if (bump) setHidden(false);
-  }, [bump]);
-
-  const cls = ["site-header", scrollY > 20 && "is-scrolled", hidden && "is-hidden", menuOpen && "menu-open"].filter(Boolean).join(" ");
+  const cls = ["site-header", scrollY > 20 && "is-scrolled", menuOpen && "menu-open"].filter(Boolean).join(" ");
 
   return (
     <header className={cls}>
@@ -58,7 +45,7 @@ export default function Header() {
         )}
         <button ref={cartBtnRef} className="cart-btn" aria-label={`Open cart, ${count} items`} onClick={openCart}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2" /><circle cx="10" cy="20" r="1.4" /><circle cx="17" cy="20" r="1.4" /></svg>
-          <span ref={badgeRef} className={"cart-count" + (count ? "" : " is-empty")}>{count}</span>
+          <span className={"cart-count" + (count ? "" : " is-empty")}>{count}</span>
         </button>
         <button className="menu-btn" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>
           <span /><span />

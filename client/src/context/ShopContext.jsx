@@ -19,7 +19,6 @@ export function ShopProvider({ children }) {
   const [items, setItems] = useState(readCart);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
-  const [bump, setBump] = useState(0);
   const cartBtnRef = useRef(null);
 
   // Products + shipping come from the Node API (backed by Supabase); bundled catalogue is the fallback.
@@ -64,7 +63,6 @@ export function ShopProvider({ children }) {
       if (found) return cur.map((l) => (l.key === key ? { ...l, qty: Math.min(99, l.qty + qty) } : l));
       return [...cur, { key, id, w, qty, vegan }];
     });
-    setBump((b) => b + 1);
   }, []);
   // switch a line between vegan and regular; merges into the other line if that one is already in the cart
   const setVegan = useCallback((key, vegan) => {
@@ -97,7 +95,7 @@ export function ShopProvider({ children }) {
     products, categories: catalogue.categories, product, shipping,
     lines, count, totals, expand, add, remove, setQty, setVegan, clear,
     drawerOpen, openCart: () => setDrawerOpen(true), closeCart: () => setDrawerOpen(false),
-    toasts, toast, dismissToast, bump, cartBtnRef
+    toasts, toast, dismissToast, cartBtnRef
   };
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
 }
