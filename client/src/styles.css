@@ -89,15 +89,9 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
   transition: border-color .2s;
 }
 .site-header.is-scrolled { border-color: var(--line); }
-.brand { display: inline-flex; align-items: center; gap: 10px; }
-.brand-mark { width: 28px; height: 34px; }
-.brand-text { font-family: var(--display); font-weight: 800; font-size: 1.25rem; line-height: 1; color: var(--ink); display: flex; flex-direction: column; }
-.brand-text small { font-family: var(--body); font-weight: 600; font-size: .6rem; letter-spacing: .2em; text-transform: uppercase; color: var(--raspberry-deep); margin-top: 4px; }
-/* NORURE wordmark: onion-slice mark + name (outranks the older .brand-mark sizes below) */
-.brand .brand-mark { width: 36px; height: 36px; flex: none; }
-.brand .brand-text { letter-spacing: .03em; }
-.brand .brand-text small { font-size: .55rem; letter-spacing: .1em; margin-top: 3px; }
-@media (max-width: 767px) { .brand .brand-mark { width: 32px; height: 32px; } }
+.brand { display: inline-flex; flex-direction: column; align-items: stretch; gap: 3px; line-height: 1; }
+.brand-logo { display: block; height: 38px; width: auto; }
+.brand-tag { font-weight: 600; font-size: .52rem; letter-spacing: .19em; text-transform: uppercase; color: var(--raspberry-deep); text-align: center; white-space: nowrap; }
 .nav { display: flex; gap: 4px; }
 .nav a { padding: .5em 1em; border-radius: 999px; font-weight: 500; font-size: .95rem; }
 .nav a:hover { background: var(--cream-2); }
@@ -218,9 +212,8 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
 
 /* ---------- Footer ---------- */
 .site-footer { background: var(--ink); color: var(--cream); padding: 64px 0 24px; }
-.site-footer .brand-text { color: #fff; }
-.site-footer .brand-mark { background: var(--cream); border-radius: 50%; padding: 2px; } /* maroon mark on the dark footer */
-.site-footer .brand-text small { color: var(--honey); }
+.site-footer .brand-tag { color: var(--honey); }
+.site-footer .brand-logo { height: 40px; }
 .footer-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 30px; }
 .footer-grid > div { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .footer-grid .muted { color: #E2B8A8; max-width: 34ch; margin-top: 12px; }
@@ -492,9 +485,8 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
   .nav a:hover { background: none; }
   .menu-open .nav { opacity: 1; visibility: visible; transform: none; transition: opacity .2s, transform .2s var(--ease); }
   .menu-btn { display: flex; }
-  .brand-text { font-size: 1.1rem; }
-  .brand-text small { font-size: .55rem; }
-  .brand-mark { width: 24px; height: 30px; }
+  .brand-logo { height: 30px; }
+  .brand-tag { font-size: .45rem; letter-spacing: .16em; }
 
   .hero-inner { grid-template-columns: 1fr; text-align: center; padding-top: 28px; padding-bottom: 40px; }
   .hero-title { font-size: clamp(2rem, 9vw, 2.6rem); margin-inline: auto; }

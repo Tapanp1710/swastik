@@ -26,7 +26,7 @@ export function Footer() {
     <footer className="site-footer">
       <div className="container footer-grid">
         <div>
-          <Brand />
+          <Brand light />
           <p className="muted">Authentic Telugu snacks, sweets and podis, made at home in Hyderabad.</p>
         </div>
         <div>
