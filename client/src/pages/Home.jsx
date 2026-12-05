@@ -1,12 +1,11 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useShop, buyNow } from "../context/ShopContext.jsx";
-import { gsap, ScrollTrigger, useGSAP } from "../lib/motion.js";
 import { waHref } from "../config.js";
-import { useScroll } from "../context/ScrollContext.jsx";
-import Jar3D from "../components/Jar3D.jsx";
 import ProductCard from "../components/ProductCard.jsx";
 import ProductModal from "../components/ProductModal.jsx";
+
+const HERO_PICS = ["laddulu", "murukulu", "ariselu", "sakinalu"];
 
 const POINTS = [
   { title: "Made at home", text: "Everything is made by hand in our kitchen in Hyderabad, in small batches." },
@@ -17,10 +16,6 @@ const POINTS = [
 export default function Home() {
   const { products, categories, add, toast, openCart } = useShop();
   const navigate = useNavigate();
-  const root = useRef(null);
-  const { stop: scrollStop, start: scrollStart } = useScroll();
-  const jarState = useRef({ progress: 0, lid: 0, mx: 0, my: 0, tx: 0, ty: 0, visible: true, ready: false });
-  const fallbackRef = useRef(null);
 
   const [cat, setCat] = useState("all");
   const [query, setQuery] = useState("");
@@ -50,77 +45,31 @@ export default function Home() {
   };
   const onBuy = (p, w, vegan, qty = 1) => { buyNow.set(p.id, w, qty, vegan); navigate("/checkout?buy=1"); };
 
-  // Jar intro, ~4.2s, started by the first scroll past the hero: page glides to the jar scene
-  // (scroll locked), the jar rises in and spins 360°, the lid unscrews, then the page glides on
-  // to the shop. Scrolling back up from the shop plays it in reverse (lid back on, spins the other
-  // way, sinks away) and glides up to the hero. Reduced motion: none of this, the jar just sits there.
-  useGSAP(() => {
-    const mm = gsap.matchMedia();
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
-      const scene = root.current.querySelector(".jar-scene");
-      const filters = root.current.querySelector(".filters");
-      const jar = jarState.current;
-      const spinFallback = () => { if (fallbackRef.current) fallbackRef.current.style.transform = `rotateY(${jar.progress * 360}deg)`; };
-
-      // jar only, no scroll tweens, so rewinding it never moves the page
-      const intro = gsap.timeline({ paused: true })
-        .fromTo(scene.querySelector(".jar-stage"), { autoAlpha: 0, y: 60, scale: 0.85 }, { autoAlpha: 1, y: 0, scale: 1, duration: 1.2, ease: "power3.out" }, 0)
-        .to(jar, { progress: 1, duration: 1.9, ease: "sine.inOut", onUpdate: spinFallback }, 0.35)
-        .to(jar, { lid: 1, duration: 1.1, ease: "power2.inOut" }, 2.0); // starts unscrewing as the spin settles
-
-      let busy = false, glide;
-      const release = () => { busy = false; scrollStart(); };
-      // both directions: lock scroll and glide so the jar scene fills the screen
-      const glideToJar = () => {
-        busy = true;
-        window.scrollTo({ top: window.scrollY, behavior: "instant" }); // cancel any native smooth scroll (#shop link)
-        scrollStop();
-        return gsap.timeline({ onComplete: release })
-          .to(window, { scrollTo: { y: scene }, duration: 1.0, ease: "sine.inOut" });
-      };
-      const play = () => {
-        if (busy) return;
-        if (scene.getBoundingClientRect().top <= 0) { intro.progress(1); return; } // jumped past it
-        glide = glideToJar().to(window, { scrollTo: { y: filters, offsetY: 24 }, duration: 1.3, ease: "sine.inOut" }, 2.9); // lid mostly off by now
-        intro.restart();
-      };
-      const rewind = () => {
-        if (busy) return;
-        if (scene.getBoundingClientRect().bottom >= window.innerHeight) { intro.progress(0); return; } // jumped back above it
-        // reversed: lid closes 0-1.1s, spin runs backwards 0.85-2.75s, jar sinks away 1.9-3.1s
-        glide = glideToJar().to(window, { scrollTo: { y: 0 }, duration: 1.3, ease: "sine.inOut" }, 2.0);
-        intro.reverse();
-      };
-
-      ScrollTrigger.create({
-        // end at 45%: small scrolls up while browsing the shop stay put; only scrolling well back into the jar rewinds
-        trigger: scene, start: "top 92%", end: "bottom 45%",
-        onEnter: play,        // scrolling down out of the hero
-        onEnterBack: rewind,  // scrolling up out of the shop
-        onLeaveBack: () => { if (!busy) intro.pause(0); }
-      });
-      return () => { glide && glide.kill(); if (busy) release(); };
-    });
-    return () => mm.revert();
-  }, { scope: root });
-
   return (
-    <div ref={root} className="home">
+    <div className="home">
       <section className="hero" id="top">
         <div className="hero-inner container">
           <div className="hero-copy">
+            <p className="eyebrow">Homemade in Hyderabad</p>
             <h1 className="hero-title">Telugu snacks, sweets and podis, made at home.</h1>
             <p className="lead">Murukulu, sakinalu, laddus and fresh podis, made by hand in small batches and shipped across India.</p>
             <div className="hero-ctas">
               <Link to="/#shop" className="btn btn-primary btn-lg">Shop now</Link>
               <Link to="/about" className="btn btn-outline btn-lg">Our story</Link>
             </div>
+            <ul className="trust">
+              <li>No preservatives</li>
+              <li>Small batches</li>
+              <li>Ships across India</li>
+            </ul>
+          </div>
+          <div className="hero-art" aria-hidden="true">
+            {HERO_PICS.map((id) => {
+              const p = products.find((x) => x.id === id);
+              return p?.image ? <img key={id} src={p.image} alt="" /> : null;
+            })}
           </div>
         </div>
-      </section>
-
-      <section className="jar-scene">
-        <Jar3D stateRef={jarState} fallbackRef={fallbackRef} />
       </section>
 
       <section className="shop" id="shop">

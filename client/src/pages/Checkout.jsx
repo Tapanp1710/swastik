@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useShop, buyNow } from "../context/ShopContext.jsx";
 import { api, loadRazorpay } from "../lib/api.js";
 import { formatPrice, SITE, waHref } from "../config.js";
-import { gsap, useGSAP, reduceMotion } from "../lib/motion.js";
 import FoodArt from "../components/FoodArt.jsx";
 import { VeganNote, VeganSwitch } from "../components/CartDrawer.jsx";
 
@@ -23,9 +22,9 @@ export default function Checkout() {
     else setVegan(l.key, on);
   };
   const navigate = useNavigate();
-  // X: back to the shop list (a jump, so the jar intro doesn't replay on the way)
+  // X: back to the shop list
   const closeX = (
-    <button type="button" className="icon-btn co-close" onClick={() => navigate("/#shop", { state: { instant: true } })} aria-label="Close checkout">
+    <button type="button" className="icon-btn co-close" onClick={() => navigate("/#shop")} aria-label="Close checkout">
       <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
     </button>
   );
@@ -38,19 +37,6 @@ export default function Checkout() {
   const [error, setError] = useState("");
   const [demo, setDemo] = useState(null);   // pending demo-payment order
   const [done, setDone] = useState(null);   // confirmed order
-  const root = useRef(null);
-
-  useGSAP(() => {
-    if (reduceMotion()) return;
-    gsap.from(".co-panel", { y: 16, opacity: 0, stagger: 0.08, duration: 0.5, ease: "power3.out" });
-  }, { scope: root, dependencies: [done] });
-
-  useEffect(() => {
-    if (done && !reduceMotion()) {
-      gsap.fromTo(".tick-path", { strokeDashoffset: 60 }, { strokeDashoffset: 0, duration: 0.8, delay: 0.3, ease: "power2.out" });
-      gsap.from(".success-card > *", { y: 30, opacity: 0, stagger: 0.08, duration: 0.7, ease: "power3.out" });
-    }
-  }, [done]);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -127,7 +113,7 @@ export default function Checkout() {
   if (done) {
     const msg = `Hi SWASTIK Home Food! My order ${done.orderNumber} (${formatPrice(done.total)}) is placed.`;
     return (
-      <div ref={root} className="checkout container">
+      <div className="checkout container">
         {closeX}
         <div className="success-card co-panel">
           <svg className="tick" viewBox="0 0 52 52" aria-hidden="true">
@@ -154,7 +140,7 @@ export default function Checkout() {
   /* ---------- empty ---------- */
   if (!lines.length) {
     return (
-      <div ref={root} className="checkout container">
+      <div className="checkout container">
         {closeX}
         <div className="success-card co-panel">
           <h1>Your cart is empty</h1>
@@ -168,7 +154,7 @@ export default function Checkout() {
   const inputProps = (k) => ({ value: form[k], onChange: set(k), "aria-invalid": !!errors[k] });
 
   return (
-    <div ref={root} className="checkout container">
+    <div className="checkout container">
       {closeX}
       <div className="co-head">
         <h1 className="section-title">Checkout</h1>

@@ -2,7 +2,7 @@
 
 Storefront for SWASTIK Home Food: homemade Telugu snacks, sweets and podis.
 
-- **Frontend:** React 18 + Vite, GSAP ScrollTrigger + Flip, Lenis smooth scroll, Three.js (3D jar)
+- **Frontend:** React 18 + Vite (no animation libraries; CSS only)
 - **Backend:** Node.js + Express (`/api`)
 - **Database:** Supabase (Postgres)
 - **Payments:** Razorpay-ready (runs in demo mode until keys are added)
@@ -10,7 +10,7 @@ Storefront for SWASTIK Home Food: homemade Telugu snacks, sweets and podis.
 ## Pages
 | Route | What's there |
 |---|---|
-| `/` | 3D pickle jar that spins 360° as you scroll, product marquee, shop with category filters / search / sort, why-us, process, CTA |
+| `/` | Hero, shop with category filters / search / sort, quick view, why-us, WhatsApp CTA |
 | `/about` | Story, values, contact cards, contact form (saved to Supabase), FAQ |
 | `/checkout` | Delivery form, order summary, payment. `?buy=1` = Buy Now (single item, skips the cart) |
 

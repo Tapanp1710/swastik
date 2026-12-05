@@ -17,8 +17,7 @@ export function ScrollProvider({ children }) {
   useEffect(() => {
     const t = setTimeout(() => {
       const el = location.hash && document.querySelector(location.hash);
-      // state.instant: jump (e.g. closing checkout) instead of gliding, which would replay the jar intro on the way
-      if (el) el.scrollIntoView({ behavior: location.state?.instant ? "instant" : "smooth" });
+      if (el) el.scrollIntoView({ behavior: "smooth" });
       else window.scrollTo(0, 0);
     }, location.hash ? 60 : 0);
     return () => clearTimeout(t);

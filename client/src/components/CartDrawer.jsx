@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { useShop, buyNow } from "../context/ShopContext.jsx";
 import { useScroll } from "../context/ScrollContext.jsx";
 import { formatPrice } from "../config.js";
-import { gsap, reduceMotion } from "../lib/motion.js";
 import FoodArt from "./FoodArt.jsx";
 
 export function EmptyJar() {
@@ -46,14 +45,7 @@ export default function CartDrawer() {
 
   useEffect(() => {
     document.body.classList.toggle("drawer-open", drawerOpen);
-    if (drawerOpen) {
-      stop();
-      ref.current?.focus();
-      if (!reduceMotion()) {
-        gsap.fromTo(ref.current.querySelectorAll(".cart-line"), { x: 40, opacity: 0 },
-          { x: 0, opacity: 1, stagger: 0.05, duration: 0.5, ease: "power3.out", delay: 0.15 });
-      }
-    } else start();
+    if (drawerOpen) { stop(); ref.current?.focus(); } else start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drawerOpen]);
 
@@ -62,12 +54,6 @@ export default function CartDrawer() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [closeCart]);
-
-  const removeLine = (e, key) => {
-    const row = e.currentTarget.closest(".cart-line");
-    if (reduceMotion() || !row) return remove(key);
-    gsap.to(row, { x: 60, opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, duration: 0.35, onComplete: () => remove(key) });
-  };
 
   const checkout = () => { buyNow.clear(); closeCart(); navigate("/checkout"); };
   const pct = Math.min(100, (t.subtotal / shipping.freeAbove) * 100);
@@ -116,7 +102,7 @@ export default function CartDrawer() {
               </div>
               <div className="cart-right">
                 <strong>{formatPrice(l.total)}</strong>
-                <button className="link-btn" onClick={(e) => removeLine(e, l.key)}>Remove</button>
+                <button className="link-btn" onClick={() => remove(l.key)}>Remove</button>
               </div>
             </div>
           ))}

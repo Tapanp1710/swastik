@@ -7,11 +7,5 @@ export default defineConfig({
     port: 5173,
     host: true,
     proxy: { "/api": "http://localhost:4000" }
-  },
-  build: {
-    chunkSizeWarningLimit: 900,
-    rollupOptions: {
-      output: { manualChunks: { three: ["three"], gsap: ["gsap", "@gsap/react"] } }
-    }
   }
 });
