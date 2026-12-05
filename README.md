@@ -13,6 +13,9 @@ Storefront for SWASTIK Home Food: homemade Telugu snacks, sweets and podis.
 | `/` | Hero, shop with category filters / search / sort, quick view, why-us, WhatsApp CTA |
 | `/about` | Story, values, contact cards, contact form (saved to Supabase), FAQ |
 | `/checkout` | Delivery form, order summary, payment. `?buy=1` = Buy Now (single item, skips the cart) |
+| `/login` | Sign in with mobile number + OTP |
+| `/account` | My orders: status and tracking for every order placed with that number |
+| `/admin` | Admin portal (admin numbers only): dashboard, orders, products, messages |
 
 ## Run locally
 ```bash
@@ -28,6 +31,21 @@ Works out of the box: without Supabase it uses `shared/catalogue.json` and keeps
 4. Restart. `GET /api/health` should show `"db": "supabase"`.
 
 Edit products and prices in the Supabase `products` table. Orders land in `orders` (status `pending` → `paid`).
+
+## Sign-in with mobile OTP, and the admin portal
+Sign-in uses **Supabase Auth phone OTP**: Supabase makes, expires and rate-limits the codes and keeps the session.
+1. Supabase → Authentication → Sign In / Providers → **Phone**: enable it and pick an SMS provider. For India, **Twilio Verify** is the easiest (no DLT registration of your own; it can also send the code on WhatsApp). For testing without SMS, add test numbers with fixed codes on the same page.
+2. Authentication → URL Configuration → Site URL: your live URL.
+3. Client env (`client/.env.local`, or Vercel env vars): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
+4. Server env: `ADMIN_PHONES=9876543210` (comma-separated). Those numbers see **Admin** after signing in at `/login`.
+
+Admin portal (`/admin`):
+- **Dashboard**: today's and 30-day sales, orders to ship, unhandled messages, a setup checklist, and a *send test order alert* button.
+- **Orders**: filter by status, search by order number, name or phone; set status, courier and tracking number and a private note; one tap to WhatsApp the customer with a ready message; export CSV.
+- **Products**: edit names, prices, pack sizes, badges and descriptions; upload photos (Supabase Storage `product-images`); hide or show items; add new products.
+- **Messages**: contact-form messages, mark handled, reply by phone, WhatsApp or email.
+
+Customers who sign in see their orders (matched by mobile number, so orders placed before signing in show up too) with status and tracking.
 
 ## Connect payments (Razorpay)
 Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in `server/.env`. Also add a webhook in the Razorpay dashboard: URL `https://<your-site>/api/payments/webhook`, events `payment.captured` and `order.paid`. Put its secret in `RAZORPAY_WEBHOOK_SECRET`. It marks orders paid even when the shopper closes the tab before returning. The server creates the Razorpay order, the checkout opens Razorpay, and the server verifies the signature before marking the order `paid`. Demo payments switch off automatically once keys are set.
