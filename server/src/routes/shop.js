@@ -17,7 +17,7 @@ const bad = (res, msg, code = 400) => res.status(code).json({ error: msg });
 function orderNumber() {
   const d = new Date();
   const ymd = d.toISOString().slice(2, 10).replace(/-/g, "");
-  return "SHF-" + ymd + "-" + crypto.randomBytes(3).toString("hex").toUpperCase();
+  return "NOR-" + ymd + "-" + crypto.randomBytes(3).toString("hex").toUpperCase();
 }
 
 // Marks the order paid (once) and alerts the shop owner. Safe to call from both the browser callback and the webhook.

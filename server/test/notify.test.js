@@ -6,7 +6,7 @@ Object.assign(process.env, { OWNER_WHATSAPP: "+91 98765 43210", CALLMEBOT_API_KE
 const { notifyOrder, orderText } = await import("../src/notify.js");
 
 const order = {
-  order_number: "SHF-1", total: 400, payment_provider: "razorpay", customer_name: "Asha", phone: "9876543210",
+  order_number: "NOR-1", total: 400, payment_provider: "razorpay", customer_name: "Asha", phone: "9876543210",
   address: "1 MG Road", city: "Hyderabad", pincode: "500001",
   items: [{ name: "Murukulu", w: "250g", vegan: false, qty: 2, total: 360 }]
 };
@@ -31,5 +31,5 @@ test("falls back to email when WhatsApp fails", async () => {
 
 test("order text has the essentials", () => {
   const t = orderText(order);
-  for (const s of ["SHF-1", "Murukulu 250g × 2", "₹400", "9876543210", "500001"]) assert.ok(t.includes(s), s);
+  for (const s of ["NOR-1", "Murukulu 250g × 2", "₹400", "9876543210", "500001"]) assert.ok(t.includes(s), s);
 });

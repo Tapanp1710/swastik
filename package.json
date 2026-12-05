@@ -1,9 +1,9 @@
 {
-  "name": "swastik-home-food",
+  "name": "norure",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "SWASTIK Home Food — React storefront + Node.js API + Supabase",
+  "description": "NORURE — React storefront + Node.js API + Supabase",
   "workspaces": [
     "client",
     "server"

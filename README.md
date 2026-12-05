@@ -1,6 +1,8 @@
-# SWASTIK Home Food
+# NORURE
 
-Storefront for SWASTIK Home Food: homemade Telugu snacks, sweets and podis.
+Storefront for **NORURE: Authentic Telugu Homemade Food**. Homemade Telugu snacks, sweets and podis.
+
+Live at **https://norure.vercel.app** (the old swastik-home-food.vercel.app address still works).
 
 - **Frontend:** React 18 + Vite (no animation libraries; CSS only)
 - **Backend:** Node.js + Express (`/api`)

@@ -1,16 +1,17 @@
 /* =========================================================
-   SWASTIK Home Food — public site settings
+   NORURE — public site settings
    TODO: replace the contact placeholders with real details.
    (Secrets such as payment keys live in server/.env, never here.)
    ========================================================= */
 export const SITE = {
-  brand: "SWASTIK Home Food",
+  brand: "NORURE",
+  tagline: "Authentic Telugu Homemade Food",
   currencySymbol: "₹",
   shipping: { freeAbove: 999, fee: 60 }, // display defaults; the server's values are authoritative
   contact: {
     phone: "+91 98765 43210",
     whatsapp: "919876543210", // country code + number, digits only
-    email: "hello@swastikhomefood.in",
+    email: "hello@norure.in",
     address: "Hyderabad, Telangana, India",
     hours: "Mon – Sat · 9:00 AM – 8:00 PM",
     instagram: "https://instagram.com/"

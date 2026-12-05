@@ -65,7 +65,7 @@ export default function Home() {
       <section className="hero" id="top">
         <div className="hero-inner container">
           <div className="hero-copy">
-            <p className="eyebrow">Homemade in Hyderabad</p>
+            <p className="eyebrow">Authentic Telugu · Homemade in Hyderabad</p>
             <h1 className="hero-title">Telugu snacks, sweets and podis, made at home.</h1>
             <p className="lead">Murukulu, sakinalu, laddus and fresh podis, made by hand in small batches and shipped across India.</p>
             <div className="hero-ctas">
@@ -152,7 +152,7 @@ export default function Home() {
             <h2>Prefer to order on WhatsApp?</h2>
             <p>Send us what you'd like and your pincode. Bulk and festival orders welcome.</p>
           </div>
-          <a href={waHref("Hi SWASTIK Home Food, I'd like to place an order.")} target="_blank" rel="noopener noreferrer" className="btn btn-light btn-lg">Message us</a>
+          <a href={waHref("Hi NORURE, I'd like to place an order.")} target="_blank" rel="noopener noreferrer" className="btn btn-light btn-lg">Message us</a>
         </div>
       </section>
 

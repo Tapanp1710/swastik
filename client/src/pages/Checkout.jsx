@@ -115,7 +115,7 @@ export default function Checkout() {
 
   /* ---------- success ---------- */
   if (done) {
-    const msg = `Hi SWASTIK Home Food! My order ${done.orderNumber} (${formatPrice(done.total)}) is placed.`;
+    const msg = `Hi NORURE! My order ${done.orderNumber} (${formatPrice(done.total)}) is placed.`;
     return (
       <div className="checkout container">
         {closeX}

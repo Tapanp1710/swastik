@@ -3,15 +3,15 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { useShop } from "../context/ShopContext.jsx";
 import { useScroll } from "../context/ScrollContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { SITE } from "../config.js";
 
-export function BrandMark() {
+/* NORURE brand: onion-slice mark (the "O" of the logo) + wordmark. Used in the header and footer. */
+export function Brand() {
   return (
-    <svg className="brand-mark" viewBox="0 0 40 48" aria-hidden="true">
-      <rect x="10" y="2" width="20" height="8" rx="2" fill="#8C0037" />
-      <path d="M8 12h24c3 0 4 2 4 4v26c0 3-2 5-5 5H9c-3 0-5-2-5-5V16c0-2 1-4 4-4z" fill="#EF9300" />
-      <rect x="4" y="22" width="32" height="12" fill="#FFFADA" />
-      <text x="20" y="31" textAnchor="middle" fontSize="9" fontWeight="800" fill="#8C0037" fontFamily="Fraunces, serif">S</text>
-    </svg>
+    <Link className="brand" to="/" aria-label={SITE.brand + " home"}>
+      <svg className="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="26" r="20" fill="#8C0037" /><g fill="none" stroke="#FFFADA" strokeLinecap="round"><circle cx="24" cy="26" r="15.5" strokeWidth="1.8" /><circle cx="24" cy="26" r="11" strokeWidth="1.5" opacity=".85" /><circle cx="24" cy="26" r="6.5" strokeWidth="1.3" opacity=".7" /><path d="M24 10.5v5M24 36.5v5" strokeWidth="1.5" /></g><path d="M24 21.5c2 2.4 2.9 4 2.9 5.4a2.9 2.9 0 0 1-5.8 0c0-1.4.9-3 2.9-5.4z" fill="#E94584" /><path d="M32.5 9.5C34.5 4.5 40.5 2.2 45 3c-1 5-6.5 9-12.5 6.5z" fill="#2B6A12" /></svg>
+      <span className="brand-text">NORURE<small>Telugu Homemade Food</small></span>
+    </Link>
   );
 }
 
@@ -28,10 +28,7 @@ export default function Header() {
 
   return (
     <header className={cls}>
-      <Link className="brand" to="/" aria-label="SWASTIK Home Food home">
-        <BrandMark />
-        <span className="brand-text">SWASTIK<small>Home Food</small></span>
-      </Link>
+      <Brand />
       <nav className="nav" aria-label="Main">
         <NavLink to="/" end className={({ isActive }) => (isActive && !location.hash ? "is-active" : "")}>Home</NavLink>
         <Link to="/#shop" className={location.hash === "#shop" ? "is-active" : ""}>Shop</Link>

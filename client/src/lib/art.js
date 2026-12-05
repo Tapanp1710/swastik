@@ -201,7 +201,7 @@
     }
   };
 
-  const SwastikArt = {
+  const Art = {
     svg: function (product) {
       var id = product.id;
       var paint = painters[product.art] || painters.ball;
@@ -215,4 +215,4 @@
       return this.svg(product);
     }
   };
-export default SwastikArt;
+export default Art;

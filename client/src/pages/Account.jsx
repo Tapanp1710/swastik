@@ -57,7 +57,7 @@ export default function Account() {
             <footer>
               <span>Total <strong>{formatPrice(o.total)}</strong></span>
               {o.tracking && <span className="small">Tracking: <strong>{o.tracking}</strong></span>}
-              <a className="link-btn" href={waHref(`Hi SWASTIK Home Food, about my order ${o.orderNumber}:`)} target="_blank" rel="noopener noreferrer">Ask about this order</a>
+              <a className="link-btn" href={waHref(`Hi NORURE, about my order ${o.orderNumber}:`)} target="_blank" rel="noopener noreferrer">Ask about this order</a>
             </footer>
           </article>
         ))}

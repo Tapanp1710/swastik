@@ -1,4 +1,4 @@
-/* SWASTIK Home Food */
+/* NORURE · Authentic Telugu Homemade Food */
 :root {
   /* Palette: Raspberry, Lemon Zest, Butter Cream, Honey, Lipstick */
   --raspberry: #8C0037;
@@ -93,6 +93,11 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
 .brand-mark { width: 28px; height: 34px; }
 .brand-text { font-family: var(--display); font-weight: 800; font-size: 1.25rem; line-height: 1; color: var(--ink); display: flex; flex-direction: column; }
 .brand-text small { font-family: var(--body); font-weight: 600; font-size: .6rem; letter-spacing: .2em; text-transform: uppercase; color: var(--raspberry-deep); margin-top: 4px; }
+/* NORURE wordmark: onion-slice mark + name (outranks the older .brand-mark sizes below) */
+.brand .brand-mark { width: 36px; height: 36px; flex: none; }
+.brand .brand-text { letter-spacing: .03em; }
+.brand .brand-text small { font-size: .55rem; letter-spacing: .1em; margin-top: 3px; }
+@media (max-width: 767px) { .brand .brand-mark { width: 32px; height: 32px; } }
 .nav { display: flex; gap: 4px; }
 .nav a { padding: .5em 1em; border-radius: 999px; font-weight: 500; font-size: .95rem; }
 .nav a:hover { background: var(--cream-2); }
@@ -211,6 +216,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
 /* ---------- Footer ---------- */
 .site-footer { background: var(--ink); color: var(--cream); padding: 64px 0 24px; }
 .site-footer .brand-text { color: #fff; }
+.site-footer .brand-mark { background: var(--cream); border-radius: 50%; padding: 2px; } /* maroon mark on the dark footer */
 .site-footer .brand-text small { color: var(--honey); }
 .footer-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 30px; }
 .footer-grid > div { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }

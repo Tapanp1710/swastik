@@ -11,7 +11,7 @@ export function EmptyJar() {
       <rect x="22" y="8" width="36" height="12" rx="3" fill="#8C0037" />
       <path d="M18 24h44c4 0 6 3 6 7v56c0 5-4 9-9 9H21c-5 0-9-4-9-9V31c0-4 2-7 6-7z" fill="#FFFADA" stroke="#EF9300" strokeWidth="2" />
       <rect x="12" y="46" width="56" height="24" rx="3" fill="#FFCD7C" />
-      <text x="40" y="62" textAnchor="middle" fontSize="9" fontWeight="700" fill="#8C0037">SWASTIK</text>
+      <text x="40" y="62" textAnchor="middle" fontSize="9" fontWeight="700" fill="#8C0037">NORURE</text>
     </svg>
   );
 }

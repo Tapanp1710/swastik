@@ -29,7 +29,7 @@ export const config = {
     whatsappTo: digits(env.OWNER_WHATSAPP),       // country code + number, e.g. 919876543210
     emailTo: env.OWNER_EMAIL || "",
     resendKey: env.RESEND_API_KEY || "",
-    emailFrom: env.EMAIL_FROM || "SWASTIK Orders <onboarding@resend.dev>"
+    emailFrom: env.EMAIL_FROM || "NORURE Orders <onboarding@resend.dev>"
   },
   shipping: {
     freeAbove: Number(env.FREE_SHIPPING_ABOVE) || 999,

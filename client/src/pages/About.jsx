@@ -33,7 +33,7 @@ export default function About() {
     <div className="about">
       <section className="about-intro container">
         <h1 className="page-title">About us</h1>
-        <p className="lead">SWASTIK Home Food is a small family kitchen in Hyderabad. We make the snacks, sweets and podis we grew up eating.</p>
+        <p className="lead">NORURE is a small family kitchen in Hyderabad, cooking authentic Telugu food at home. We make the snacks, sweets and podis we grew up eating.</p>
         <p>It started with festival cooking at home: murukulu frying, ariselu cooling on banana leaves, podi ground fresh for the week. Friends and neighbours kept asking for a box, so we started selling them. The recipes and the people making them haven't changed.</p>
         <p>We fry in small batches, use rice flour, sesame, jaggery and ghee from local suppliers, and pack everything airtight the same week it's made.</p>
       </section>
@@ -43,7 +43,7 @@ export default function About() {
 
         <ul className="contact-list">
           <li><span>Phone</span><a href={telHref(c.phone)}>{c.phone}</a></li>
-          <li><span>WhatsApp</span><a href={waHref("Hi SWASTIK Home Food!")} target="_blank" rel="noopener noreferrer">Message us</a></li>
+          <li><span>WhatsApp</span><a href={waHref("Hi NORURE!")} target="_blank" rel="noopener noreferrer">Message us</a></li>
           <li><span>Email</span><a href={"mailto:" + c.email}>{c.email}</a></li>
           <li><span>Kitchen</span><span>{c.address}<br /><small className="muted">{c.hours}</small></span></li>
         </ul>

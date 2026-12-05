@@ -140,10 +140,10 @@ function AdminOrder({ o, open, toggle, onSaved }) {
   };
   const first = o.customer_name.split(" ")[0];
   const waText = {
-    paid: `Hi ${first}, thank you for your SWASTIK Home Food order ${o.order_number}! We're preparing it now.`,
-    shipped: `Hi ${first}, your SWASTIK Home Food order ${o.order_number} has shipped.${f.tracking ? " Tracking: " + f.tracking : ""}`,
-    delivered: `Hi ${first}, your SWASTIK Home Food order ${o.order_number} has been delivered. Hope you enjoy it!`
-  }[f.status] || `Hi ${first}, about your SWASTIK Home Food order ${o.order_number}:`;
+    paid: `Hi ${first}, thank you for your NORURE order ${o.order_number}! We're preparing it now.`,
+    shipped: `Hi ${first}, your NORURE order ${o.order_number} has shipped.${f.tracking ? " Tracking: " + f.tracking : ""}`,
+    delivered: `Hi ${first}, your NORURE order ${o.order_number} has been delivered. Hope you enjoy it!`
+  }[f.status] || `Hi ${first}, about your NORURE order ${o.order_number}:`;
 
   return (
     <article className={"co-panel order-card admin-order" + (open ? " is-open" : "")}>
@@ -200,7 +200,7 @@ function exportCsv(orders) {
   const rows = orders.map((o) => cols.map((c) => cell(c === "items" ? items(o) : o[c])).join(","));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["﻿" + [cols.join(","), ...rows].join("\n")], { type: "text/csv" }));
-  a.download = `swastik-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `norure-orders-${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
 }

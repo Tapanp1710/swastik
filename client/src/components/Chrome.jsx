@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useShop } from "../context/ShopContext.jsx";
 import { SITE, telHref } from "../config.js";
-import { BrandMark } from "./Header.jsx";
+import { Brand } from "./Header.jsx";
 
 export function Toasts() {
   const { toasts, dismissToast } = useShop();
@@ -26,8 +26,8 @@ export function Footer() {
     <footer className="site-footer">
       <div className="container footer-grid">
         <div>
-          <Link className="brand" to="/"><BrandMark /><span className="brand-text">SWASTIK<small>Home Food</small></span></Link>
-          <p className="muted">Telugu snacks, sweets and podis, made at home in Hyderabad.</p>
+          <Brand />
+          <p className="muted">Authentic Telugu snacks, sweets and podis, made at home in Hyderabad.</p>
         </div>
         <div>
           <h4>Explore</h4>
@@ -44,7 +44,8 @@ export function Footer() {
         </div>
       </div>
       <div className="container footer-bottom">
-        <span>© {new Date().getFullYear()} SWASTIK Home Food</span>
+        <span>© {new Date().getFullYear()} {SITE.brand}</span>
+        <span>{SITE.tagline}</span>
       </div>
     </footer>
   );
