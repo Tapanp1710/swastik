@@ -441,6 +441,7 @@ body:has(.site-header.is-hidden) .filters { top: 8px; }
 .photo-edit figcaption { font-size: .75rem; color: var(--muted); }
 .photo-add { cursor: pointer; }
 .message-text { white-space: pre-wrap; margin: 10px 0; }
+.message-text + footer { justify-content: flex-start; }
 .order-card.is-done { opacity: .6; }
 
 @media (max-width: 899px) {
@@ -449,7 +450,6 @@ body:has(.site-header.is-hidden) .filters { top: 8px; }
 }
 @media (max-width: 767px) {
   .order-row { grid-template-columns: 1fr auto; }
-  .order-row .status-pill { grid-column: 1 / -1; justify-self: start; }
   .admin-filters .filter-tools { flex-wrap: wrap; }
 }
 
