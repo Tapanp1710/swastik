@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useShop, buyNow } from "../context/ShopContext.jsx";
 import { waHref } from "../config.js";
@@ -20,32 +20,18 @@ export default function Home() {
   const [cat, setCat] = useState("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("featured");
-  const [filter, setFilter] = useState("all");
+  const [vegan, setVegan] = useState(false); // toggle, combines with the category
   const minP = (p) => Math.min(...p.variants.map((v) => v.p));
-  const badges = useMemo(() => [...new Set(products.map((p) => p.badge).filter(Boolean))], [products]);
-  const filterTest = (p) => filter === "all" || (filter === "vegan" ? p.vegan : filter === "under200" ? minP(p) < 200 : p.badge === filter);
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const out = products.filter((p) => (cat === "all" || p.cat === cat) && filterTest(p) &&
+    const out = products.filter((p) => (cat === "all" || p.cat === cat) && (!vegan || p.vegan === true) &&
       (!q || (p.name + " " + p.te + " " + p.desc + " " + p.cat).toLowerCase().includes(q)));
     if (sort === "low") out.sort((a, b) => minP(a) - minP(b));
     if (sort === "high") out.sort((a, b) => minP(b) - minP(a));
     if (sort === "az") out.sort((a, b) => a.name.localeCompare(b.name));
     return out;
-  }, [products, cat, query, sort, filter]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // after a filter, sort or search change, show the first results under the pinned bar
-  // (a shorter list would otherwise leave you scrolled past it)
-  const barRef = useRef(null);
-  const gridRef = useRef(null);
-  useEffect(() => {
-    const bar = barRef.current, grid = gridRef.current;
-    if (!bar || !grid) return;
-    const pinnedBottom = parseFloat(getComputedStyle(bar).top) + bar.offsetHeight; // where the bar sits when pinned
-    const y = window.scrollY + grid.getBoundingClientRect().top - pinnedBottom - 12;
-    if (window.scrollY > y) window.scrollTo({ top: y });
-  }, [cat, filter, sort, query]);
+  }, [products, cat, query, sort, vegan]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const counts = useMemo(() => {
     const c = { all: products.length };
@@ -91,27 +77,24 @@ export default function Home() {
         <div className="container">
           <h2 className="section-title">Shop</h2>
 
-          <div className="filters" ref={barRef}>
-            <div className="chips" role="tablist" aria-label="Filter by category">
-              {categories.map((c) => (
-                <button key={c.id} role="tab" aria-selected={cat === c.id} className={"chip" + (cat === c.id ? " is-active" : "")} onClick={() => setCat(c.id)}>
-                  {c.label} <span>{counts[c.id] || 0}</span>
-                </button>
-              ))}
+          <div className="filters">
+            <div className="chips">
+              <div role="tablist" aria-label="Filter by category">
+                {categories.map((c) => (
+                  <button key={c.id} role="tab" aria-selected={cat === c.id} className={"chip" + (cat === c.id ? " is-active" : "")} onClick={() => setCat(c.id)}>
+                    {c.label} <span>{counts[c.id] || 0}</span>
+                  </button>
+                ))}
+              </div>
+              <button type="button" aria-pressed={vegan} className="chip chip-vegan" onClick={() => setVegan(!vegan)}>
+                Vegan <span>{products.filter((p) => p.vegan === true).length}</span>
+              </button>
             </div>
             <div className="filter-tools">
               <label className="search">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
                 <input type="search" placeholder="Search" aria-label="Search products" value={query} onChange={(e) => setQuery(e.target.value)} />
               </label>
-              <div className={"select" + (filter !== "all" ? " is-on" : "")}>
-                <select aria-label="Filter products" value={filter} onChange={(e) => setFilter(e.target.value)}>
-                  <option value="all">Filter</option>
-                  {badges.map((b) => <option key={b} value={b}>{b}</option>)}
-                  <option value="vegan">Vegan option</option>
-                  <option value="under200">Under ₹200</option>
-                </select>
-              </div>
               <div className="select">
                 <select aria-label="Sort products" value={sort} onChange={(e) => setSort(e.target.value)}>
                   <option value="featured">Featured</option>
@@ -123,13 +106,13 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="product-grid" ref={gridRef}>
-            {list.map((p) => <ProductCard key={p.id} product={p} onAdd={onAdd} onBuy={onBuy} onView={setViewing} />)}
+          <div className="product-grid">
+            {list.map((p) => <ProductCard key={p.id} product={p} preferVegan={vegan} onAdd={onAdd} onBuy={onBuy} onView={setViewing} />)}
           </div>
           {list.length === 0 && (
             <div className="empty-state">
               <p>Nothing matches that search.</p>
-              <button className="btn btn-outline" onClick={() => { setQuery(""); setCat("all"); setFilter("all"); }}>Show all products</button>
+              <button className="btn btn-outline" onClick={() => { setQuery(""); setCat("all"); setVegan(false); }}>Show all products</button>
             </div>
           )}
         </div>
