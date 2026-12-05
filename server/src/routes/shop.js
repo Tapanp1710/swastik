@@ -2,7 +2,8 @@ import { Router } from "express";
 import crypto from "node:crypto";
 import Razorpay from "razorpay";
 import { config, paymentsLive } from "../config.js";
-import { getProducts, insertOrder, getOrder, updateOrder, insertMessage } from "../db.js";
+import { getProducts, insertOrder, getOrder, getOrderByPaymentOrderId, markPaid, updateOrder, insertMessage } from "../db.js";
+import { notifyOrder } from "../notify.js";
 
 const router = Router();
 const razorpay = paymentsLive
@@ -25,6 +26,17 @@ function publicOrder(o) {
     customerName: o.customer_name, createdAt: o.created_at, paidAt: o.paid_at
   };
 }
+
+// Marks the order paid (once) and alerts the shop owner. Safe to call from both the browser callback and the webhook.
+async function confirmPaid(order, paymentId) {
+  const row = await markPaid(order.id, { payment_id: paymentId, paid_at: new Date().toISOString() });
+  if (!row) return getOrder(order.id); // already paid
+  const via = await notifyOrder(row);
+  return (await updateOrder(row.id, { notified_via: via }).catch((e) => { console.error("[notify] save", e.message); })) || row;
+}
+
+const hmac = (secret, data) => crypto.createHmac("sha256", secret).update(data).digest("hex");
+const sameHex = (a, b) => typeof b === "string" && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 /* ---------- Products ---------- */
 router.get("/products", async (_req, res, next) => {
@@ -109,16 +121,26 @@ router.post("/payments/verify", async (req, res, next) => {
     const order = await getOrder(clean(orderId, 64));
     if (!order || order.payment_order_id !== razorpay_order_id) return bad(res, "Order not found.", 404);
 
-    const expected = crypto.createHmac("sha256", config.razorpay.keySecret)
-      .update(razorpay_order_id + "|" + razorpay_payment_id).digest("hex");
-    const ok = typeof razorpay_signature === "string" && razorpay_signature.length === expected.length &&
-      crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(razorpay_signature));
-    if (!ok) {
-      await updateOrder(order.id, { status: "failed" });
+    if (!sameHex(hmac(config.razorpay.keySecret, razorpay_order_id + "|" + razorpay_payment_id), razorpay_signature)) {
+      if (order.status === "pending") await updateOrder(order.id, { status: "failed" });
       return bad(res, "Payment verification failed.");
     }
-    const updated = await updateOrder(order.id, { status: "paid", payment_id: razorpay_payment_id, paid_at: new Date().toISOString() });
-    res.json({ order: publicOrder(updated) });
+    res.json({ order: publicOrder(await confirmPaid(order, razorpay_payment_id)) });
+  } catch (e) { next(e); }
+});
+
+/* ---------- Razorpay webhook: marks orders paid even if the shopper closed the tab before /verify ran ---------- */
+router.post("/payments/webhook", async (req, res, next) => {
+  try {
+    const secret = config.razorpay.webhookSecret;
+    if (!secret || !req.rawBody) return bad(res, "Webhook not configured.", 404);
+    if (!sameHex(hmac(secret, req.rawBody), req.get("x-razorpay-signature"))) return bad(res, "Bad signature.", 401);
+    const p = req.body?.payload?.payment?.entity;
+    if (["payment.captured", "order.paid"].includes(req.body?.event) && p?.order_id) {
+      const order = await getOrderByPaymentOrderId(p.order_id);
+      if (order) await confirmPaid(order, p.id);
+    }
+    res.json({ ok: true });
   } catch (e) { next(e); }
 });
 
@@ -128,10 +150,7 @@ router.post("/payments/demo-confirm", async (req, res, next) => {
     if (paymentsLive) return bad(res, "Demo payments are disabled.", 403);
     const order = await getOrder(clean(req.body?.orderId, 64));
     if (!order) return bad(res, "Order not found.", 404);
-    const updated = await updateOrder(order.id, {
-      status: "paid", payment_id: "DEMO-" + crypto.randomBytes(4).toString("hex"), paid_at: new Date().toISOString()
-    });
-    res.json({ order: publicOrder(updated) });
+    res.json({ order: publicOrder(await confirmPaid(order, "DEMO-" + crypto.randomBytes(4).toString("hex"))) });
   } catch (e) { next(e); }
 });
 

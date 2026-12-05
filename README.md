@@ -23,14 +23,30 @@ Works out of the box: without Supabase it uses `shared/catalogue.json` and keeps
 
 ## Connect Supabase
 1. Create a project at supabase.com.
-2. SQL Editor → run `supabase/migrations/001_init.sql` (creates `products`, `orders`, `contact_messages` with RLS and seeds all 11 products).
+2. SQL Editor → run every file in `supabase/migrations/` in order (creates `products`, `orders`, `contact_messages` with RLS and seeds all 11 products).
 3. Copy `server/.env.example` → `server/.env` and set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (server only, never in the client).
 4. Restart. `GET /api/health` should show `"db": "supabase"`.
 
 Edit products and prices in the Supabase `products` table. Orders land in `orders` (status `pending` → `paid`).
 
 ## Connect payments (Razorpay)
-Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in `server/.env`. That's it. The server creates the Razorpay order, the checkout opens Razorpay, and the server verifies the signature before marking the order `paid`. Demo payments switch off automatically once keys are set.
+Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in `server/.env`. Also add a webhook in the Razorpay dashboard: URL `https://<your-site>/api/payments/webhook`, events `payment.captured` and `order.paid`. Put its secret in `RAZORPAY_WEBHOOK_SECRET`. It marks orders paid even when the shopper closes the tab before returning. The server creates the Razorpay order, the checkout opens Razorpay, and the server verifies the signature before marking the order `paid`. Demo payments switch off automatically once keys are set.
+
+## New-order alerts (WhatsApp, then email)
+When an order is paid, the server messages the shop owner. It tries each configured channel in this order and stops at the first that works:
+
+1. **WhatsApp Cloud API** (official). In Meta for Developers create an app → add WhatsApp → note the *Phone number ID* and create a permanent token (System User). Create a **Utility** template named `new_order`, language English, body:
+   ```
+   New order {{1}} for {{2}}
+   Customer: {{3}}
+   Items: {{4}}
+   Deliver to: {{5}}
+   ```
+   Set `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `OWNER_WHATSAPP`.
+2. **CallMeBot** (free, personal). From the owner's WhatsApp, send `I allow callmebot to send me messages` to +34 644 51 95 23; you get an API key back. Set `CALLMEBOT_API_KEY` and `OWNER_WHATSAPP`.
+3. **Email** via Resend. Sign up at resend.com and create an API key. Set `RESEND_API_KEY` and `OWNER_EMAIL` (use the email you signed up with, unless you verify a domain).
+
+The channel used is saved on the order (`notified_via`). Test with `npm test -w server`.
 
 ## Customise
 - Contact details, WhatsApp number: `client/src/config.js` (placeholders marked TODO)

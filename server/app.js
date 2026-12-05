@@ -9,7 +9,7 @@ import shop from "./src/routes/shop.js";
 
 const app = express();
 app.disable("x-powered-by");
-app.use(express.json({ limit: "20kb" }));
+app.use(express.json({ limit: "64kb", verify: (req, _res, buf) => { req.rawBody = buf; } })); // raw body: Razorpay webhook signature
 app.use("/api", cors({ origin: config.corsOrigins }));
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, db: supabase ? "supabase" : "memory", payments: paymentsLive ? "razorpay" : "demo" }));

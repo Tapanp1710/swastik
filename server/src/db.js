@@ -60,6 +60,28 @@ export async function getOrder(id) {
   return data;
 }
 
+export async function getOrderByPaymentOrderId(paymentOrderId) {
+  if (!supabase) return [...memoryOrders.values()].find((o) => o.payment_order_id === paymentOrderId) || null;
+  const { data, error } = await supabase.from("orders").select("*").eq("payment_order_id", paymentOrderId).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+// Moves an unpaid order to "paid" exactly once. Returns the row if this call did it, null if it was already paid,
+// so the browser callback and the Razorpay webhook can both call it without double-notifying.
+export async function markPaid(id, patch) {
+  const unpaid = ["pending", "failed"];
+  if (!supabase) {
+    const row = memoryOrders.get(id);
+    if (!row || !unpaid.includes(row.status)) return null;
+    return Object.assign(row, patch, { status: "paid" });
+  }
+  const { data, error } = await supabase.from("orders").update({ ...patch, status: "paid" })
+    .eq("id", id).in("status", unpaid).select().maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 export async function updateOrder(id, patch) {
   if (!supabase) {
     const row = memoryOrders.get(id);
