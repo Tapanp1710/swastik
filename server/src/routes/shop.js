@@ -5,6 +5,9 @@ import { config, paymentsLive } from "../config.js";
 import { supabase, ordersOffline, getProducts, insertOrder, getOrder, getOrderByPaymentOrderId, markPaid, updateOrder, insertMessage, publicOrder, getSettings } from "../db.js";
 import { requireUser } from "../auth.js";
 import { notifyOrder } from "../notify.js";
+import { limit } from "../limit.js";
+
+const TEN_MIN = 10 * 60e3;
 
 const router = Router();
 const razorpay = paymentsLive
@@ -64,7 +67,7 @@ async function recentOrders(userId) {
 }
 
 /* ---------- Create order: signed-in (mobile OTP) customers only; prices are always recomputed server-side ---------- */
-router.post("/orders", requireUser, async (req, res, next) => {
+router.post("/orders", limit(20, TEN_MIN), requireUser, async (req, res, next) => {
   try {
     if (ordersOffline) return bad(res, "Online ordering opens shortly. Please message us on WhatsApp to order.", 503);
     const user = req.user;
@@ -137,7 +140,7 @@ router.post("/orders", requireUser, async (req, res, next) => {
 });
 
 /* ---------- Verify Razorpay payment signature ---------- */
-router.post("/payments/verify", async (req, res, next) => {
+router.post("/payments/verify", limit(30, TEN_MIN), async (req, res, next) => {
   try {
     if (!razorpay) return bad(res, "Live payments are not configured.");
     const { orderId, razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
@@ -168,7 +171,7 @@ router.post("/payments/webhook", async (req, res, next) => {
 });
 
 /* ---------- Contact form ---------- */
-router.post("/contact", async (req, res, next) => {
+router.post("/contact", limit(5, TEN_MIN), async (req, res, next) => {
   try {
     const name = clean(req.body?.name, 80);
     const phone = clean(req.body?.phone, 20);

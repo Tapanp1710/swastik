@@ -11,12 +11,15 @@ const nice = (msg) =>
   : /provider|sms|unsupported|disabled/i.test(msg) ? "We couldn't send the code right now. Please try again shortly, or message us on WhatsApp."
   : msg;
 
+// only same-site paths: "/x" but not "//evil.com", "/\evil.com", or anything with spaces/control characters
+const safeNext = (n) => (typeof n === "string" && /^\/(?![/\\])[^\s\\]*$/.test(n) ? n : "/account");
+
 /* Sign in with mobile OTP (Supabase Auth). New numbers get an account automatically. */
 export default function Login() {
   useMeta({ title: "Sign in | NORURE", path: "/login", noindex: true });
   const { enabled, user } = useAuth();
   const [params] = useSearchParams();
-  const next = params.get("next")?.startsWith("/") ? params.get("next") : "/account";
+  const next = safeNext(params.get("next"));
   const navigate = useNavigate();
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");

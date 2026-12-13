@@ -46,3 +46,11 @@ test("sitemap lists home, products and policies", async () => {
   const xml = await (await fetch(base.replace("/api", "") + "/sitemap.xml")).text();
   for (const s of ["https://norurey.in/</loc>", "/products/murukulu</loc>", "/refunds</loc>"]) assert.ok(xml.includes(s), s);
 });
+
+test("contact form is rate limited per IP", async () => {
+  const msg = { name: "Spam Bot", phone: "9000000000", message: "hello hello" };
+  const codes = [];
+  for (let i = 0; i < 7; i++) codes.push((await post("/contact", msg, { "X-Forwarded-For": "203.0.113.9" })).status);
+  assert.deepEqual(codes.slice(0, 5), [201, 201, 201, 201, 201]);
+  assert.equal(codes[6], 429);
+});
