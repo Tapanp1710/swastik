@@ -108,6 +108,7 @@ function AdminApp() {
 }
 
 /* ---------- Dashboard: order overview ---------- */
+const n = (count) => `${count} ${count === 1 ? "order" : "orders"}`;
 function Dashboard({ d, error, go }) {
   if (!d) return <Loading error={error} data={d} />;
   const s = d.setup;
@@ -123,10 +124,10 @@ function Dashboard({ d, error, go }) {
         <button className={"stat is-link" + (d.toHandle ? " is-hot" : "")} onClick={() => go("orders", { status: "new" })}>
           <span>New orders</span><strong>{d.toHandle}</strong><small>waiting to be packed and shipped</small>
         </button>
-        <div className="stat"><span>Today</span><strong>{d.today.orders} {d.today.orders === 1 ? "order" : "orders"}</strong><small>{formatPrice(d.today.revenue)}</small></div>
-        <div className="stat"><span>Last 7 days</span><strong>{d.week.orders} orders</strong><small>{formatPrice(d.week.revenue)}</small></div>
-        <div className="stat"><span>Last 30 days</span><strong>{d.last30.orders} orders</strong><small>{formatPrice(d.last30.revenue)}</small></div>
-        <button className="stat is-link" onClick={() => go("orders", { status: "" })}><span>All time</span><strong>{d.allTime} orders</strong><small>since the shop opened</small></button>
+        <div className="stat"><span>Today</span><strong>{n(d.today.orders)}</strong><small>{formatPrice(d.today.revenue)}</small></div>
+        <div className="stat"><span>Last 7 days</span><strong>{n(d.week.orders)}</strong><small>{formatPrice(d.week.revenue)}</small></div>
+        <div className="stat"><span>Last 30 days</span><strong>{n(d.last30.orders)}</strong><small>{formatPrice(d.last30.revenue)}</small></div>
+        <button className="stat is-link" onClick={() => go("orders", { status: "" })}><span>All time</span><strong>{n(d.allTime)}</strong><small>since the shop opened</small></button>
         <button className="stat is-link" onClick={() => go("messages")}><span>Messages</span><strong>{d.unreadMessages}</strong><small>not handled yet</small></button>
       </div>
 
