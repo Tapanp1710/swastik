@@ -6,6 +6,10 @@ import { useShop, buyNow } from "../context/ShopContext.jsx";
 import { waHref } from "../config.js";
 import ProductCard from "../components/ProductCard.jsx";
 import ProductModal from "../components/ProductModal.jsx";
+import FlipWord from "../components/FlipWord.jsx";
+
+const TELUGU = ["Telugu", "తెలుగు"]; // stable array: FlipWord restarts its timer when this changes
+const HERO_MAIN = ["laddulu", "ariselu", "nuvvula-laddu", "garjalu"]; // cross-fading centre circle
 
 
 const RIBBON = ["Made by hand in Hyderabad", "No preservatives", "Small fresh batches", "Ghee, jaggery & sesame", "Ships across India", "Free delivery over ₹999"];
@@ -21,6 +25,14 @@ export default function Home() {
   const heroArt = useRef(null);
   useParallax(heroArt, 0.06);
   const heroPic = (id) => products.find((x) => x.id === id)?.image;
+  // centre circle slowly cross-fades through the sweets
+  const mainPics = HERO_MAIN.map(heroPic).filter(Boolean);
+  const [slide, setSlide] = useState(0);
+  useEffect(() => {
+    if (mainPics.length < 2 || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => setSlide((n) => (n + 1) % mainPics.length), 4500);
+    return () => clearInterval(t);
+  }, [mainPics.length]);
   useShop().contact; // re-render when the shop's WhatsApp number loads
   const navigate = useNavigate();
 
@@ -85,19 +97,23 @@ export default function Home() {
           <div className="hero-copy">
             <p className="eyebrow">Authentic Telugu · Homemade in Hyderabad</p>
             <h1 className="hero-title">
-              <span className="hero-line">Telugu snacks,</span>
+              <span className="hero-line"><FlipWord words={TELUGU} /> snacks,</span>
               <span className="hero-line">sweets and podis,</span>
               <em className="hero-line logo-type">made at home.</em>
             </h1>
             <p className="lead hero-lead">Murukulu, sakinalu, laddus and fresh podis, made by hand in small batches and shipped across India.</p>
             <div className="hero-ctas">
-              <Link to="/#shop" className="btn btn-primary btn-lg">Shop the pantry</Link>
+              <Link to="/#shop" className="btn btn-primary btn-lg">Shop now</Link>
               <Link to="/about" className="link-arrow">Our story</Link>
             </div>
           </div>
           <div className="hero-visual" ref={heroArt} aria-hidden="true">
-            {heroPic("laddulu") && <figure className="hero-arch"><img src={heroPic("laddulu")} alt="" fetchpriority="high" /></figure>}
-            {heroPic("murukulu") && <figure className="hero-round"><img src={heroPic("murukulu")} alt="" /></figure>}
+            <span className="hero-ring" />
+            <figure className="hero-main">
+              {mainPics.map((src, i) => <img key={src} src={src} alt="" className={i === slide ? "is-on" : ""} fetchpriority={i === 0 ? "high" : undefined} />)}
+            </figure>
+            {heroPic("murukulu") && <figure className="hero-orb hero-orb-a"><img src={heroPic("murukulu")} alt="" /></figure>}
+            {heroPic("sakinalu") && <figure className="hero-orb hero-orb-b"><img src={heroPic("sakinalu")} alt="" /></figure>}
             <img className="hero-stamp" src="/logo.webp" alt="" width="211" height="160" />
           </div>
         </div>
@@ -115,9 +131,9 @@ export default function Home() {
       </div>
 
       <section className="shop" id="shop">
+        <div className="shop-bg" aria-hidden="true" />
         <div className="container">
           <header className="section-head" data-reveal>
-            <p className="kicker"><span>01</span> The pantry</p>
             <h2 className="section-title">Snacks, sweets <em>&amp; podis</em></h2>
           </header>
 
@@ -171,13 +187,12 @@ export default function Home() {
           )}
           <div className="story-copy">
             <header data-reveal>
-              <p className="kicker"><span>02</span> How it's made</p>
               <h2 className="section-title">Cooked at home, <em>the way it always was.</em></h2>
             </header>
             <ol className="story-steps">
               {POINTS.map((p, i) => (
                 <li key={p.title} data-reveal style={{ "--i": i }}>
-                  <span className="story-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                  <img className="story-lotus" src="/lotus.webp" alt="" aria-hidden="true" />
                   <div>
                     <h3>{p.title}</h3>
                     <p>{p.text}</p>
@@ -192,7 +207,6 @@ export default function Home() {
 
       {waHref() && <section className="cta">
         <div className="container cta-inner" data-reveal>
-          <p className="kicker"><span>03</span> Order your way</p>
           <h2>Prefer to order on <em>WhatsApp?</em></h2>
           <p className="cta-text">Send us what you'd like and your pincode. Bulk and festival orders welcome.</p>
           <a href={waHref("Hi Norurey, I'd like to place an order.")} target="_blank" rel="noopener noreferrer" className="btn btn-dark btn-lg">Message us on WhatsApp</a>

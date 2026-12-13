@@ -41,7 +41,6 @@ export default function About() {
     <div className="about">
       <section className="about-intro container">
         <div className="about-copy">
-          <p className="kicker"><span>Our story</span></p>
           <h1 className="page-title">A family kitchen <em>in Hyderabad.</em></h1>
           <p className="lead">Norurey is a small family kitchen in Hyderabad, cooking authentic Telugu food at home. We make the snacks, sweets and podis we grew up eating.</p>
         <p>It started with festival cooking at home: murukulu frying, ariselu cooling on banana leaves, podi ground fresh for the week. Friends and neighbours kept asking for a box, so we started selling them. The recipes and the people making them haven't changed.</p>
@@ -52,7 +51,6 @@ export default function About() {
 
       <section className="contact container" id="contact">
         <header className="section-head" data-reveal>
-          <p className="kicker"><span>Say hello</span></p>
           <h2 className="section-title">Contact</h2>
         </header>
 
