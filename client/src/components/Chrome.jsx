@@ -27,7 +27,7 @@ export function Footer() {
       <div className="container footer-grid">
         <div>
           <Brand footer />
-          <p className="muted">Authentic Telugu snacks, sweets and podis, made at home in Hyderabad.</p>
+          <p className="footer-line">Authentic Telugu snacks, sweets and podis, <em>made at home in Hyderabad.</em></p>
         </div>
         <div>
           <h4>Explore</h4>

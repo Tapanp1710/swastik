@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useParallax } from "../lib/motion.js";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { setMeta, setJsonLd, productTitle, productDesc, productLd, ORIGIN } from "../lib/seo.js";
 import { useShop, buyNow } from "../context/ShopContext.jsx";
@@ -6,9 +7,8 @@ import { waHref } from "../config.js";
 import ProductCard from "../components/ProductCard.jsx";
 import ProductModal from "../components/ProductModal.jsx";
 
-const HERO_PICS = ["laddulu", "murukulu", "ariselu", "sakinalu"];
 
-const RIBBON = ["Made by hand in Hyderabad", "No preservatives", "Small fresh batches", "Pure ghee & jaggery", "Ships across India", "Free delivery over ₹999"];
+const RIBBON = ["Made by hand in Hyderabad", "No preservatives", "Small fresh batches", "Ghee, jaggery & sesame", "Ships across India", "Free delivery over ₹999"];
 
 const POINTS = [
   { title: "Made at home", text: "Everything is made by hand in our kitchen in Hyderabad, in small batches." },
@@ -18,6 +18,9 @@ const POINTS = [
 
 export default function Home() {
   const { products, categories, add, toast, openCart } = useShop();
+  const heroArt = useRef(null);
+  useParallax(heroArt, 0.06);
+  const heroPic = (id) => products.find((x) => x.id === id)?.image;
   useShop().contact; // re-render when the shop's WhatsApp number loads
   const navigate = useNavigate();
 
@@ -81,23 +84,21 @@ export default function Home() {
         <div className="hero-inner container">
           <div className="hero-copy">
             <p className="eyebrow">Authentic Telugu · Homemade in Hyderabad</p>
-            <h1 className="hero-title">Telugu snacks, sweets and podis, <span className="logo-type">made at home.</span></h1>
-            <p className="lead">Murukulu, sakinalu, laddus and fresh podis, made by hand in small batches and shipped across India.</p>
+            <h1 className="hero-title">
+              <span className="hero-line">Telugu snacks,</span>
+              <span className="hero-line">sweets and podis,</span>
+              <em className="hero-line logo-type">made at home.</em>
+            </h1>
+            <p className="lead hero-lead">Murukulu, sakinalu, laddus and fresh podis, made by hand in small batches and shipped across India.</p>
             <div className="hero-ctas">
-              <Link to="/#shop" className="btn btn-dark btn-lg">Shop now</Link>
-              <Link to="/about" className="btn btn-outline btn-lg">Our story</Link>
+              <Link to="/#shop" className="btn btn-primary btn-lg">Shop the pantry</Link>
+              <Link to="/about" className="link-arrow">Our story</Link>
             </div>
-            <ul className="trust">
-              <li>No preservatives</li>
-              <li>Small batches</li>
-              <li>Ships across India</li>
-            </ul>
           </div>
-          <div className="hero-art" aria-hidden="true">
-            {HERO_PICS.map((id) => {
-              const p = products.find((x) => x.id === id);
-              return p?.image ? <img key={id} src={p.image} alt="" /> : null;
-            })}
+          <div className="hero-visual" ref={heroArt} aria-hidden="true">
+            {heroPic("laddulu") && <figure className="hero-arch"><img src={heroPic("laddulu")} alt="" fetchpriority="high" /></figure>}
+            {heroPic("murukulu") && <figure className="hero-round"><img src={heroPic("murukulu")} alt="" /></figure>}
+            <img className="hero-stamp" src="/logo.webp" alt="" width="211" height="160" />
           </div>
         </div>
       </section>
@@ -115,7 +116,10 @@ export default function Home() {
 
       <section className="shop" id="shop">
         <div className="container">
-          <h2 className="section-title lotus-title">Shop</h2>
+          <header className="section-head" data-reveal>
+            <p className="kicker"><span>01</span> The pantry</p>
+            <h2 className="section-title">Snacks, sweets <em>&amp; podis</em></h2>
+          </header>
 
           <div className="filters">
             <div className="chips">
@@ -147,7 +151,7 @@ export default function Home() {
           </div>
 
           <div className="product-grid">
-            {list.map((p) => <ProductCard key={p.id} product={p} preferVegan={vegan} onAdd={onAdd} onBuy={onBuy} onView={setViewing} />)}
+            {list.map((p, i) => <ProductCard key={p.id} index={i} product={p} preferVegan={vegan} onAdd={onAdd} onBuy={onBuy} onView={setViewing} />)}
           </div>
           {list.length === 0 && (
             <div className="empty-state">
@@ -158,24 +162,40 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="points">
-        <div className="container points-grid">
-          {POINTS.map((p) => (
-            <div className="point" key={p.title}>
-              <h3>{p.title}</h3>
-              <p>{p.text}</p>
-            </div>
-          ))}
+      <section className="story">
+        <div className="container story-grid">
+          {heroPic("ariselu") && (
+            <figure className="story-figure" data-reveal="image">
+              <img src={heroPic("ariselu")} alt="Ariselu, a traditional Telugu sweet made with rice flour and jaggery" loading="lazy" />
+            </figure>
+          )}
+          <div className="story-copy">
+            <header data-reveal>
+              <p className="kicker"><span>02</span> How it's made</p>
+              <h2 className="section-title">Cooked at home, <em>the way it always was.</em></h2>
+            </header>
+            <ol className="story-steps">
+              {POINTS.map((p, i) => (
+                <li key={p.title} data-reveal style={{ "--i": i }}>
+                  <span className="story-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                  <div>
+                    <h3>{p.title}</h3>
+                    <p>{p.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <Link to="/about" className="link-arrow" data-reveal>Read our story</Link>
+          </div>
         </div>
       </section>
 
       {waHref() && <section className="cta">
-        <div className="container cta-card">
-          <div>
-            <h2>Prefer to order on WhatsApp?</h2>
-            <p>Send us what you'd like and your pincode. Bulk and festival orders welcome.</p>
-          </div>
-          <a href={waHref("Hi Norurey, I'd like to place an order.")} target="_blank" rel="noopener noreferrer" className="btn btn-light btn-lg">Message us</a>
+        <div className="container cta-inner" data-reveal>
+          <p className="kicker"><span>03</span> Order your way</p>
+          <h2>Prefer to order on <em>WhatsApp?</em></h2>
+          <p className="cta-text">Send us what you'd like and your pincode. Bulk and festival orders welcome.</p>
+          <a href={waHref("Hi Norurey, I'd like to place an order.")} target="_blank" rel="noopener noreferrer" className="btn btn-dark btn-lg">Message us on WhatsApp</a>
         </div>
       </section>}
 

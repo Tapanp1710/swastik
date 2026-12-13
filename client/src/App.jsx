@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { useReveal } from "./lib/motion.js";
 import { ShopProvider } from "./context/ShopContext.jsx";
 import { ScrollProvider } from "./context/ScrollContext.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
@@ -14,12 +15,16 @@ import Admin from "./pages/Admin.jsx";
 import Policy from "./pages/Policy.jsx";
 
 export default function App() {
+  useReveal();
+  const { pathname } = useLocation();
+  // product pop-ups (/products/x) stay on the home page; other routes fade in
+  const page = pathname.startsWith("/products/") ? "/" : pathname;
   return (
     <ScrollProvider>
       <AuthProvider>
       <ShopProvider>
         <Header />
-        <main>
+        <main key={page} className="page">
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/about" element={<About />} />

@@ -29,7 +29,8 @@ export default function About() {
     }
   };
   const field = (k) => ({ value: form[k], onChange: (e) => setForm((f) => ({ ...f, [k]: e.target.value })) });
-  const c = useShop().contact;
+  const { contact: c, products } = useShop();
+  const aboutPic = products.find((p) => p.id === "laddulu")?.gallery?.[0] || products.find((p) => p.id === "laddulu")?.image;
   useMeta({
     title: "About Norurey — Telugu Home Kitchen in Hyderabad | Contact",
     description: "Norurey is a family kitchen in Hyderabad making authentic Telugu snacks, sweets and podis by hand. Our story, how we cook, FAQs and how to contact us.",
@@ -39,14 +40,21 @@ export default function About() {
   return (
     <div className="about">
       <section className="about-intro container">
-        <h1 className="page-title">About us</h1>
-        <p className="lead">Norurey is a small family kitchen in Hyderabad, cooking authentic Telugu food at home. We make the snacks, sweets and podis we grew up eating.</p>
+        <div className="about-copy">
+          <p className="kicker"><span>Our story</span></p>
+          <h1 className="page-title">A family kitchen <em>in Hyderabad.</em></h1>
+          <p className="lead">Norurey is a small family kitchen in Hyderabad, cooking authentic Telugu food at home. We make the snacks, sweets and podis we grew up eating.</p>
         <p>It started with festival cooking at home: murukulu frying, ariselu cooling on banana leaves, podi ground fresh for the week. Friends and neighbours kept asking for a box, so we started selling them. The recipes and the people making them haven't changed.</p>
         <p>We fry in small batches, use rice flour, sesame, jaggery and ghee from local suppliers, and pack everything airtight the same week it's made.</p>
+        </div>
+        {aboutPic && <figure className="about-figure" data-reveal="image"><img src={aboutPic} alt="Homemade laddus" /></figure>}
       </section>
 
       <section className="contact container" id="contact">
-        <h2 className="section-title">Contact</h2>
+        <header className="section-head" data-reveal>
+          <p className="kicker"><span>Say hello</span></p>
+          <h2 className="section-title">Contact</h2>
+        </header>
 
         <ul className="contact-list">
           {c.phone && <li><span>Phone</span><a href={telHref(c.phone)}>{c.phone}</a></li>}
