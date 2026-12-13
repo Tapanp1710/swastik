@@ -1,6 +1,5 @@
 /* Admin portal API. Mounted behind requireAdmin; needs Supabase (sign-in does too). */
 import express, { Router } from "express";
-import sharp from "sharp";
 import crypto from "node:crypto";
 import { supabase, clearProductCache, fromRow, getSettings, saveSettings, SETTING_KEYS } from "../db.js";
 import { config, paymentsLive } from "../config.js";
@@ -166,6 +165,7 @@ router.post("/products/photo", express.raw({ type: ["image/jpeg", "image/png", "
   if (!Buffer.isBuffer(req.body) || !req.body.length) return bad(res, "Send a JPG, PNG or WebP photo under 4 MB.");
   let webp;
   try {
+    const { default: sharp } = await import("sharp"); // loaded only for uploads: keeps every other request's cold start fast
     webp = await sharp(req.body, { limitInputPixels: 40e6 }).rotate()
       .resize({ width: 1400, height: 1400, fit: "inside", withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
   } catch { return bad(res, "That file isn't a photo we can read."); }

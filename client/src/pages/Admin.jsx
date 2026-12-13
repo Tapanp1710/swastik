@@ -29,17 +29,21 @@ function Gate({ children }) {
   return <div className="auth container"><div className="co-panel auth-card"><h1>Admin</h1><p className="muted">{children}</p></div></div>;
 }
 
-// GET a path (optionally re-fetching every `every` ms while the tab is visible); returns [data, error, reload, update(fn)]
+// GET a path (optionally re-fetching every `every` ms while the tab is visible); returns [data, error, reload, update(fn)].
+// Last response per path is kept in memory, so switching tabs shows data instantly while a fresh copy loads.
+const cache = new Map();
 function useLoad(path, every = 0) {
-  const [state, setState] = useState({ data: null, error: "" });
-  const reload = useCallback(() => api(path).then((data) => setState({ data, error: "" }), (e) => setState((s) => ({ ...s, error: e.message }))), [path]);
+  const [state, setState] = useState(() => ({ data: cache.get(path) ?? null, error: "" }));
+  useEffect(() => { setState({ data: cache.get(path) ?? null, error: "" }); }, [path]);
+  const reload = useCallback(() => api(path).then((data) => { cache.set(path, data); setState({ data, error: "" }); },
+    (e) => setState((s) => ({ ...s, error: e.message }))), [path]);
   useEffect(() => {
     reload();
     if (!every) return;
     const t = setInterval(() => { if (!document.hidden) reload(); }, every);
     return () => clearInterval(t);
   }, [reload, every]);
-  const update = useCallback((fn) => setState((s) => ({ ...s, data: fn(s.data) })), []);
+  const update = useCallback((fn) => setState((s) => { const data = fn(s.data); cache.set(path, data); return { ...s, data }; }), [path]);
   return [state.data, state.error, reload, update];
 }
 const Loading = ({ error, data }) => (error ? <p className="form-msg is-error">{error}</p> : !data && <p className="muted">Loading…</p>);
