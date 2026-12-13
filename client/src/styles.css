@@ -626,7 +626,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   .filter-tools { justify-content: space-between; gap: 16px; }
   .search { max-width: none; }
 
-  .product-grid { grid-template-columns: repeat(2, 1fr); gap: 40px 14px; }
+  .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 12px; }
   .card-media { border-radius: 90px 90px 4px 4px; }
   .card-body { padding-top: 14px; }
   .card h3 { font-size: 1.2rem; }
@@ -637,7 +637,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   .variant { min-height: 30px; padding: 0 .6em; font-size: .74rem; }
   .card-foot { flex-direction: column; align-items: stretch; gap: 10px; padding-top: 10px; }
   .price { font-size: 1.3rem; }
-  .card-actions { flex-direction: column; gap: 6px; }
+  .card-actions { grid-template-columns: 1fr; gap: 6px; }
   .card-actions .btn { width: 100%; min-height: 40px; }
   .badge { font-size: .58rem; padding: 4px 8px; bottom: 10px; }
 
@@ -698,4 +698,36 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   .policy .about-intro { min-height: 0; padding-top: calc(var(--header-h) + clamp(40px, 7vw, 96px)); }
   .about-figure { max-width: none; width: auto; height: min(calc(100svh - var(--header-h) - 140px), 520px); }
   .contact { min-height: 100svh; }
+}
+
+/* ---------- Product panels: solid maroon behind each product, from above the photo to below the buttons ---------- */
+.product-grid .card {
+  padding: 14px 14px 18px; background: var(--maroon); color: var(--pink);
+  border-radius: 999px 999px 14px 14px; /* arched top, concentric with the photo's arch */
+  box-shadow: 0 14px 30px -18px rgba(74, 2, 24, .6);
+  transition: transform .45s var(--ease), box-shadow .45s var(--ease);
+}
+.product-grid .card:hover { transform: translateY(-4px); box-shadow: 0 22px 40px -20px rgba(74, 2, 24, .7); }
+.product-grid .card-media { background: var(--maroon-deep); }
+.product-grid .card-body { padding: 16px 6px 0; }
+.product-grid .te { color: var(--pink); }
+.product-grid .card h3 { color: var(--ivory); }
+.product-grid .desc { color: rgba(255, 207, 229, .82); }
+.product-grid .variant { border-color: rgba(255, 207, 229, .35); color: var(--pink); }
+.product-grid .variant:hover { border-color: var(--pink); color: var(--ivory); }
+.product-grid .variant.is-active { background: var(--pink); border-color: var(--pink); color: var(--maroon); }
+.product-grid .vegan-pick { color: var(--pink); }
+.product-grid .vegan-pick input { accent-color: var(--orange); }
+.product-grid .vegan-pick span { color: rgba(255, 207, 229, .7); }
+.product-grid .card-foot { border-top-color: rgba(255, 207, 229, .22); }
+.product-grid .price { color: var(--orange); }
+.product-grid .btn-outline { --bd: var(--pink); --fg: var(--pink); }
+.product-grid .btn-outline:hover { --bg: var(--pink); --fg: var(--maroon); }
+.product-grid .btn-outline.is-added { --bg: var(--orange); --bd: var(--orange); --fg: var(--ink); }
+.product-grid .btn-primary { --bg: var(--orange); --fg: var(--ink); --bd: var(--orange); }
+.product-grid .btn-primary:hover { --bg: var(--pink); --bd: var(--pink); --fg: var(--maroon); }
+.product-grid .card :focus-visible { outline-color: var(--pink); }
+@media (max-width: 767px) {
+  .product-grid .card { padding: 8px 8px 12px; border-radius: 999px 999px 10px 10px; }
+  .product-grid .card-body { padding: 10px 2px 0; }
 }
