@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../lib/api.js";
 import { telHref, waHref } from "../config.js";
 import { useShop } from "../context/ShopContext.jsx";
+import { useMeta } from "../lib/seo.js";
 
 const FAQS = [
   { q: "How long do the snacks stay fresh?", a: "Snacks and sweets keep for 3 to 4 weeks in an airtight container. Podis keep for about 2 months. There are no preservatives, so store them somewhere cool and dry." },
@@ -29,6 +30,11 @@ export default function About() {
   };
   const field = (k) => ({ value: form[k], onChange: (e) => setForm((f) => ({ ...f, [k]: e.target.value })) });
   const c = useShop().contact;
+  useMeta({
+    title: "About NORURE (Norurey) — Telugu Home Kitchen in Hyderabad | Contact",
+    description: "NORURE (Norurey) is a family kitchen in Hyderabad making authentic Telugu snacks, sweets and podis by hand. Our story, how we cook, FAQs and how to contact us.",
+    path: "/about"
+  });
 
   return (
     <div className="about">

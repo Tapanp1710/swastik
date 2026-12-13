@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /account
+Disallow: /login
+Disallow: /checkout
+Disallow: /api/
+
+Sitemap: https://norurey.in/sitemap.xml

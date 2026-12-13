@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useMeta } from "../lib/seo.js";
 import { api } from "../lib/api.js";
 import { formatPrice, waHref } from "../config.js";
 import { useShop } from "../context/ShopContext.jsx";
@@ -12,6 +13,7 @@ export const STATUS = {
 export const fmtDate = (d) => new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 
 export default function Account() {
+  useMeta({ title: "My orders | NORURE", path: "/account", noindex: true });
   const { enabled, loading, user, phone, me, signOut } = useAuth();
   const [orders, setOrders] = useState(null);
   useShop().contact; // re-render when the shop's WhatsApp number loads

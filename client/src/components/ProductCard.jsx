@@ -24,7 +24,7 @@ export default function ProductCard({ product, preferVegan = false, onAdd, onBuy
       </button>
       <div className="card-body">
         <p className="te" lang="te">{product.te}</p>
-        <h3>{product.name}</h3>
+        <h3><a href={"/products/" + product.id} onClick={(e) => { e.preventDefault(); onView(product); }}>{product.name}</a></h3>
         <p className="desc">{product.desc}</p>
         <div className="variants" role="radiogroup" aria-label={`${product.name} pack size`}>
           {product.variants.map((v) => (

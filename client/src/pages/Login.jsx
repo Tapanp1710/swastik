@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useMeta } from "../lib/seo.js";
 
 const ten = (v) => v.replace(/\D/g, "").replace(/^(91)(?=\d{10}$)/, "").slice(0, 10);
 const nice = (msg) =>
@@ -12,6 +13,7 @@ const nice = (msg) =>
 
 /* Sign in with mobile OTP (Supabase Auth). New numbers get an account automatically. */
 export default function Login() {
+  useMeta({ title: "Sign in | NORURE", path: "/login", noindex: true });
   const { enabled, user } = useAuth();
   const [params] = useSearchParams();
   const next = params.get("next")?.startsWith("/") ? params.get("next") : "/account";

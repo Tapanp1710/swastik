@@ -41,3 +41,8 @@ test("products are served", async () => {
   assert.ok(d.products.length >= 11);
   assert.match(d.products[0].image, /\.webp$/);
 });
+
+test("sitemap lists home, products and policies", async () => {
+  const xml = await (await fetch(base.replace("/api", "") + "/sitemap.xml")).text();
+  for (const s of ["https://norurey.in/</loc>", "/products/murukulu</loc>", "/refunds</loc>"]) assert.ok(xml.includes(s), s);
+});

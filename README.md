@@ -2,76 +2,75 @@
 
 Storefront for **NORURE: Authentic Telugu Homemade Food**. Homemade Telugu snacks, sweets and podis.
 
-Live at **https://norure.vercel.app** (the old swastik-home-food.vercel.app address still works).
+Live at **https://norurey.in** (also norure.vercel.app). Hosted on Vercel (project `norure`), database and photos in Supabase (org *Norurey*, project *Norurey.in*), domain DNS at Hostinger.
 
 - **Frontend:** React 18 + Vite (no animation libraries; CSS only)
 - **Backend:** Node.js + Express (`/api`)
 - **Database:** Supabase (Postgres)
-- **Payments:** Razorpay-ready (runs in demo mode until keys are added)
+- **Payments:** Razorpay-ready. Until keys are added, orders are *placed* with payment pending and the shop collects payment by UPI or on delivery.
 
 ## Pages
 | Route | What's there |
 |---|---|
 | `/` | Hero, shop with category filters / search / sort, quick view, why-us, WhatsApp CTA |
 | `/about` | Story, values, contact cards, contact form (saved to Supabase), FAQ |
-| `/checkout` | Delivery form, order summary, payment. `?buy=1` = Buy Now (single item, skips the cart) |
+| `/checkout` | Sign-in required. Delivery form, order summary, payment. `?buy=1` = Buy Now (single item, skips the cart) |
 | `/login` | Sign in with mobile number + OTP |
 | `/account` | My orders: status and tracking for every order placed with that number |
-| `/admin` | Admin portal (admin numbers only): dashboard, orders, products, messages |
+| `/admin` | Admin portal (admin numbers only): order overview, orders, products, messages, settings |
+| `/terms` `/privacy` `/refunds` `/shipping` | Store policies (Razorpay checks these before going live) |
 
 ## Run locally
 ```bash
 npm install
 npm run dev          # API on :4000, site on http://localhost:5173
 ```
-Works out of the box: without Supabase it uses `shared/catalogue.json` and keeps orders in memory; without Razorpay keys checkout runs in **demo mode**.
+Without Supabase it uses `shared/catalogue.json` and keeps orders in memory (local only: on Vercel/Render the API refuses orders until the database key is set). Signing in needs the Supabase keys in `client/.env.local`.
 
-## Connect Supabase
-1. Create a project at supabase.com.
-2. SQL Editor → run every file in `supabase/migrations/` in order (creates `products`, `orders`, `contact_messages` with RLS and seeds all 11 products).
-3. Copy `server/.env.example` → `server/.env` and set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (server only, never in the client).
-4. Restart. `GET /api/health` should show `"db": "supabase"`.
+## Launch checklist (what's left for the owner)
+1. **Database key**: Supabase → Project Settings → API Keys → *Legacy API keys* → `service_role` → Copy. Vercel → project `norure` → Settings → Environment Variables → add `SUPABASE_SERVICE_ROLE_KEY` (Production + Preview, *Sensitive*) → Deployments → Redeploy. Until then the site shows products but says "online ordering opens shortly".
+2. **SMS for the sign-in code**: create a Twilio account, upgrade it (add credit), create a *Verify* service. Supabase → Authentication → Sign In / Providers → **Phone** → enable, SMS provider **Twilio Verify**, paste Account SID, Auth Token and Verify Service SID → Save. Twilio Verify handles India's DLT rules for you.
+3. **WhatsApp order alerts**: sign in at `/admin` with an admin number → **Settings** → follow the two steps (one WhatsApp message to CallMeBot, paste the key) → *Send a test alert*.
+4. **Contact details**: Admin → Settings → phone, email, address, hours (shown in the footer, About and policy pages).
+5. **Payments** (later): see below.
 
-Edit products and prices in the Supabase `products` table. Orders land in `orders` (status `pending` → `paid`).
+## Supabase
+Project ref `atqqkmsbrfaldczkpsyb`. Schema: run every file in `supabase/migrations/` in order in the SQL Editor (already done for production).
+- `products` (public read of active rows), `orders`, `contact_messages`, `settings` (server-only: RLS on, no policies, browser roles revoked).
+- Storage bucket `product-images` (public read, **WebP only, 1 MB max**). Built-in photos are in `products/`, admin uploads in `uploads/`. Uploads are resized to 1400 px and stored as WebP (~50–150 KB each) with a one-year cache; replaced or removed photos are deleted, so storage stays tiny.
+- A daily `pg_cron` job deletes unpaid online checkouts older than 14 days.
+- Free-plan headroom: 500 MB database, 1 GB storage, 5 GB/month egress. The whole catalogue is ~0.3 MB of photos; thousands of orders take a few MB.
+
+Server env (Vercel): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (secret, server only). Client env: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (public).
 
 ## Sign-in with mobile OTP, and the admin portal
-Sign-in uses **Supabase Auth phone OTP**: Supabase makes, expires and rate-limits the codes and keeps the session.
-1. Supabase → Authentication → Sign In / Providers → **Phone**: enable it and pick an SMS provider. For India, **Twilio Verify** is the easiest (no DLT registration of your own; it can also send the code on WhatsApp). For testing without SMS, add test numbers with fixed codes on the same page.
-2. Authentication → URL Configuration → Site URL: your live URL.
-3. Client env (`client/.env.local`, or Vercel env vars): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
-4. Server env: `ADMIN_PHONES=9876543210` (comma-separated). Those numbers see **Admin** after signing in at `/login`.
+Sign-in uses **Supabase Auth phone OTP**: Supabase makes, expires and rate-limits the codes and keeps the session. Customers must sign in to place an order; the order uses the verified number. Email sign-up is switched off. Site URL is `https://norurey.in`.
+
+`ADMIN_PHONES=9876543210` (comma-separated, Vercel env) are the numbers that see **Admin** after signing in.
 
 Admin portal (`/admin`):
-- **Dashboard**: today's and 30-day sales, orders to ship, unhandled messages, a setup checklist, and a *send test order alert* button.
+- **Dashboard**: new orders waiting to ship, today / 7-day / 30-day / all-time orders and sales, latest orders, messages, setup checklist. It refreshes every 30 seconds; the browser tab shows "(n) New orders" and a chime plays when a new order arrives.
 - **Orders**: filter by status, search by order number, name or phone; set status, courier and tracking number and a private note; one tap to WhatsApp the customer with a ready message; export CSV.
-- **Products**: edit names, prices, pack sizes, badges and descriptions; upload photos (Supabase Storage `product-images`); hide or show items; add new products.
+- **Products**: add, edit or delete products. Every product needs: English and Telugu name, category, short and full description, at least one pack size (quantity) with a price, and at least one photo. Add, remove or reorder photos (first = main). Hide products without deleting them.
 - **Messages**: contact-form messages, mark handled, reply by phone, WhatsApp or email.
-
-Customers who sign in see their orders (matched by mobile number, so orders placed before signing in show up too) with status and tracking.
+- **Settings**: WhatsApp alert number and CallMeBot key (with a test button), contact details shown on the site.
 
 ## Connect payments (Razorpay)
 Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in `server/.env`. Also add a webhook in the Razorpay dashboard: URL `https://<your-site>/api/payments/webhook`, events `payment.captured` and `order.paid`. Put its secret in `RAZORPAY_WEBHOOK_SECRET`. It marks orders paid even when the shopper closes the tab before returning. The server creates the Razorpay order, the checkout opens Razorpay, and the server verifies the signature before marking the order `paid`. Demo payments switch off automatically once keys are set.
 
 ## New-order alerts (WhatsApp, then email)
-When an order is paid, the server messages the shop owner. It tries each configured channel in this order and stops at the first that works:
+Every new order (placed without the gateway, or paid through Razorpay) is sent to the owner's WhatsApp. Channels are tried in order and the first that works wins; the channel used is saved on the order (`notified_via`).
 
-1. **WhatsApp Cloud API** (official). In Meta for Developers create an app → add WhatsApp → note the *Phone number ID* and create a permanent token (System User). Create a **Utility** template named `new_order`, language English, body:
-   ```
-   New order {{1}} for {{2}}
-   Customer: {{3}}
-   Items: {{4}}
-   Deliver to: {{5}}
-   ```
-   Set `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `OWNER_WHATSAPP`.
-2. **CallMeBot** (free, personal). From the owner's WhatsApp, send `I allow callmebot to send me messages` to +34 644 51 95 23; you get an API key back. Set `CALLMEBOT_API_KEY` and `OWNER_WHATSAPP`.
-3. **Email** via Resend. Sign up at resend.com and create an API key. Set `RESEND_API_KEY` and `OWNER_EMAIL` (use the email you signed up with, unless you verify a domain).
+1. **CallMeBot** (free, personal; set up in Admin → Settings). The owner's number defaults to the first `ADMIN_PHONES` entry.
+2. **WhatsApp Cloud API** (official, optional): `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` and an approved Utility template `new_order` with body `New order {{1}} for {{2}} / Customer: {{3}} / Items: {{4}} / Deliver to: {{5}}`. Tried first when set.
+3. **Email** via Resend (optional): `RESEND_API_KEY`, `OWNER_EMAIL`.
 
-The channel used is saved on the order (`notified_via`). Test with `npm test -w server`.
+Tests: `npm test -w server`.
 
 ## Customise
-- Contact details, WhatsApp number: `client/src/config.js` (placeholders marked TODO)
+- Contact details, WhatsApp number: Admin → Settings
 - Shipping rules: `FREE_SHIPPING_ABOVE`, `SHIPPING_FEE` in `server/.env`
-- Product photos: set `image_url` in Supabase (or `image` in `shared/catalogue.json`); otherwise a drawn illustration is shown
+- Products and photos: Admin → Products
 - Colours: CSS variables at the top of `client/src/styles.css`
 
 ## Deploy

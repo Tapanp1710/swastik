@@ -6,10 +6,12 @@ import { formatPrice, SITE, waHref } from "../config.js";
 import FoodArt from "../components/FoodArt.jsx";
 import { VeganNote, VeganSwitch } from "../components/CartDrawer.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useMeta } from "../lib/seo.js";
 
 const EMPTY = { name: "", phone: "", email: "", address: "", city: "", pincode: "", notes: "" };
 
 export default function Checkout() {
+  useMeta({ title: "Checkout | NORURE", path: "/checkout", noindex: true });
   const { lines: cartLines, expand, totals, clear, setVegan, shopConfig } = useShop();
   const [params] = useSearchParams();
   const isBuyNow = params.get("buy") === "1";
@@ -169,7 +171,7 @@ export default function Checkout() {
         <div className="success-card co-panel">
           <h1>Sign in to place your order</h1>
           <p className="lead">We'll send a one-time code to your mobile number. Your cart is saved: you'll come straight back here.</p>
-          <div className="co-lines">
+          <div className="success-lines">
             {lines.map((l) => <div className="row" key={l.key}><span>{l.product.name} · {l.w}{l.vegan ? " · Vegan" : ""} × {l.qty}</span><span>{formatPrice(l.total)}</span></div>)}
             <div className="row total"><span>Total</span><strong>{formatPrice(t.total)}</strong></div>
           </div>

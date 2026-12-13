@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useMeta } from "../lib/seo.js";
 import { api } from "../lib/api.js";
 import { formatPrice, telHref } from "../config.js";
 import { fmtDate } from "./Account.jsx";
@@ -13,6 +14,7 @@ const PAYMENT = (o) => (o.payment_provider === "manual" ? "Pay by UPI / on deliv
   : o.payment_provider === "demo" ? "TEST order, no money taken" : `Razorpay ${o.payment_id || "(not paid yet)"}`);
 
 export default function Admin() {
+  useMeta({ title: "Admin · NORURE", path: "/admin", noindex: true });
   const { enabled, loading, user, me } = useAuth();
   if (!enabled) return <Gate>Sign-in isn't connected yet. Set up Supabase first (README → Admin portal).</Gate>;
   if (loading) return <Gate>Loading…</Gate>;

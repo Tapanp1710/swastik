@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { setMeta, setJsonLd, productTitle, productDesc, productLd, ORIGIN } from "../lib/seo.js";
 import { useShop, buyNow } from "../context/ShopContext.jsx";
 import { waHref } from "../config.js";
 import ProductCard from "../components/ProductCard.jsx";
@@ -41,6 +42,31 @@ export default function Home() {
   }, [products]);
 
   const [viewing, setViewing] = useState(null); // product open in the quick view pop-up
+  // /products/:id opens that product's quick view (shareable link, and a page search engines can index)
+  const { id: linkedId } = useParams();
+  useEffect(() => {
+    const p = linkedId && products.find((x) => x.id === linkedId);
+    if (p) setViewing(p);
+  }, [linkedId, products]);
+  const closeView = () => { setViewing(null); if (linkedId) navigate("/#shop", { replace: true }); };
+
+  // title/description follow the open product; the product list is structured data for Google
+  useEffect(() => {
+    if (viewing) {
+      setMeta({ title: productTitle(viewing), description: productDesc(viewing), path: "/products/" + viewing.id, image: viewing.image });
+      setJsonLd("product", productLd(viewing));
+    } else {
+      setMeta({ path: "/" });
+      setJsonLd("product", null);
+    }
+  }, [viewing]);
+  useEffect(() => {
+    setJsonLd("catalogue", {
+      "@context": "https://schema.org", "@type": "ItemList", name: "NORURE Telugu homemade snacks, sweets and podis",
+      itemListElement: products.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${ORIGIN}/products/${p.id}`, name: p.name }))
+    });
+    return () => setJsonLd("catalogue", null);
+  }, [products]);
   const onAdd = (p, w, vegan, qty = 1) => {
     add(p.id, w, qty, vegan);
     toast(<><strong>{p.name}</strong> ({w}{vegan ? ", vegan" : ""}{qty > 1 ? ` × ${qty}` : ""}) added</>, { label: "View cart", onClick: openCart });
@@ -142,8 +168,8 @@ export default function Home() {
 
       {/* outside .shop: its clip-path (for the pinned backdrop) would clip a fixed pop-up */}
       {viewing && (
-        <ProductModal key={viewing.id} product={viewing} preferVegan={vegan} onClose={() => setViewing(null)}
-          onAdd={(...a) => { onAdd(...a); setViewing(null); }} onBuy={onBuy} />
+        <ProductModal key={viewing.id} product={viewing} preferVegan={vegan} onClose={closeView}
+          onAdd={(...a) => { onAdd(...a); closeView(); }} onBuy={onBuy} />
       )}
     </div>
   );

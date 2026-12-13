@@ -1,6 +1,7 @@
 import { Link, Navigate } from "react-router-dom";
 import { useShop } from "../context/ShopContext.jsx";
 import { SITE, formatPrice, waHref } from "../config.js";
+import { useMeta } from "../lib/seo.js";
 
 /* Store policies (also what Razorpay checks before switching on live payments). */
 const UPDATED = "13 December 2026";
@@ -104,6 +105,7 @@ const PAGES = {
 export default function Policy({ page }) {
   const { shipping } = useShop();
   const p = PAGES[page];
+  useMeta({ title: `${p?.title} | NORURE (Norurey)`, description: `${p?.title} for NORURE (Norurey), Telugu homemade food delivered across India.`, path: "/" + page });
   if (!p) return <Navigate to="/" replace />;
   return (
     <div className="about policy">
