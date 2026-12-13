@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 
 export const ORIGIN = "https://norurey.in";
-export const BRAND_TITLE = "NORURE (Norurey) — Authentic Telugu Homemade Snacks, Sweets & Podis";
-export const BRAND_DESC = "NORURE (Norurey): authentic Telugu homemade food from Hyderabad. Murukulu, Sakinalu, Laddulu, Ariselu, Garjalu and fresh podis, made by hand in small batches with no preservatives. Delivered across India.";
+export const BRAND_TITLE = "Norurey — Authentic Telugu Homemade Snacks, Sweets & Podis";
+export const BRAND_DESC = "Norurey: authentic Telugu homemade food from Hyderabad. Murukulu, Sakinalu, Laddulu, Ariselu, Garjalu and fresh podis, made by hand in small batches with no preservatives. Delivered across India.";
 
 function tag(selector, create) {
   let el = document.head.querySelector(selector);
@@ -37,8 +37,8 @@ export function setJsonLd(id, data) {
   el.textContent = data ? JSON.stringify(data) : "";
 }
 
-export const productTitle = (p) => `${p.name} (${p.te}) — Homemade Telugu ${p.cat === "podi" ? "Podi" : p.cat === "sweet" ? "Sweet" : "Snack"} | NORURE`;
-export const productDesc = (p) => `${p.desc} Buy ${p.name} online from NORURE (Norurey), made by hand in Hyderabad. ${p.variants.map((v) => `${v.w} ₹${v.p}`).join(", ")}. Delivered across India.`;
+export const productTitle = (p) => `${p.name} (${p.te}) — Homemade Telugu ${p.cat === "podi" ? "Podi" : p.cat === "sweet" ? "Sweet" : "Snack"} | Norurey`;
+export const productDesc = (p) => `${p.desc} Buy ${p.name} online from Norurey, made by hand in Hyderabad. ${p.variants.map((v) => `${v.w} ₹${v.p}`).join(", ")}. Delivered across India.`;
 
 export function productLd(p) {
   const prices = p.variants.map((v) => v.p);
@@ -46,7 +46,7 @@ export function productLd(p) {
     "@context": "https://schema.org", "@type": "Product",
     name: p.name, alternateName: p.te, description: p.about || p.desc,
     image: [p.image, ...(p.gallery || [])].filter(Boolean),
-    brand: { "@type": "Brand", name: "NORURE" }, category: { spicy: "Snacks", sweet: "Sweets", podi: "Podi (spice powder)" }[p.cat],
+    brand: { "@type": "Brand", name: "Norurey" }, category: { spicy: "Snacks", sweet: "Sweets", podi: "Podi (spice powder)" }[p.cat],
     url: `${ORIGIN}/products/${p.id}`,
     offers: {
       "@type": "AggregateOffer", priceCurrency: "INR", lowPrice: Math.min(...prices), highPrice: Math.max(...prices),

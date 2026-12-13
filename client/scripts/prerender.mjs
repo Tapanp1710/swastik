@@ -25,18 +25,18 @@ function page(file, { title, description, path, image, body, ld }) {
   writeFileSync(target, out);
 }
 
-const home = `<p><a href="/">NORURE — Authentic Telugu Homemade Food</a></p>`;
+const home = `<p><a href="/">Norurey — Authentic Telugu Homemade Food</a></p>`;
 const pages = {
-  about: ["About NORURE (Norurey) — Telugu Home Kitchen in Hyderabad | Contact", "NORURE (Norurey) is a family kitchen in Hyderabad making authentic Telugu snacks, sweets and podis by hand. Our story, how we cook, FAQs and how to contact us."],
-  terms: ["Terms & conditions | NORURE (Norurey)", "Terms & conditions for ordering Telugu homemade food from NORURE (Norurey)."],
-  privacy: ["Privacy policy | NORURE (Norurey)", "How NORURE (Norurey) collects, stores and protects your data."],
-  refunds: ["Cancellation & refund policy | NORURE (Norurey)", "Cancellations, refunds and damaged-item replacements at NORURE (Norurey)."],
-  shipping: ["Shipping & delivery policy | NORURE (Norurey)", "NORURE (Norurey) delivers homemade Telugu snacks, sweets and podis across India in 3–6 working days."]
+  about: ["About Norurey — Telugu Home Kitchen in Hyderabad | Contact", "Norurey is a family kitchen in Hyderabad making authentic Telugu snacks, sweets and podis by hand. Our story, how we cook, FAQs and how to contact us."],
+  terms: ["Terms & conditions | Norurey", "Terms & conditions for ordering Telugu homemade food from Norurey."],
+  privacy: ["Privacy policy | Norurey", "How Norurey collects, stores and protects your data."],
+  refunds: ["Cancellation & refund policy | Norurey", "Cancellations, refunds and damaged-item replacements at Norurey."],
+  shipping: ["Shipping & delivery policy | Norurey", "Norurey delivers homemade Telugu snacks, sweets and podis across India in 3–6 working days."]
 };
 for (const [slug, [title, description]] of Object.entries(pages)) {
   page(`${slug}.html`, { title, description, path: "/" + slug, body: `<h1>${esc(title)}</h1><p>${esc(description)}</p>${home}` });
 }
-page("contact.html", { title: pages.about[0], description: pages.about[1], path: "/about", body: `<h1>Contact NORURE</h1><p>${esc(pages.about[1])}</p>${home}` });
+page("contact.html", { title: pages.about[0], description: pages.about[1], path: "/about", body: `<h1>Contact Norurey</h1><p>${esc(pages.about[1])}</p>${home}` });
 
 for (const p of products) {
   page(`products/${p.id}.html`, {

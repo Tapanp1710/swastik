@@ -31,8 +31,8 @@ export default function About() {
   const field = (k) => ({ value: form[k], onChange: (e) => setForm((f) => ({ ...f, [k]: e.target.value })) });
   const c = useShop().contact;
   useMeta({
-    title: "About NORURE (Norurey) — Telugu Home Kitchen in Hyderabad | Contact",
-    description: "NORURE (Norurey) is a family kitchen in Hyderabad making authentic Telugu snacks, sweets and podis by hand. Our story, how we cook, FAQs and how to contact us.",
+    title: "About Norurey — Telugu Home Kitchen in Hyderabad | Contact",
+    description: "Norurey is a family kitchen in Hyderabad making authentic Telugu snacks, sweets and podis by hand. Our story, how we cook, FAQs and how to contact us.",
     path: "/about"
   });
 
@@ -40,7 +40,7 @@ export default function About() {
     <div className="about">
       <section className="about-intro container">
         <h1 className="page-title">About us</h1>
-        <p className="lead">NORURE is a small family kitchen in Hyderabad, cooking authentic Telugu food at home. We make the snacks, sweets and podis we grew up eating.</p>
+        <p className="lead">Norurey is a small family kitchen in Hyderabad, cooking authentic Telugu food at home. We make the snacks, sweets and podis we grew up eating.</p>
         <p>It started with festival cooking at home: murukulu frying, ariselu cooling on banana leaves, podi ground fresh for the week. Friends and neighbours kept asking for a box, so we started selling them. The recipes and the people making them haven't changed.</p>
         <p>We fry in small batches, use rice flour, sesame, jaggery and ghee from local suppliers, and pack everything airtight the same week it's made.</p>
       </section>
@@ -50,7 +50,7 @@ export default function About() {
 
         <ul className="contact-list">
           {c.phone && <li><span>Phone</span><a href={telHref(c.phone)}>{c.phone}</a></li>}
-          {waHref() && <li><span>WhatsApp</span><a href={waHref("Hi NORURE!")} target="_blank" rel="noopener noreferrer">Message us</a></li>}
+          {waHref() && <li><span>WhatsApp</span><a href={waHref("Hi Norurey!")} target="_blank" rel="noopener noreferrer">Message us</a></li>}
           {c.email && <li><span>Email</span><a href={"mailto:" + c.email}>{c.email}</a></li>}
           <li><span>Kitchen</span><span>{c.address}{c.hours && <><br /><small className="muted">{c.hours}</small></>}</span></li>
           {c.instagram && <li><span>Instagram</span><a href={c.instagram} target="_blank" rel="noopener noreferrer">Follow us</a></li>}

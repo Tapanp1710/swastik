@@ -1,10 +1,10 @@
 /* =========================================================
-   NORURE — public site settings
+   Norurey — public site settings
    Contact details are edited in Admin → Settings and loaded from /api/config;
    anything left empty there is simply not shown. (Secrets live on the server, never here.)
    ========================================================= */
 export const SITE = {
-  brand: "NORURE",
+  brand: "Norurey",
   tagline: "Authentic Telugu Homemade Food",
   domain: "norurey.in",
   currencySymbol: "₹",

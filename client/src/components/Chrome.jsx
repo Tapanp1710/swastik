@@ -26,7 +26,7 @@ export function Footer() {
     <footer className="site-footer">
       <div className="container footer-grid">
         <div>
-          <Brand light />
+          <Brand footer />
           <p className="muted">Authentic Telugu snacks, sweets and podis, made at home in Hyderabad.</p>
         </div>
         <div>
@@ -39,7 +39,7 @@ export function Footer() {
         <div>
           <h4>Reach us</h4>
           {c.phone && <a href={telHref(c.phone)}>{c.phone}</a>}
-          {waHref() && <a href={waHref("Hi NORURE!")} target="_blank" rel="noopener noreferrer">WhatsApp us</a>}
+          {waHref() && <a href={waHref("Hi Norurey!")} target="_blank" rel="noopener noreferrer">WhatsApp us</a>}
           {c.email && <a href={"mailto:" + c.email}>{c.email}</a>}
           <span>{c.address}</span>
         </div>

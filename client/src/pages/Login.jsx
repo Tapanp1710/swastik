@@ -14,7 +14,7 @@ const nice = (msg) =>
 /* Admin sign-in: Supabase emails a one-time sign-in link. Customers don't need accounts (guest checkout).
    Only existing users can sign in (shouldCreateUser: false); the server also checks ADMIN_EMAILS. */
 export default function Login() {
-  useMeta({ title: "Admin sign in | NORURE", path: "/login", noindex: true });
+  useMeta({ title: "Admin sign in | Norurey", path: "/login", noindex: true });
   const { enabled, user } = useAuth();
   const [params] = useSearchParams();
   const next = safeNext(params.get("next"));

@@ -62,7 +62,7 @@ export default function Home() {
   }, [viewing]);
   useEffect(() => {
     setJsonLd("catalogue", {
-      "@context": "https://schema.org", "@type": "ItemList", name: "NORURE Telugu homemade snacks, sweets and podis",
+      "@context": "https://schema.org", "@type": "ItemList", name: "Norurey Telugu homemade snacks, sweets and podis",
       itemListElement: products.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${ORIGIN}/products/${p.id}`, name: p.name }))
     });
     return () => setJsonLd("catalogue", null);
@@ -162,7 +162,7 @@ export default function Home() {
             <h2>Prefer to order on WhatsApp?</h2>
             <p>Send us what you'd like and your pincode. Bulk and festival orders welcome.</p>
           </div>
-          <a href={waHref("Hi NORURE, I'd like to place an order.")} target="_blank" rel="noopener noreferrer" className="btn btn-light btn-lg">Message us</a>
+          <a href={waHref("Hi Norurey, I'd like to place an order.")} target="_blank" rel="noopener noreferrer" className="btn btn-light btn-lg">Message us</a>
         </div>
       </section>}
 

@@ -11,7 +11,7 @@ const LABEL = { placed: "Order received", paid: "Confirmed · being prepared", s
 
 /* Track an order with the order number + the phone number used at checkout (no account needed). */
 export default function Track() {
-  useMeta({ title: "Track your order | NORURE", path: "/track", noindex: true });
+  useMeta({ title: "Track your order | Norurey", path: "/track", noindex: true });
   useShop().contact; // re-render when the shop's WhatsApp number loads
   const [params] = useSearchParams();
   const [form, setForm] = useState({ orderNumber: params.get("order") || "", phone: "" });
@@ -60,7 +60,7 @@ export default function Track() {
               {order.items.map((l) => <li key={l.id + l.w + l.vegan}><span>{l.name} · {l.w}{l.vegan ? " · Vegan" : ""} × {l.qty}</span><span>{formatPrice(l.total)}</span></li>)}
             </ul>
             <p className="track-total">Total <strong>{formatPrice(order.total)}</strong>{order.payment === "razorpay-cod" ? " · cash on delivery" : order.status === "placed" ? " · payment to be confirmed" : ""}</p>
-            {waHref() && <a className="btn btn-outline" href={waHref(`Hi NORURE, about my order ${order.orderNumber}:`)} target="_blank" rel="noopener noreferrer">Ask about this order on WhatsApp</a>}
+            {waHref() && <a className="btn btn-outline" href={waHref(`Hi Norurey, about my order ${order.orderNumber}:`)} target="_blank" rel="noopener noreferrer">Ask about this order on WhatsApp</a>}
           </div>
         )}
         <p className="muted small center"><Link to="/#shop">Back to the shop</Link></p>

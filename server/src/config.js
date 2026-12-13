@@ -35,7 +35,7 @@ export const config = {
     whatsappTo: digits(env.OWNER_WHATSAPP) || (list(env.ADMIN_PHONES)[0] ? "91" + digits(list(env.ADMIN_PHONES)[0]).slice(-10) : ""),
     emailTo: env.OWNER_EMAIL || "",
     resendKey: env.RESEND_API_KEY || "",
-    emailFrom: env.EMAIL_FROM || "NORURE Orders <onboarding@resend.dev>"
+    emailFrom: env.EMAIL_FROM || "Norurey Orders <onboarding@resend.dev>"
   },
   shipping: {
     freeAbove: Number(env.FREE_SHIPPING_ABOVE) || 999,

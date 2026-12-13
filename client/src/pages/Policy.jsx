@@ -12,7 +12,7 @@ function Contact() {
     <p>
       Questions? <Link to="/about#contact">Contact us</Link>
       {c.phone && <> · call {c.phone}</>}
-      {waHref() && <> · <a href={waHref("Hi NORURE!")} target="_blank" rel="noopener noreferrer">WhatsApp</a></>}
+      {waHref() && <> · <a href={waHref("Hi Norurey!")} target="_blank" rel="noopener noreferrer">WhatsApp</a></>}
       {c.email && <> · <a href={"mailto:" + c.email}>{c.email}</a></>}.
     </p>
   );
@@ -105,7 +105,7 @@ const PAGES = {
 export default function Policy({ page }) {
   const { shipping } = useShop();
   const p = PAGES[page];
-  useMeta({ title: `${p?.title} | NORURE (Norurey)`, description: `${p?.title} for NORURE (Norurey), Telugu homemade food delivered across India.`, path: "/" + page });
+  useMeta({ title: `${p?.title} | Norurey`, description: `${p?.title} for Norurey, Telugu homemade food delivered across India.`, path: "/" + page });
   if (!p) return <Navigate to="/" replace />;
   return (
     <div className="about policy">

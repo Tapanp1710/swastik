@@ -4,12 +4,12 @@ import { useShop } from "../context/ShopContext.jsx";
 import { useScroll } from "../context/ScrollContext.jsx";
 import { SITE } from "../config.js";
 
-/* NORURE food wordmark (public/logo.svg): green-chilli N, murukku O, red-chilli R, laddu U, curry-leaf E.
-   `light` swaps to the cream-lettered version for dark backgrounds. */
-export function Brand({ light = false }) {
+/* Norurey badge logo (public/logo.webp, made from the brand artwork): orange scalloped badge, kolam, pink lettering.
+   It reads well on both the cream header and the dark footer. */
+export function Brand({ footer = false }) {
   return (
     <Link className="brand" to="/" aria-label={SITE.brand + " home"}>
-      <img className="brand-logo" src={light ? "/logo-light.svg" : "/logo.svg"} alt={SITE.brand} width="546" height="116" />
+      <img className="brand-logo" src={footer ? "/logo-lg.webp" : "/logo.webp"} alt={SITE.brand} width="211" height="160" />
       <small className="brand-tag">Telugu Homemade Food</small>
     </Link>
   );

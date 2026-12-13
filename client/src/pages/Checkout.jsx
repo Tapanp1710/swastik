@@ -10,7 +10,7 @@ import { useMeta } from "../lib/seo.js";
 const EMPTY = { name: "", phone: "", email: "", address: "", city: "", pincode: "", notes: "" };
 
 export default function Checkout() {
-  useMeta({ title: "Checkout | NORURE", path: "/checkout", noindex: true });
+  useMeta({ title: "Checkout | Norurey", path: "/checkout", noindex: true });
   const { lines: cartLines, expand, totals, clear, setVegan, shopConfig } = useShop();
   const [params] = useSearchParams();
   const isBuyNow = params.get("buy") === "1";
@@ -85,7 +85,7 @@ export default function Checkout() {
           description: "Order " + res.order.orderNumber,
           prefill: res.payment.prefill,
           ...(isMagic && { one_click_checkout: true, show_coupons: false }),
-          theme: { color: "#8C0037" },
+          theme: { color: "#C8094E" },
           handler: async (resp) => {
             try {
               const v = await api("/payments/verify", { method: "POST", body: { orderId: res.order.id, ...resp } });
@@ -108,14 +108,14 @@ export default function Checkout() {
 
   /* ---------- success ---------- */
   if (done) {
-    const msg = `Hi NORURE! My order ${done.orderNumber} (${formatPrice(done.total)}) is placed.`;
+    const msg = `Hi Norurey! My order ${done.orderNumber} (${formatPrice(done.total)}) is placed.`;
     return (
       <div className="checkout container">
         {closeX}
         <div className="success-card co-panel">
           <svg className="tick" viewBox="0 0 52 52" aria-hidden="true">
-            <circle cx="26" cy="26" r="24" fill="#EF9300" />
-            <path className="tick-path" d="M15 27l7 7 15-16" fill="none" stroke="#8C0037" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="60" />
+            <circle cx="26" cy="26" r="24" fill="#F57621" />
+            <path className="tick-path" d="M15 27l7 7 15-16" fill="none" stroke="#FFF7EF" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="60" />
           </svg>
           <h1>Thank you, {done.customerName.split(" ")[0]}!</h1>
           {done.status === "placed" && done.payment === "razorpay-cod"
@@ -161,7 +161,7 @@ export default function Checkout() {
         <div className="success-card co-panel">
           <h1>Online ordering opens shortly</h1>
           <p className="lead">We're switching on online orders. Meanwhile, send us your order on WhatsApp.</p>
-          {waHref() && <a className="btn btn-primary" href={waHref("Hi NORURE, I'd like to order: " + lines.map((l) => `${l.product.name} ${l.w} × ${l.qty}`).join(", "))} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>}
+          {waHref() && <a className="btn btn-primary" href={waHref("Hi Norurey, I'd like to order: " + lines.map((l) => `${l.product.name} ${l.w} × ${l.qty}`).join(", "))} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>}
         </div>
       </div>
     );

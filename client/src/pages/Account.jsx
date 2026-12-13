@@ -13,7 +13,7 @@ export const STATUS = {
 export const fmtDate = (d) => new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 
 export default function Account() {
-  useMeta({ title: "My orders | NORURE", path: "/account", noindex: true });
+  useMeta({ title: "My orders | Norurey", path: "/account", noindex: true });
   const { enabled, loading, user, phone, me, signOut } = useAuth();
   const [orders, setOrders] = useState(null);
   useShop().contact; // re-render when the shop's WhatsApp number loads
@@ -61,7 +61,7 @@ export default function Account() {
             <footer>
               <span>Total <strong>{formatPrice(o.total)}</strong></span>
               {o.tracking && <span className="small">Tracking: <strong>{o.tracking}</strong></span>}
-              {waHref() && <a className="link-btn" href={waHref(`Hi NORURE, about my order ${o.orderNumber}:`)} target="_blank" rel="noopener noreferrer">Ask about this order</a>}
+              {waHref() && <a className="link-btn" href={waHref(`Hi Norurey, about my order ${o.orderNumber}:`)} target="_blank" rel="noopener noreferrer">Ask about this order</a>}
             </footer>
           </article>
         ))}

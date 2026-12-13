@@ -15,7 +15,7 @@ const PAYMENT = (o) => (o.payment_provider === "manual" ? "Pay by UPI / on deliv
   : o.payment_provider === "demo" ? "TEST order, no money taken" : `Razorpay ${o.payment_id || "(not paid yet)"}`);
 
 export default function Admin() {
-  useMeta({ title: "Admin · NORURE", path: "/admin", noindex: true });
+  useMeta({ title: "Admin · Norurey", path: "/admin", noindex: true });
   const { enabled, loading, user, me } = useAuth();
   if (!enabled) return <Gate>Sign-in isn't connected yet. Set up Supabase first (README → Admin portal).</Gate>;
   if (loading) return <Gate>Loading…</Gate>;
@@ -81,9 +81,9 @@ function AdminApp() {
     lastTotal.current = summary.allTime;
   }, [summary]);
   useEffect(() => {
-    const base = "Admin · NORURE";
+    const base = "Admin · Norurey";
     document.title = newCount ? `(${newCount}) New orders · ${base}` : base;
-    return () => { document.title = "NORURE"; };
+    return () => { document.title = "Norurey"; };
   }, [newCount]);
 
   return (
@@ -207,11 +207,11 @@ function AdminOrder({ o, open, toggle, onSaved }) {
   };
   const first = o.customer_name.split(" ")[0];
   const waText = {
-    placed: `Hi ${first}, thank you for your NORURE order ${o.order_number} (${formatPrice(o.total)})! Please pay by UPI to confirm it, or tell us if you'd like cash on delivery.`,
-    paid: `Hi ${first}, thank you for your NORURE order ${o.order_number}! We're preparing it now.`,
-    shipped: `Hi ${first}, your NORURE order ${o.order_number} has shipped.${f.tracking ? " Tracking: " + f.tracking : ""}`,
-    delivered: `Hi ${first}, your NORURE order ${o.order_number} has been delivered. Hope you enjoy it!`
-  }[f.status] || `Hi ${first}, about your NORURE order ${o.order_number}:`;
+    placed: `Hi ${first}, thank you for your Norurey order ${o.order_number} (${formatPrice(o.total)})! Please pay by UPI to confirm it, or tell us if you'd like cash on delivery.`,
+    paid: `Hi ${first}, thank you for your Norurey order ${o.order_number}! We're preparing it now.`,
+    shipped: `Hi ${first}, your Norurey order ${o.order_number} has shipped.${f.tracking ? " Tracking: " + f.tracking : ""}`,
+    delivered: `Hi ${first}, your Norurey order ${o.order_number} has been delivered. Hope you enjoy it!`
+  }[f.status] || `Hi ${first}, about your Norurey order ${o.order_number}:`;
 
   return (
     <article className={"co-panel order-card admin-order" + (open ? " is-open" : "")}>
