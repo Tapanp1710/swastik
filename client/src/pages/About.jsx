@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { api } from "../lib/api.js";
 import { telHref, waHref } from "../config.js";
 import { useShop } from "../context/ShopContext.jsx";
@@ -13,7 +12,7 @@ const FAQS = [
 ];
 
 export default function About() {
-  const [open, setOpen] = useState(0);
+  const [open, setOpen] = useState(-1);
   const [form, setForm] = useState({ name: "", phone: "", email: "", message: "" });
   const [status, setStatus] = useState({ state: "idle", msg: "" });
 
@@ -50,35 +49,16 @@ export default function About() {
       </section>
 
       <section className="contact container" id="contact">
-        <header className="section-head" data-reveal>
-          <h2 className="section-title">Contact</h2>
-        </header>
-
-        <ul className="contact-list">
-          {c.phone && <li><span>Phone</span><a href={telHref(c.phone)}>{c.phone}</a></li>}
-          {waHref() && <li><span>WhatsApp</span><a href={waHref("Hi Norurey!")} target="_blank" rel="noopener noreferrer">Message us</a></li>}
-          {c.email && <li><span>Email</span><a href={"mailto:" + c.email}>{c.email}</a></li>}
-          <li><span>Kitchen</span><span>{c.address}{c.hours && <><br /><small className="muted">{c.hours}</small></>}</span></li>
-          {c.instagram && <li><span>Instagram</span><a href={c.instagram} target="_blank" rel="noopener noreferrer">Follow us</a></li>}
-        </ul>
-
-        <div className="contact-split">
-          <form className="contact-form" onSubmit={submit}>
-            <h3>Send a message</h3>
-            <div className="field-row">
-              <label className="field"><span>Name *</span><input required minLength={2} {...field("name")} autoComplete="name" /></label>
-              <label className="field"><span>Phone</span><input type="tel" inputMode="tel" {...field("phone")} autoComplete="tel" /></label>
-            </div>
-            <label className="field"><span>Email</span><input type="email" {...field("email")} autoComplete="email" /></label>
-            <label className="field"><span>Message *</span><textarea required minLength={5} rows={4} {...field("message")} /></label>
-            {status.msg && <p className={"form-msg is-" + status.state}>{status.msg}</p>}
-            <button className="btn btn-primary btn-block" disabled={status.state === "sending"}>
-              {status.state === "sending" ? "Sending…" : "Send"}
-            </button>
-          </form>
-
+        <div className="contact-info">
+          <h2 className="section-title" data-reveal>Get in <em>touch</em></h2>
+          <ul className="contact-list">
+            {c.phone && <li><span>Phone</span><a href={telHref(c.phone)}>{c.phone}</a></li>}
+            {waHref() && <li><span>WhatsApp</span><a href={waHref("Hi Norurey!")} target="_blank" rel="noopener noreferrer">Message us</a></li>}
+            {c.email && <li><span>Email</span><a href={"mailto:" + c.email}>{c.email}</a></li>}
+            <li><span>Kitchen</span><span>{c.address}</span></li>
+            {c.instagram && <li><span>Instagram</span><a href={c.instagram} target="_blank" rel="noopener noreferrer">Follow us</a></li>}
+          </ul>
           <div className="faq">
-            <h3>Questions</h3>
             {FAQS.map((f, i) => (
               <div className={"faq-item" + (open === i ? " is-open" : "")} key={f.q}>
                 <button onClick={() => setOpen(open === i ? -1 : i)} aria-expanded={open === i}>
@@ -87,9 +67,21 @@ export default function About() {
                 <div className="faq-a"><div><p>{f.a}</p></div></div>
               </div>
             ))}
-            <Link to="/#shop" className="btn btn-outline">Go to the shop</Link>
           </div>
         </div>
+
+        <form className="contact-form" onSubmit={submit}>
+          <div className="field-row">
+            <label className="field"><span>Name *</span><input required minLength={2} {...field("name")} autoComplete="name" /></label>
+            <label className="field"><span>Phone</span><input type="tel" inputMode="tel" {...field("phone")} autoComplete="tel" /></label>
+          </div>
+          <label className="field"><span>Email</span><input type="email" {...field("email")} autoComplete="email" /></label>
+          <label className="field"><span>Message *</span><textarea required minLength={5} rows={3} {...field("message")} /></label>
+          {status.msg && <p className={"form-msg is-" + status.state}>{status.msg}</p>}
+          <button className="btn btn-primary btn-block" disabled={status.state === "sending"}>
+            {status.state === "sending" ? "Sending…" : "Send message"}
+          </button>
+        </form>
       </section>
     </div>
   );
