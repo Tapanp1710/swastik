@@ -1,60 +1,49 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-/* A word that swaps between spellings (e.g. "Telugu" ⇄ "తెలుగు") like a split-flap board: every 5–10 s each letter
-   rifles through random characters, flips over and settles, left to right. Screen readers always get the first word. */
-const POOL = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "తె", "లు", "గు", "క", "మ", "రా", "నో", "రూ", "రే", "ప", "స", "డి"];
+/* A word that gently changes spelling (e.g. "Telugu" ⇄ "తెలుగు") every 6–9 s.
+   Letters of the outgoing word drift up and soften away while the new word's letters rise into focus, one after
+   another; the word's width glides between the two spellings so the rest of the line moves smoothly too.
+   Screen readers always get the first word. */
 const split = (w) => (typeof Intl !== "undefined" && Intl.Segmenter
   ? [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(w)].map((s) => s.segment)
   : Array.from(w));
-const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-const toSlots = (glyphs) => glyphs.map((g) => ({ g, v: 0 }));
-
-// only slots whose letter changed get a new version, so only they replay the flip
-const update = (slots, glyphs) => {
-  const n = Math.max(slots.length, glyphs.length);
-  const out = [];
-  for (let i = 0; i < n; i++) {
-    const g = glyphs[i];
-    if (g === undefined) continue; // slot removed (shorter word)
-    const prev = slots[i];
-    out.push(prev && prev.g === g ? prev : { g, v: (prev?.v || 0) + 1 });
-  }
-  return out;
-};
 
 export default function FlipWord({ words }) {
-  const [slots, setSlots] = useState(() => toSlots(split(words[0])));
+  const [{ active, prev }, setState] = useState({ active: 0, prev: -1 });
+  const [widths, setWidths] = useState([]);
+  const layers = useRef([]);
 
-  useEffect(() => {
-    let index = 0, frameTimer = 0, waitTimer = 0, alive = true;
-    const schedule = () => { waitTimer = setTimeout(swap, 5000 + Math.random() * 5000); };
-    const swap = () => {
-      if (!alive) return;
-      index = (index + 1) % words.length;
-      const target = split(words[index]);
-      if (reduced()) { setSlots((s) => update(s, target)); schedule(); return; }
-      const count = Math.max(target.length, split(words[(index + words.length - 1) % words.length]).length);
-      let frame = 0;
-      const step = () => {
-        frame += 1;
-        const next = [];
-        for (let j = 0; j < count; j++) {
-          if (frame >= 4 + j * 2) { if (j < target.length) next.push(target[j]); } // settle left to right
-          else next.push(POOL[Math.floor(Math.random() * POOL.length)]);
-        }
-        setSlots((s) => update(s, next));
-        if (frame < 4 + count * 2) frameTimer = setTimeout(step, 70);
-        else schedule();
-      };
-      step();
-    };
-    schedule();
-    return () => { alive = false; clearTimeout(frameTimer); clearTimeout(waitTimer); };
+  // measure each spelling (again when fonts load or the size changes) so the width can glide between them
+  useLayoutEffect(() => {
+    const measure = () => setWidths(layers.current.map((el) => (el ? el.getBoundingClientRect().width : 0)));
+    measure();
+    document.fonts?.ready.then(measure);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    layers.current.forEach((el) => el && ro?.observe(el));
+    return () => ro?.disconnect();
   }, [words]);
 
+  useEffect(() => {
+    let t = 0;
+    const next = () => {
+      t = setTimeout(() => {
+        setState((s) => ({ prev: s.active, active: (s.active + 1) % words.length }));
+        next();
+      }, 6000 + Math.random() * 3000);
+    };
+    next();
+    return () => clearTimeout(t);
+  }, [words]);
+
+  const width = widths[active];
   return (
-    <span className="flip-word" aria-label={words[0]} role="text">
-      {slots.map((s, i) => <span key={i + "-" + s.v} className="flip-glyph" aria-hidden="true">{s.g}</span>)}
+    <span className="flip-word" aria-label={words[0]} role="text" style={width ? { width: Math.ceil(width) + "px" } : undefined}>
+      {words.map((w, i) => (
+        <span key={w} ref={(el) => { layers.current[i] = el; }} aria-hidden="true" lang={/[ఀ-౿]/.test(w) ? "te" : "en"}
+          className={"flip-layer" + (i === active ? " is-on" : i === prev ? " is-out" : "")}>
+          {split(w).map((ch, j) => <span key={j} className="flip-ch" style={{ "--j": j }}>{ch}</span>)}
+        </span>
+      ))}
     </span>
   );
 }
