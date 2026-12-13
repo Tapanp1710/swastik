@@ -3,9 +3,10 @@ import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { api } from "../lib/api.js";
 import { formatPrice, waHref } from "../config.js";
+import { useShop } from "../context/ShopContext.jsx";
 
 export const STATUS = {
-  pending: "Awaiting payment", failed: "Payment failed", paid: "Confirmed · preparing",
+  pending: "Awaiting payment", failed: "Payment failed", placed: "Order placed · we'll confirm on WhatsApp", paid: "Confirmed · preparing",
   shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled"
 };
 export const fmtDate = (d) => new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
@@ -13,6 +14,7 @@ export const fmtDate = (d) => new Date(d).toLocaleString("en-IN", { day: "numeri
 export default function Account() {
   const { enabled, loading, user, phone, me, signOut } = useAuth();
   const [orders, setOrders] = useState(null);
+  useShop().contact; // re-render when the shop's WhatsApp number loads
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -57,7 +59,7 @@ export default function Account() {
             <footer>
               <span>Total <strong>{formatPrice(o.total)}</strong></span>
               {o.tracking && <span className="small">Tracking: <strong>{o.tracking}</strong></span>}
-              <a className="link-btn" href={waHref(`Hi NORURE, about my order ${o.orderNumber}:`)} target="_blank" rel="noopener noreferrer">Ask about this order</a>
+              {waHref() && <a className="link-btn" href={waHref(`Hi NORURE, about my order ${o.orderNumber}:`)} target="_blank" rel="noopener noreferrer">Ask about this order</a>}
             </footer>
           </article>
         ))}

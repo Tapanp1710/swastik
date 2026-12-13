@@ -10,7 +10,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 const EMPTY = { name: "", phone: "", email: "", address: "", city: "", pincode: "", notes: "" };
 
 export default function Checkout() {
-  const { lines: cartLines, expand, totals, clear, setVegan } = useShop();
+  const { lines: cartLines, expand, totals, clear, setVegan, shopConfig } = useShop();
   const [params] = useSearchParams();
   const isBuyNow = params.get("buy") === "1";
   const [buyRev, setBuyRev] = useState(0); // re-read the Buy Now item after switching it to/from vegan
@@ -30,25 +30,22 @@ export default function Checkout() {
     </button>
   );
 
-  const { enabled: accounts, user, phone: myPhone } = useAuth();
+  const { enabled: accounts, loading: authLoading, user, phone: myPhone } = useAuth();
   const [form, setForm] = useState(() => {
     try { return { ...EMPTY, ...JSON.parse(localStorage.getItem("swastik_customer") || "{}") }; } catch { return EMPTY; }
   });
-  // signed in with OTP: fill in the verified number if the field is empty
-  useEffect(() => { if (myPhone) setForm((f) => (f.phone ? f : { ...f, phone: myPhone })); }, [myPhone]);
+  // orders always use the mobile number verified by OTP
+  useEffect(() => { if (myPhone) setForm((f) => ({ ...f, phone: myPhone })); }, [myPhone]);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [demo, setDemo] = useState(null);   // pending demo-payment order
   const [done, setDone] = useState(null);   // confirmed order
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const validate = () => {
     const e = {};
-    const phone = form.phone.replace(/[\s-]/g, "").replace(/^(\+91|91)(?=\d{10}$)/, "");
     if (form.name.trim().length < 2) e.name = "Please enter your name";
-    if (!/^[6-9]\d{9}$/.test(phone)) e.phone = "Enter a valid 10-digit mobile number";
     if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = "Enter a valid email";
     if (form.address.trim().length < 8) e.address = "Enter your full address";
     if (!/^\d{6}$/.test(form.pincode.trim())) e.pincode = "Enter a 6-digit pincode";
@@ -58,7 +55,6 @@ export default function Checkout() {
 
   const finish = (order) => {
     setDone(order);
-    setDemo(null);
     if (buyItem) buyNow.clear(); else clear();
     window.scrollTo(0, 0);
   };
@@ -97,20 +93,13 @@ export default function Checkout() {
         rzp.on("payment.failed", (r) => setError(r?.error?.description || "Payment failed. Please try again."));
         rzp.open();
       } else {
-        setDemo(res.order);
+        finish(res.order); // no gateway yet: the order is placed and the shop confirms payment on WhatsApp
+        setBusy(false);
       }
     } catch (err) {
       setError(err.message);
       setBusy(false);
     }
-  };
-
-  const confirmDemo = async () => {
-    try {
-      const v = await api("/payments/demo-confirm", { method: "POST", body: { orderId: demo.id } });
-      finish(v.order);
-    } catch (err) { setError(err.message); setDemo(null); }
-    setBusy(false);
   };
 
   /* ---------- success ---------- */
@@ -125,21 +114,19 @@ export default function Checkout() {
             <path className="tick-path" d="M15 27l7 7 15-16" fill="none" stroke="#8C0037" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="60" />
           </svg>
           <h1>Thank you, {done.customerName.split(" ")[0]}!</h1>
-          <p className="lead">Your order <strong>{done.orderNumber}</strong> is confirmed. We'll confirm on WhatsApp or phone before it ships.</p>
+          {done.status === "placed"
+            ? <p className="lead">Your order <strong>{done.orderNumber}</strong> is placed. We'll message you on WhatsApp shortly to confirm it and share how to pay (UPI or cash on delivery).</p>
+            : <p className="lead">Your order <strong>{done.orderNumber}</strong> is confirmed. We'll confirm on WhatsApp or phone before it ships.</p>}
           <div className="success-lines">
             {done.items.map((l) => (
               <div className="row" key={l.id + l.w + l.vegan}><span>{l.name} · {l.w}{l.vegan ? " · Vegan" : ""} × {l.qty}</span><span>{formatPrice(l.total)}</span></div>
             ))}
-            <div className="row total"><span>Total paid</span><strong>{formatPrice(done.total)}</strong></div>
+            <div className="row total"><span>{done.status === "placed" ? "Total to pay" : "Total paid"}</span><strong>{formatPrice(done.total)}</strong></div>
           </div>
-          {accounts && (
-            <p className="muted small">
-              {user ? <>Track it any time in <Link to="/account">My orders</Link>.</> : <>Track it any time: <Link to="/login?next=/account">sign in with your mobile number</Link>.</>}
-            </p>
-          )}
+          <p className="muted small">Track it any time in <Link to="/account">My orders</Link>.</p>
           <div className="hero-ctas center">
             <Link to="/#shop" className="btn btn-primary">Continue shopping</Link>
-            <a className="btn btn-outline" href={waHref(msg)} target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
+            {waHref() && <a className="btn btn-outline" href={waHref(msg)} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>}
           </div>
         </div>
       </div>
@@ -160,6 +147,38 @@ export default function Checkout() {
     );
   }
 
+  /* ---------- sign-in required (mobile OTP) ---------- */
+  const here = "/checkout" + (isBuyNow ? "?buy=1" : "");
+  if (!accounts || !shopConfig.ordersOpen) {
+    return (
+      <div className="checkout container">
+        {closeX}
+        <div className="success-card co-panel">
+          <h1>Online ordering opens shortly</h1>
+          <p className="lead">We're switching on online orders. Meanwhile, send us your order on WhatsApp.</p>
+          {waHref() && <a className="btn btn-primary" href={waHref("Hi NORURE, I'd like to order: " + lines.map((l) => `${l.product.name} ${l.w} × ${l.qty}`).join(", "))} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>}
+        </div>
+      </div>
+    );
+  }
+  if (authLoading) return <div className="checkout container"><p className="muted center">Loading…</p></div>;
+  if (!user) {
+    return (
+      <div className="checkout container">
+        {closeX}
+        <div className="success-card co-panel">
+          <h1>Sign in to place your order</h1>
+          <p className="lead">We'll send a one-time code to your mobile number. Your cart is saved: you'll come straight back here.</p>
+          <div className="co-lines">
+            {lines.map((l) => <div className="row" key={l.key}><span>{l.product.name} · {l.w}{l.vegan ? " · Vegan" : ""} × {l.qty}</span><span>{formatPrice(l.total)}</span></div>)}
+            <div className="row total"><span>Total</span><strong>{formatPrice(t.total)}</strong></div>
+          </div>
+          <Link to={"/login?next=" + encodeURIComponent(here)} className="btn btn-primary btn-lg">Sign in with mobile OTP</Link>
+        </div>
+      </div>
+    );
+  }
+
   const inputProps = (k) => ({ value: form[k], onChange: set(k), "aria-invalid": !!errors[k] });
 
   return (
@@ -172,10 +191,9 @@ export default function Checkout() {
       <form className="co-grid" onSubmit={pay} noValidate>
         <div className="co-panel co-form">
           <h2>Delivery details</h2>
-          {accounts && !user && <p className="muted small"><Link to={"/login?next=" + encodeURIComponent("/checkout" + (isBuyNow ? "?buy=1" : ""))} className="text-link">Sign in</Link> to track this order later. Or just check out as a guest.</p>}
           <div className="field-row">
             <label className="field"><span>Full name *</span><input {...inputProps("name")} autoComplete="name" />{errors.name && <em>{errors.name}</em>}</label>
-            <label className="field"><span>Mobile number *</span><input {...inputProps("phone")} type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" />{errors.phone && <em>{errors.phone}</em>}</label>
+            <label className="field"><span>Mobile number (verified)</span><input value={"+91 " + myPhone} readOnly aria-readonly="true" /></label>
           </div>
           <label className="field"><span>Email (for receipt)</span><input {...inputProps("email")} type="email" autoComplete="email" />{errors.email && <em>{errors.email}</em>}</label>
           <label className="field"><span>Address *</span><textarea rows={3} {...inputProps("address")} autoComplete="street-address" placeholder="House no, street, area, landmark" />{errors.address && <em>{errors.address}</em>}</label>
@@ -185,9 +203,11 @@ export default function Checkout() {
           </div>
           <label className="field"><span>Order notes</span><input {...inputProps("notes")} placeholder="Less spicy, gift message…" /></label>
 
-          <div className="pay-methods" aria-hidden="true">
-            <span>UPI</span><span>Cards</span><span>Net Banking</span><span>Wallets</span>
-          </div>
+          {shopConfig.paymentsLive && (
+            <div className="pay-methods" aria-hidden="true">
+              <span>UPI</span><span>Cards</span><span>Net Banking</span><span>Wallets</span>
+            </div>
+          )}
         </div>
 
         <aside className="co-panel co-summary">
@@ -207,25 +227,12 @@ export default function Checkout() {
           <div className="row total"><span>Total</span><strong>{formatPrice(t.total)}</strong></div>
           {error && <p className="form-msg is-error">{error}</p>}
           <button className="btn btn-primary btn-block btn-lg" disabled={busy}>
-            {busy ? "Processing…" : <>🔒 Pay {formatPrice(t.total)}</>}
+            {busy ? "Processing…" : shopConfig.paymentsLive ? <>🔒 Pay {formatPrice(t.total)}</> : <>Place order · {formatPrice(t.total)}</>}
           </button>
-          <p className="muted small center">Secure payment · Prices verified at checkout</p>
+          <p className="muted small center">{shopConfig.paymentsLive ? "Secure payment · Prices verified at checkout" : "Pay by UPI or cash on delivery: we'll confirm your order on WhatsApp"}</p>
         </aside>
       </form>
 
-      {demo && (
-        <div className="modal" role="dialog" aria-modal="true" aria-labelledby="demo-title">
-          <div className="modal-card">
-            <p className="muted small">Test mode</p>
-            <h3 id="demo-title">Payment gateway not connected yet</h3>
-            <p>Order <strong>{demo.orderNumber}</strong> for <strong>{formatPrice(demo.total)}</strong> was created. Once Razorpay keys are added on the server, customers will pay here with UPI, cards or net banking.</p>
-            <div className="hero-ctas">
-              <button className="btn btn-primary" onClick={confirmDemo}>Simulate successful payment</button>
-              <button className="btn btn-outline" onClick={() => { setDemo(null); setBusy(false); }}>Cancel</button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

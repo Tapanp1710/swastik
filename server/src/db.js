@@ -8,10 +8,14 @@ const catalogue = JSON.parse(
   readFileSync(new URL("../../shared/catalogue.json", import.meta.url), "utf8")
 );
 
+const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 export const supabase =
-  config.supabase.url && config.supabase.serviceKey
-    ? createClient(config.supabase.url, config.supabase.serviceKey, { auth: { persistSession: false } })
-    : null;
+  config.supabase.url && config.supabase.serviceKey ? createClient(config.supabase.url, config.supabase.serviceKey, opts) : null;
+// Checking a signed-in user's token only needs the public key, so sign-in works even before the service key is set
+export const authClient = supabase ||
+  (config.supabase.url && config.supabase.anonKey ? createClient(config.supabase.url, config.supabase.anonKey, opts) : null);
+// Hosted without the database key: refuse orders instead of keeping them in memory, where they'd be lost
+export const ordersOffline = !supabase && config.hosted;
 
 const memoryOrders = new Map();
 const memoryMessages = [];
@@ -108,4 +112,29 @@ export async function insertMessage(msg) {
   if (!supabase) { memoryMessages.push({ ...msg, created_at: new Date().toISOString() }); return; }
   const { error } = await supabase.from("contact_messages").insert(msg);
   if (error) throw new Error(error.message);
+}
+
+/* ---------- Shop settings (Admin → Settings): WhatsApp alert setup and public contact details ---------- */
+export const SETTING_KEYS = ["owner_whatsapp", "callmebot_key", "contact_phone", "contact_whatsapp", "contact_email",
+  "contact_address", "contact_hours", "contact_instagram"];
+const memorySettings = {};
+let settingsCache = { at: 0, data: null };
+
+export async function getSettings() {
+  if (!supabase) return memorySettings;
+  if (settingsCache.data && Date.now() - settingsCache.at < 30_000) return settingsCache.data;
+  const { data, error } = await supabase.from("settings").select("key,value");
+  if (error) { console.error("[db] settings:", error.message); return settingsCache.data || {}; }
+  settingsCache = { at: Date.now(), data: Object.fromEntries(data.map((r) => [r.key, r.value])) };
+  return settingsCache.data;
+}
+
+export async function saveSettings(patch) {
+  const rows = Object.entries(patch).filter(([k]) => SETTING_KEYS.includes(k))
+    .map(([key, value]) => ({ key, value: String(value ?? ""), updated_at: new Date().toISOString() }));
+  if (!supabase) { for (const r of rows) memorySettings[r.key] = r.value; return memorySettings; }
+  const { error } = await supabase.from("settings").upsert(rows);
+  if (error) throw new Error(error.message);
+  settingsCache = { at: 0, data: null };
+  return getSettings();
 }

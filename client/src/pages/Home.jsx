@@ -15,6 +15,7 @@ const POINTS = [
 
 export default function Home() {
   const { products, categories, add, toast, openCart } = useShop();
+  useShop().contact; // re-render when the shop's WhatsApp number loads
   const navigate = useNavigate();
 
   const [cat, setCat] = useState("all");
@@ -129,7 +130,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="cta">
+      {waHref() && <section className="cta">
         <div className="container cta-card">
           <div>
             <h2>Prefer to order on WhatsApp?</h2>
@@ -137,7 +138,7 @@ export default function Home() {
           </div>
           <a href={waHref("Hi NORURE, I'd like to place an order.")} target="_blank" rel="noopener noreferrer" className="btn btn-light btn-lg">Message us</a>
         </div>
-      </section>
+      </section>}
 
       {/* outside .shop: its clip-path (for the pinned backdrop) would clip a fixed pop-up */}
       {viewing && (

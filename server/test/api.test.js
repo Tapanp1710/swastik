@@ -1,0 +1,43 @@
+// node --test: the rules that keep orders safe, checked against the real Express app (no database needed)
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+
+for (const k of ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "VERCEL", "RENDER", "RAZORPAY_KEY_ID"]) delete process.env[k];
+const { default: app } = await import("../app.js");
+const server = app.listen(0);
+const base = `http://127.0.0.1:${server.address().port}/api`;
+after(() => server.close());
+
+const post = (path, body, headers = {}) =>
+  fetch(base + path, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
+
+const order = {
+  items: [{ id: "murukulu", w: "250g", qty: 1 }],
+  customer: { name: "Asha", phone: "9876543210", address: "1 MG Road, Ameerpet", pincode: "500001" }
+};
+
+test("placing an order needs an OTP sign-in", async () => {
+  assert.equal((await post("/orders", order)).status, 401);
+  assert.equal((await post("/orders", order, { Authorization: "Bearer not-a-real-token" })).status, 401);
+});
+
+test("the old demo payment endpoint is gone", async () => {
+  assert.equal((await post("/payments/demo-confirm", { orderId: "x" })).status, 404);
+});
+
+test("admin API refuses anonymous callers", async () => {
+  assert.equal((await fetch(base + "/admin/summary")).status, 401);
+  assert.equal((await fetch(base + "/admin/settings")).status, 401);
+});
+
+test("public config exposes contact details but no secrets", async () => {
+  const c = await (await fetch(base + "/config")).json();
+  assert.deepEqual(Object.keys(c.contact).sort(), ["address", "email", "hours", "instagram", "phone", "whatsapp"]);
+  assert.ok(!JSON.stringify(c).includes("callmebot"));
+});
+
+test("products are served", async () => {
+  const d = await (await fetch(base + "/products")).json();
+  assert.ok(d.products.length >= 11);
+  assert.match(d.products[0].image, /\.webp$/);
+});

@@ -11,6 +11,7 @@ import Checkout from "./pages/Checkout.jsx";
 import Login from "./pages/Login.jsx";
 import Account from "./pages/Account.jsx";
 import Admin from "./pages/Admin.jsx";
+import Policy from "./pages/Policy.jsx";
 
 export default function App() {
   return (
@@ -26,6 +27,8 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/account" element={<Account />} />
             <Route path="/admin" element={<Admin />} />
+            <Route path="/contact" element={<About />} />
+            {["terms", "privacy", "refunds", "shipping"].map((p) => <Route key={p} path={"/" + p} element={<Policy page={p} />} />)}
             <Route path="*" element={<Home />} />
           </Routes>
         </main>

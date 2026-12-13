@@ -6,10 +6,13 @@ const list = (v) => String(v || "").split(",").map((s) => s.trim()).filter(Boole
 
 export const config = {
   port: Number(env.PORT) || 4000,
-  corsOrigins: list(env.CORS_ORIGINS || "http://localhost:5173"),
+  corsOrigins: list(env.CORS_ORIGINS || "http://localhost:5173,https://norurey.in,https://www.norurey.in"),
+  // on a host (Vercel/Render) orders must go to the database: never keep them in memory there
+  hosted: Boolean(env.VERCEL || env.RENDER || env.NODE_ENV === "production"),
   supabase: {
     url: env.SUPABASE_URL || "",
-    serviceKey: env.SUPABASE_SERVICE_ROLE_KEY || ""
+    serviceKey: env.SUPABASE_SERVICE_ROLE_KEY || "",
+    anonKey: env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || ""
   },
   // Admins sign in with mobile OTP; only these numbers (10 digits, or with 91) get the admin portal.
   adminPhones: list(env.ADMIN_PHONES).map((p) => digits(p).slice(-10)),
@@ -26,7 +29,8 @@ export const config = {
     callmebotKey: env.CALLMEBOT_API_KEY || ""
   },
   notify: {
-    whatsappTo: digits(env.OWNER_WHATSAPP),       // country code + number, e.g. 919876543210
+    // country code + number, e.g. 919876543210 (defaults to the first admin number; can be changed in Admin → Settings)
+    whatsappTo: digits(env.OWNER_WHATSAPP) || (list(env.ADMIN_PHONES)[0] ? "91" + digits(list(env.ADMIN_PHONES)[0]).slice(-10) : ""),
     emailTo: env.OWNER_EMAIL || "",
     resendKey: env.RESEND_API_KEY || "",
     emailFrom: env.EMAIL_FROM || "NORURE Orders <onboarding@resend.dev>"

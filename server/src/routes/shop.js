@@ -2,8 +2,8 @@ import { Router } from "express";
 import crypto from "node:crypto";
 import Razorpay from "razorpay";
 import { config, paymentsLive } from "../config.js";
-import { getProducts, insertOrder, getOrder, getOrderByPaymentOrderId, markPaid, updateOrder, insertMessage, publicOrder } from "../db.js";
-import { readUser } from "../auth.js";
+import { supabase, ordersOffline, getProducts, insertOrder, getOrder, getOrderByPaymentOrderId, markPaid, updateOrder, insertMessage, publicOrder, getSettings } from "../db.js";
+import { requireUser } from "../auth.js";
 import { notifyOrder } from "../notify.js";
 
 const router = Router();
@@ -39,13 +39,37 @@ router.get("/products", async (_req, res, next) => {
   } catch (e) { next(e); }
 });
 
-router.get("/config", (_req, res) => {
-  res.json({ shipping: config.shipping, payments: { provider: "razorpay", live: paymentsLive } });
+// Public shop settings: shipping, payment mode and the contact details set in Admin → Settings
+const CONTACT = ["phone", "whatsapp", "email", "address", "hours", "instagram"];
+router.get("/config", async (_req, res, next) => {
+  try {
+    const s = await getSettings();
+    res.set("Cache-Control", "public, max-age=60");
+    res.json({
+      shipping: config.shipping,
+      payments: { provider: "razorpay", live: paymentsLive },
+      ordersOpen: !ordersOffline,
+      contact: Object.fromEntries(CONTACT.map((k) => [k, s["contact_" + k] || ""]))
+    });
+  } catch (e) { next(e); }
 });
 
-/* ---------- Create order (prices are always recomputed server-side) ---------- */
-router.post("/orders", async (req, res, next) => {
+// Orders in the last hour by this account (stops a script from flooding the shop's WhatsApp)
+async function recentOrders(userId) {
+  if (!supabase) return 0;
+  const { count, error } = await supabase.from("orders").select("id", { count: "exact", head: true })
+    .eq("user_id", userId).gte("created_at", new Date(Date.now() - 3600e3).toISOString());
+  if (error) throw new Error(error.message);
+  return count;
+}
+
+/* ---------- Create order: signed-in (mobile OTP) customers only; prices are always recomputed server-side ---------- */
+router.post("/orders", requireUser, async (req, res, next) => {
   try {
+    if (ordersOffline) return bad(res, "Online ordering opens shortly. Please message us on WhatsApp to order.", 503);
+    const user = req.user;
+    if (!/^[6-9]\d{9}$/.test(user.phone)) return bad(res, "Please sign in with your mobile number to order.", 401);
+    if ((await recentOrders(user.id)) >= 5) return bad(res, "You've placed several orders in the last hour. Please message us on WhatsApp to order more.", 429);
     const { items, customer } = req.body || {};
     if (!Array.isArray(items) || items.length === 0 || items.length > 50) return bad(res, "Your cart is empty.");
 
@@ -63,14 +87,13 @@ router.post("/orders", async (req, res, next) => {
 
     const c = customer || {};
     const name = clean(c.name, 80);
-    const phone = clean(c.phone, 20).replace(/[\s-]/g, "").replace(/^(\+91|91)(?=\d{10}$)/, "");
+    const phone = user.phone; // the number verified by OTP
     const email = clean(c.email, 120);
     const address = clean(c.address, 400);
     const city = clean(c.city, 80);
     const pincode = clean(c.pincode, 6);
     const notes = clean(c.notes, 400);
     if (name.length < 2) return bad(res, "Please enter your name.");
-    if (!/^[6-9]\d{9}$/.test(phone)) return bad(res, "Please enter a valid 10-digit mobile number.");
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad(res, "Please enter a valid email.");
     if (address.length < 8) return bad(res, "Please enter your full delivery address.");
     if (!/^\d{6}$/.test(pincode)) return bad(res, "Please enter a valid 6-digit pincode.");
@@ -79,7 +102,6 @@ router.post("/orders", async (req, res, next) => {
     const shipping = subtotal >= config.shipping.freeAbove ? 0 : config.shipping.fee;
     const total = subtotal + shipping;
     const number = orderNumber();
-    const user = await readUser(req).catch(() => null); // signed in with OTP: link the order and mark the number verified
 
     let paymentOrderId = null;
     if (razorpay) {
@@ -93,17 +115,23 @@ router.post("/orders", async (req, res, next) => {
     const order = await insertOrder({
       order_number: number, customer_name: name, phone, email: email || null, address,
       city: city || null, pincode, notes: notes || null, items: lines,
-      subtotal, shipping, total, currency: "INR", status: "pending",
-      payment_provider: razorpay ? "razorpay" : "demo", payment_order_id: paymentOrderId,
-      ...(user && { user_id: user.id, phone_verified: user.phone === phone })
+      subtotal, shipping, total, currency: "INR",
+      // no gateway yet: the order is placed now and the shop collects payment (UPI / on delivery)
+      status: razorpay ? "pending" : "placed",
+      payment_provider: razorpay ? "razorpay" : "manual", payment_order_id: paymentOrderId,
+      user_id: user.id, phone_verified: true
     });
+    if (!razorpay) {
+      const via = await notifyOrder(order);
+      await updateOrder(order.id, { notified_via: via }).catch((e) => console.error("[notify] save", e.message));
+    }
 
     res.status(201).json({
       order: publicOrder(order),
       payment: razorpay
         ? { mode: "razorpay", keyId: config.razorpay.keyId, orderId: paymentOrderId, amount: total * 100, currency: "INR",
             prefill: { name, contact: phone, email: email || undefined } }
-        : { mode: "demo" }
+        : { mode: "manual" }
     });
   } catch (e) { next(e); }
 });
@@ -136,16 +164,6 @@ router.post("/payments/webhook", async (req, res, next) => {
       if (order) await confirmPaid(order, p.id);
     }
     res.json({ ok: true });
-  } catch (e) { next(e); }
-});
-
-/* ---------- Demo payment (only when no gateway keys are set) ---------- */
-router.post("/payments/demo-confirm", async (req, res, next) => {
-  try {
-    if (paymentsLive) return bad(res, "Demo payments are disabled.", 403);
-    const order = await getOrder(clean(req.body?.orderId, 64));
-    if (!order) return bad(res, "Order not found.", 404);
-    res.json({ order: publicOrder(await confirmPaid(order, "DEMO-" + crypto.randomBytes(4).toString("hex"))) });
   } catch (e) { next(e); }
 });
 

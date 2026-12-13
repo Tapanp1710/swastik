@@ -1,14 +1,14 @@
 /* Sign-in is Supabase Auth phone OTP (done in the browser). The browser sends its access token;
    we check it with Supabase and treat numbers listed in ADMIN_PHONES as admins. */
-import { supabase } from "./db.js";
+import { authClient } from "./db.js";
 import { config } from "./config.js";
 
 export const last10 = (p) => String(p || "").replace(/\D/g, "").slice(-10);
 
 export async function readUser(req) {
   const token = (req.get("authorization") || "").replace(/^Bearer\s+/i, "");
-  if (!token || !supabase) return null;
-  const { data, error } = await supabase.auth.getUser(token);
+  if (!token || !authClient) return null;
+  const { data, error } = await authClient.auth.getUser(token);
   if (error || !data.user) return null;
   return { id: data.user.id, phone: last10(data.user.phone) };
 }

@@ -1,23 +1,23 @@
 /* =========================================================
    NORURE — public site settings
-   TODO: replace the contact placeholders with real details.
-   (Secrets such as payment keys live in server/.env, never here.)
+   Contact details are edited in Admin → Settings and loaded from /api/config;
+   anything left empty there is simply not shown. (Secrets live on the server, never here.)
    ========================================================= */
 export const SITE = {
   brand: "NORURE",
   tagline: "Authentic Telugu Homemade Food",
+  domain: "norurey.in",
   currencySymbol: "₹",
   shipping: { freeAbove: 999, fee: 60 }, // display defaults; the server's values are authoritative
-  contact: {
-    phone: "+91 98765 43210",
-    whatsapp: "919876543210", // country code + number, digits only
-    email: "hello@norure.in",
-    address: "Hyderabad, Telangana, India",
-    hours: "Mon – Sat · 9:00 AM – 8:00 PM",
-    instagram: "https://instagram.com/"
-  }
+  contact: { phone: "", whatsapp: "", email: "", address: "Hyderabad, Telangana, India", hours: "", instagram: "" }
 };
 
+const digits = (v) => String(v || "").replace(/\D/g, "");
 export const formatPrice = (n) => SITE.currencySymbol + Number(n).toLocaleString("en-IN");
-export const telHref = (p) => "tel:" + p.replace(/\s/g, "");
-export const waHref = (text) => "https://wa.me/" + SITE.contact.whatsapp + (text ? "?text=" + encodeURIComponent(text) : "");
+export const telHref = (p) => "tel:" + String(p).replace(/\s/g, "");
+// shop WhatsApp: the WhatsApp number, else the phone; 10-digit numbers get +91
+export const waNumber = () => {
+  const n = digits(SITE.contact.whatsapp || SITE.contact.phone);
+  return n.length === 10 ? "91" + n : n;
+};
+export const waHref = (text) => (waNumber() ? "https://wa.me/" + waNumber() + (text ? "?text=" + encodeURIComponent(text) : "") : null);

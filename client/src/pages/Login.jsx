@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../context/AuthContext.jsx";
 
 const ten = (v) => v.replace(/\D/g, "").replace(/^(91)(?=\d{10}$)/, "").slice(0, 10);
-const nice = (msg) => (/expired|invalid/i.test(msg) ? "That code is wrong or has expired. Try again or resend it." : msg);
+const nice = (msg) =>
+  /expired|invalid/i.test(msg) ? "That code is wrong or has expired. Try again or resend it."
+  : /rate limit|too many|seconds/i.test(msg) ? "Too many attempts. Please wait a minute and try again."
+  : /provider|sms|unsupported|disabled/i.test(msg) ? "We couldn't send the code right now. Please try again shortly, or message us on WhatsApp."
+  : msg;
 
 /* Sign in with mobile OTP (Supabase Auth). New numbers get an account automatically. */
 export default function Login() {
@@ -54,10 +58,10 @@ export default function Login() {
       <div className="co-panel auth-card">
         <h1>Sign in</h1>
         {!enabled ? (
-          <p className="muted">Sign-in isn't switched on yet. You can still order as a guest.</p>
+          <p className="muted">Sign-in is being switched on. Please try again shortly.</p>
         ) : !sent ? (
           <form onSubmit={send} noValidate>
-            <p className="muted">Use your mobile number to see your orders and check out faster. We'll send a one-time code.</p>
+            <p className="muted">Sign in with your mobile number to place orders and track them. We'll send a one-time code by SMS.</p>
             <label className="field">
               <span>Mobile number</span>
               <div className="phone-input">
@@ -68,6 +72,7 @@ export default function Login() {
             </label>
             {error && <p className="form-msg is-error">{error}</p>}
             <button className="btn btn-primary btn-block btn-lg" disabled={busy}>{busy ? "Sending…" : "Send code"}</button>
+            <p className="muted small center">By continuing you agree to our <Link to="/terms">terms</Link> and <Link to="/privacy">privacy policy</Link>.</p>
           </form>
         ) : (
           <form onSubmit={verify} noValidate>

@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useShop } from "../context/ShopContext.jsx";
-import { SITE, telHref } from "../config.js";
+import { SITE, telHref, waHref } from "../config.js";
 import { Brand } from "./Header.jsx";
 
 export function Toasts() {
@@ -21,7 +21,7 @@ export function Toasts() {
 }
 
 export function Footer() {
-  const c = SITE.contact;
+  const { contact: c } = useShop();
   return (
     <footer className="site-footer">
       <div className="container footer-grid">
@@ -38,9 +38,17 @@ export function Footer() {
         </div>
         <div>
           <h4>Reach us</h4>
-          <a href={telHref(c.phone)}>{c.phone}</a>
-          <a href={"mailto:" + c.email}>{c.email}</a>
+          {c.phone && <a href={telHref(c.phone)}>{c.phone}</a>}
+          {waHref() && <a href={waHref("Hi NORURE!")} target="_blank" rel="noopener noreferrer">WhatsApp us</a>}
+          {c.email && <a href={"mailto:" + c.email}>{c.email}</a>}
           <span>{c.address}</span>
+        </div>
+        <div>
+          <h4>Policies</h4>
+          <Link to="/terms">Terms &amp; conditions</Link>
+          <Link to="/privacy">Privacy policy</Link>
+          <Link to="/refunds">Cancellation &amp; refunds</Link>
+          <Link to="/shipping">Shipping &amp; delivery</Link>
         </div>
       </div>
       <div className="container footer-bottom">

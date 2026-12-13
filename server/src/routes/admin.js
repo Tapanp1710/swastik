@@ -1,12 +1,15 @@
 /* Admin portal API. Mounted behind requireAdmin; needs Supabase (sign-in does too). */
-import { Router } from "express";
+import express, { Router } from "express";
+import sharp from "sharp";
 import crypto from "node:crypto";
-import { supabase, clearProductCache, fromRow } from "../db.js";
+import { supabase, clearProductCache, fromRow, getSettings, saveSettings, SETTING_KEYS } from "../db.js";
 import { config, paymentsLive } from "../config.js";
 import { notifyChannels, notifyOrder } from "../notify.js";
 
 const router = Router();
-const STATUSES = ["pending", "paid", "failed", "cancelled", "shipped", "delivered"];
+const STATUSES = ["pending", "placed", "paid", "failed", "cancelled", "shipped", "delivered"];
+const SOLD = ["placed", "paid", "shipped", "delivered"]; // real orders (counted in sales)
+const TO_HANDLE = ["placed", "paid"];                      // new orders waiting to be packed and shipped
 const CATEGORIES = ["spicy", "sweet", "podi"];
 const BUCKET = "product-images";
 const clean = (v, max = 200) => String(v ?? "").trim().slice(0, max);
@@ -18,31 +21,55 @@ async function q(query) {
 }
 const wrap = (fn) => (req, res, next) => fn(req, res).catch(next);
 
-/* ---------- Dashboard ---------- */
+/* ---------- Dashboard: order overview (the portal polls this every 30 s) ---------- */
 router.get("/summary", wrap(async (_req, res) => {
-  const IST = 5.5 * 3600e3;
+  const IST = 5.5 * 3600e3, DAY = 864e5;
   const today = new Date(Date.now() + IST); today.setUTCHours(0, 0, 0, 0);
   const todayStart = new Date(today - IST).toISOString();
-  const monthStart = new Date(Date.now() - 30 * 864e5).toISOString();
-  const [recent, toShip, unread] = await Promise.all([
-    q(supabase.from("orders").select("total,created_at").in("status", ["paid", "shipped", "delivered"]).gte("created_at", monthStart)),
-    q(supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "paid")),
-    q(supabase.from("contact_messages").select("id", { count: "exact", head: true }).eq("handled", false))
+  const weekStart = new Date(Date.now() - 7 * DAY).toISOString();
+  const monthStart = new Date(Date.now() - 30 * DAY).toISOString();
+  const count = (build) => q(build(supabase.from("orders").select("id", { count: "exact", head: true })));
+  const [recent30, allTime, toHandle, unread, latest] = await Promise.all([
+    q(supabase.from("orders").select("total,created_at").in("status", SOLD).gte("created_at", monthStart)),
+    count((x) => x.in("status", SOLD)),
+    count((x) => x.in("status", TO_HANDLE)),
+    q(supabase.from("contact_messages").select("id", { count: "exact", head: true }).eq("handled", false)),
+    q(supabase.from("orders").select("id,order_number,customer_name,total,status,created_at,city,pincode")
+      .in("status", [...SOLD, "cancelled"]).order("created_at", { ascending: false }).limit(8))
   ]);
-  const todays = recent.filter((o) => o.created_at >= todayStart);
-  const sum = (rows) => rows.reduce((s, o) => s + o.total, 0);
+  const since = (iso) => recent30.filter((o) => o.created_at >= iso);
+  const sum = (rows) => rows.reduce((t, o) => t + o.total, 0);
+  const stat = (rows) => ({ orders: rows.length, revenue: sum(rows) });
+  const alerts = await notifyChannels();
   res.json({
-    today: { orders: todays.length, revenue: sum(todays) },
-    last30: { orders: recent.length, revenue: sum(recent) },
-    toShip, unreadMessages: unread,
+    today: stat(since(todayStart)), week: stat(since(weekStart)), last30: stat(recent30), allTime,
+    toHandle, unreadMessages: unread, latest,
     setup: {
       database: true,
-      payments: paymentsLive ? "razorpay" : "demo",
+      payments: paymentsLive ? "razorpay" : "manual",
       webhook: Boolean(config.razorpay.webhookSecret),
-      alerts: notifyChannels(),
+      alerts,
       admins: config.adminPhones.length
     }
   });
+}));
+
+/* ---------- Settings: WhatsApp alerts + contact details shown on the site ---------- */
+const maskKey = (k) => (k ? "•••• " + k.slice(-3) : "");
+router.get("/settings", wrap(async (_req, res) => {
+  const s = await getSettings();
+  res.json({ settings: { ...s, callmebot_key: maskKey(s.callmebot_key) }, defaultOwner: config.notify.whatsappTo });
+}));
+
+router.put("/settings", wrap(async (req, res) => {
+  const b = req.body || {}, patch = {};
+  for (const k of SETTING_KEYS) if (typeof b[k] === "string") patch[k] = clean(b[k], k === "contact_address" ? 200 : 120);
+  if (patch.callmebot_key?.startsWith("••••")) delete patch.callmebot_key; // unchanged (masked) value sent back
+  if (patch.owner_whatsapp && !/^(91)?[6-9]\d{9}$/.test(patch.owner_whatsapp.replace(/\D/g, ""))) return bad(res, "Owner WhatsApp: a 10-digit Indian mobile number.");
+  if (patch.contact_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(patch.contact_email)) return bad(res, "Enter a valid contact email.");
+  if (patch.contact_instagram && !/^https:\/\//.test(patch.contact_instagram)) return bad(res, "Instagram: paste the full https:// link.");
+  const s = await saveSettings(patch);
+  res.json({ settings: { ...s, callmebot_key: maskKey(s.callmebot_key) } });
 }));
 
 router.post("/test-alert", wrap(async (_req, res) => {
@@ -60,6 +87,7 @@ router.get("/orders", wrap(async (req, res) => {
   const search = clean(req.query.q, 60).replace(/[^\w\s-]/g, "");
   let query = supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(200);
   if (status === "unpaid") query = query.in("status", ["pending", "failed"]);
+  else if (status === "new") query = query.in("status", TO_HANDLE);
   else if (STATUSES.includes(status)) query = query.eq("status", status);
   if (search) query = query.or(`order_number.ilike.%${search}%,phone.ilike.%${search}%,customer_name.ilike.%${search}%`);
   res.json({ orders: await q(query) });
@@ -88,12 +116,17 @@ router.put("/products/:id", wrap(async (req, res) => {
   const id = clean(req.params.id, 40);
   if (!/^[a-z0-9-]{2,40}$/.test(id)) return bad(res, "ID: 2-40 lowercase letters, numbers or dashes.");
   const name = clean(b.name, 80);
-  if (name.length < 2) return bad(res, "Add a product name.");
+  if (name.length < 2) return bad(res, "Add the product name in English.");
+  if (clean(b.te, 80).length < 1) return bad(res, "Add the product name in Telugu.");
   if (!CATEGORIES.includes(b.cat)) return bad(res, "Pick a category.");
-  const variants = (Array.isArray(b.variants) ? b.variants : [])
-    .map((v) => ({ w: clean(v?.w, 12), p: Math.round(Number(v?.p)) }))
-    .filter((v) => v.w && Number.isFinite(v.p) && v.p > 0);
+  if (clean(b.desc, 300).length < 10) return bad(res, "Add a short description (at least 10 characters).");
+  if (clean(b.about, 1000).length < 20) return bad(res, "Add the full description for the quick view (at least 20 characters).");
+  const raw = Array.isArray(b.variants) ? b.variants : [];
+  const variants = raw.map((v) => ({ w: clean(v?.w, 12), p: Math.round(Number(v?.p)) }));
   if (!variants.length) return bad(res, "Add at least one pack size with a price.");
+  if (variants.some((v) => !v.w || !Number.isFinite(v.p) || v.p < 1 || v.p > 100000)) return bad(res, "Every pack size needs a size (like 250g) and a price in rupees.");
+  if (new Set(variants.map((v) => v.w.toLowerCase())).size !== variants.length) return bad(res, "Each pack size can only be listed once.");
+  if (!clean(b.image, 500)) return bad(res, "Add at least one photo.");
   const row = {
     id, name, name_te: clean(b.te, 80) || null, category: b.cat,
     description: clean(b.desc, 300) || null, about: clean(b.about, 1000) || null, badge: clean(b.badge, 30) || null,
@@ -102,18 +135,44 @@ router.put("/products/:id", wrap(async (req, res) => {
     variants, vegan_option: b.vegan === true, is_active: b.active !== false,
     sort_order: Number.isInteger(b.sort) ? b.sort : 100, updated_at: new Date().toISOString()
   };
+  const before = await q(supabase.from("products").select("image_url,gallery").eq("id", id).maybeSingle());
   const saved = await q(supabase.from("products").upsert(row).select().single());
   clearProductCache();
+  await removePhotos(photosOf(before).filter((u) => !photosOf(saved).includes(u))); // free storage from removed photos
   res.json({ product: { ...fromRow(saved), active: saved.is_active, sort: saved.sort_order } });
 }));
 
-// Photo upload: the browser uploads straight to Supabase Storage with this one-time URL (bucket limits size and type).
-router.post("/products/upload", wrap(async (req, res) => {
-  const ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[req.body?.type];
-  if (!ext) return bad(res, "Use a JPG, PNG or WebP photo.");
-  const path = `${Date.now()}-${crypto.randomBytes(4).toString("hex")}.${ext}`;
-  const signed = await q(supabase.storage.from(BUCKET).createSignedUploadUrl(path));
-  res.json({ bucket: BUCKET, path, token: signed.token, publicUrl: supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl });
+router.delete("/products/:id", wrap(async (req, res) => {
+  const gone = await q(supabase.from("products").delete().eq("id", clean(req.params.id, 40)).select("image_url,gallery").maybeSingle());
+  if (!gone) return bad(res, "Product not found.", 404);
+  clearProductCache();
+  await removePhotos(photosOf(gone)); // past orders keep their own copy of names and prices
+  res.json({ ok: true });
+}));
+
+// Photos in our bucket (not the built-in ones); deleting them keeps Storage well inside the free plan
+const PREFIX = `/storage/v1/object/public/${BUCKET}/`;
+const photosOf = (r) => (r ? [r.image_url, ...(r.gallery || [])].filter((u) => typeof u === "string" && u.includes(PREFIX)) : []);
+async function removePhotos(urls) {
+  const paths = urls.map((u) => decodeURIComponent(u.split(PREFIX)[1]));
+  if (!paths.length) return;
+  const { error } = await supabase.storage.from(BUCKET).remove(paths);
+  if (error) console.error("[storage] remove", error.message);
+}
+
+// Photo upload: the portal shrinks the photo and sends it here; we store it as WebP (max 1400 px, ~50-150 KB)
+// with a year-long cache, so Storage and bandwidth stay well inside the free plan.
+router.post("/products/photo", express.raw({ type: ["image/jpeg", "image/png", "image/webp"], limit: "4mb" }), wrap(async (req, res) => {
+  if (!Buffer.isBuffer(req.body) || !req.body.length) return bad(res, "Send a JPG, PNG or WebP photo under 4 MB.");
+  let webp;
+  try {
+    webp = await sharp(req.body, { limitInputPixels: 40e6 }).rotate()
+      .resize({ width: 1400, height: 1400, fit: "inside", withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
+  } catch { return bad(res, "That file isn't a photo we can read."); }
+  const path = `uploads/${Date.now()}-${crypto.randomBytes(4).toString("hex")}.webp`;
+  const { error } = await supabase.storage.from(BUCKET).upload(path, webp, { contentType: "image/webp", cacheControl: "31536000" });
+  if (error) throw new Error(error.message);
+  res.status(201).json({ url: supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl, bytes: webp.length });
 }));
 
 /* ---------- Contact messages ---------- */

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api.js";
-import { SITE, telHref, waHref } from "../config.js";
+import { telHref, waHref } from "../config.js";
+import { useShop } from "../context/ShopContext.jsx";
 
 const FAQS = [
   { q: "How long do the snacks stay fresh?", a: "Snacks and sweets keep for 3 to 4 weeks in an airtight container. Podis keep for about 2 months. There are no preservatives, so store them somewhere cool and dry." },
@@ -27,7 +28,7 @@ export default function About() {
     }
   };
   const field = (k) => ({ value: form[k], onChange: (e) => setForm((f) => ({ ...f, [k]: e.target.value })) });
-  const c = SITE.contact;
+  const c = useShop().contact;
 
   return (
     <div className="about">
@@ -42,10 +43,11 @@ export default function About() {
         <h2 className="section-title">Contact</h2>
 
         <ul className="contact-list">
-          <li><span>Phone</span><a href={telHref(c.phone)}>{c.phone}</a></li>
-          <li><span>WhatsApp</span><a href={waHref("Hi NORURE!")} target="_blank" rel="noopener noreferrer">Message us</a></li>
-          <li><span>Email</span><a href={"mailto:" + c.email}>{c.email}</a></li>
-          <li><span>Kitchen</span><span>{c.address}<br /><small className="muted">{c.hours}</small></span></li>
+          {c.phone && <li><span>Phone</span><a href={telHref(c.phone)}>{c.phone}</a></li>}
+          {waHref() && <li><span>WhatsApp</span><a href={waHref("Hi NORURE!")} target="_blank" rel="noopener noreferrer">Message us</a></li>}
+          {c.email && <li><span>Email</span><a href={"mailto:" + c.email}>{c.email}</a></li>}
+          <li><span>Kitchen</span><span>{c.address}{c.hours && <><br /><small className="muted">{c.hours}</small></>}</span></li>
+          {c.instagram && <li><span>Instagram</span><a href={c.instagram} target="_blank" rel="noopener noreferrer">Follow us</a></li>}
         </ul>
 
         <div className="contact-split">

@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { api } from "../lib/api.js";
-import { supabase } from "../lib/supabase.js";
 import { formatPrice, telHref } from "../config.js";
 import { fmtDate } from "./Account.jsx";
 
-const TABS = [["dashboard", "Dashboard"], ["orders", "Orders"], ["products", "Products"], ["messages", "Messages"]];
-const STATUS = { paid: "Paid · to ship", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", pending: "Awaiting payment", failed: "Payment failed" };
-const FILTERS = [["paid", "To ship"], ["shipped", "Shipped"], ["delivered", "Delivered"], ["cancelled", "Cancelled"], ["unpaid", "Unpaid"], ["", "All"]];
-const CHANNEL = { whatsapp: "WhatsApp", "whatsapp-callmebot": "WhatsApp (CallMeBot)", email: "Email", none: "nothing (no channel worked)" };
+const TABS = [["dashboard", "Dashboard"], ["orders", "Orders"], ["products", "Products"], ["messages", "Messages"], ["settings", "Settings"]];
+const STATUS = { placed: "New · payment pending", paid: "Paid · to ship", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", pending: "Awaiting online payment", failed: "Payment failed" };
+const FILTERS = [["new", "New / to ship"], ["shipped", "Shipped"], ["delivered", "Delivered"], ["cancelled", "Cancelled"], ["unpaid", "Unpaid online"], ["", "All"]];
+const CHANNEL = { whatsapp: "WhatsApp", "whatsapp-callmebot": "WhatsApp (CallMeBot)", email: "Email", none: "nothing (no alert channel worked)" };
+const PAYMENT = (o) => (o.payment_provider === "manual" ? "Pay by UPI / on delivery (collect payment)"
+  : o.payment_provider === "demo" ? "TEST order, no money taken" : `Razorpay ${o.payment_id || "(not paid yet)"}`);
 
 export default function Admin() {
   const { enabled, loading, user, me } = useAuth();
@@ -25,82 +26,134 @@ function Gate({ children }) {
   return <div className="auth container"><div className="co-panel auth-card"><h1>Admin</h1><p className="muted">{children}</p></div></div>;
 }
 
-// GET a path; returns [data, error, reload, update(fn)]
-function useLoad(path) {
+// GET a path (optionally re-fetching every `every` ms while the tab is visible); returns [data, error, reload, update(fn)]
+function useLoad(path, every = 0) {
   const [state, setState] = useState({ data: null, error: "" });
   const reload = useCallback(() => api(path).then((data) => setState({ data, error: "" }), (e) => setState((s) => ({ ...s, error: e.message }))), [path]);
-  useEffect(() => { reload(); }, [reload]);
+  useEffect(() => {
+    reload();
+    if (!every) return;
+    const t = setInterval(() => { if (!document.hidden) reload(); }, every);
+    return () => clearInterval(t);
+  }, [reload, every]);
   const update = useCallback((fn) => setState((s) => ({ ...s, data: fn(s.data) })), []);
   return [state.data, state.error, reload, update];
 }
 const Loading = ({ error, data }) => (error ? <p className="form-msg is-error">{error}</p> : !data && <p className="muted">Loading…</p>);
 
+// short two-note chime when a new order arrives while the portal is open
+function chime() {
+  try {
+    const ctx = new AudioContext();
+    [660, 880].forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f; o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.15, ctx.currentTime + i * 0.18);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.18 + 0.3);
+      o.start(ctx.currentTime + i * 0.18); o.stop(ctx.currentTime + i * 0.18 + 0.32);
+    });
+  } catch { /* audio blocked until the page is clicked */ }
+}
+
 function AdminApp() {
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") || "dashboard";
   const go = (t, extra) => setParams({ tab: t, ...extra });
+  // order overview, refreshed every 30 s on every tab: new-order badge, tab title and chime
+  const [summary, summaryError, reloadSummary] = useLoad("/admin/summary", 30_000);
+  const newCount = summary?.toHandle ?? 0;
+  const lastTotal = useRef(null);
+  useEffect(() => {
+    if (!summary) return;
+    if (lastTotal.current !== null && summary.allTime > lastTotal.current) chime();
+    lastTotal.current = summary.allTime;
+  }, [summary]);
+  useEffect(() => {
+    const base = "Admin · NORURE";
+    document.title = newCount ? `(${newCount}) New orders · ${base}` : base;
+    return () => { document.title = "NORURE"; };
+  }, [newCount]);
+
   return (
     <div className="admin container">
       <div className="admin-head">
         <h1 className="section-title">Admin</h1>
         <nav className="chips admin-tabs" aria-label="Admin sections">
-          {TABS.map(([id, label]) => <button key={id} className={"chip" + (tab === id ? " is-active" : "")} aria-current={tab === id} onClick={() => go(id)}>{label}</button>)}
+          {TABS.map(([id, label]) => (
+            <button key={id} className={"chip" + (tab === id ? " is-active" : "")} aria-current={tab === id} onClick={() => go(id)}>
+              {label}{id === "orders" && newCount > 0 && <span className="tab-badge">{newCount}</span>}
+            </button>
+          ))}
         </nav>
       </div>
-      {tab === "dashboard" && <Dashboard go={go} />}
-      {tab === "orders" && <Orders key={params.get("status")} initial={params.get("status") ?? "paid"} />}
+      {tab === "dashboard" && <Dashboard d={summary} error={summaryError} go={go} />}
+      {tab === "orders" && <Orders key={params.get("status")} initial={params.get("status") ?? "new"} open0={params.get("open")} onChange={reloadSummary} />}
       {tab === "products" && <Products />}
       {tab === "messages" && <Messages />}
+      {tab === "settings" && <Settings />}
     </div>
   );
 }
 
-/* ---------- Dashboard ---------- */
-function Dashboard({ go }) {
-  const [d, error] = useLoad("/admin/summary");
-  const [alertMsg, setAlertMsg] = useState("");
+/* ---------- Dashboard: order overview ---------- */
+function Dashboard({ d, error, go }) {
   if (!d) return <Loading error={error} data={d} />;
   const s = d.setup;
   const checks = [
     [true, "Database connected"],
-    [s.payments === "razorpay", s.payments === "razorpay" ? "Razorpay payments are live" : "Payments are in demo mode: add Razorpay keys to take real money"],
-    [s.webhook, s.webhook ? "Razorpay webhook is set" : "Razorpay webhook not set: an order can stay unpaid if the shopper closes the tab after paying"],
-    [s.alerts.length > 0, s.alerts.length ? "New-order alerts: " + s.alerts.map((a) => CHANNEL[a]).join(", then ") : "No new-order alerts: add WhatsApp or email keys"]
+    [s.alerts.length > 0, s.alerts.length ? "New-order WhatsApp alerts: " + s.alerts.map((a) => CHANNEL[a]).join(", then ") : "WhatsApp alerts are not set up yet: open Settings (takes 1 minute)", !s.alerts.length && "settings"],
+    [s.payments === "razorpay", s.payments === "razorpay" ? "Razorpay online payments are live" : "Online payments not connected yet: customers place orders and you collect payment by UPI or on delivery"],
+    ...(s.payments === "razorpay" ? [[s.webhook, s.webhook ? "Razorpay webhook is set" : "Razorpay webhook not set: an order can stay unpaid if the shopper closes the tab after paying"]] : [])
   ];
-  const testAlert = async () => {
-    setAlertMsg("Sending…");
-    try {
-      const r = await api("/admin/test-alert", { method: "POST" });
-      setAlertMsg(r.via === "none" ? "No channel worked. Check the keys and the server logs." : `Sent via ${CHANNEL[r.via]}. Check your phone or inbox.`);
-    } catch (e) { setAlertMsg(e.message); }
-  };
   return (
     <>
       <div className="stat-grid">
-        <div className="stat"><span>Today</span><strong>{formatPrice(d.today.revenue)}</strong><small>{d.today.orders} orders</small></div>
-        <div className="stat"><span>Last 30 days</span><strong>{formatPrice(d.last30.revenue)}</strong><small>{d.last30.orders} orders</small></div>
-        <button className="stat is-link" onClick={() => go("orders", { status: "paid" })}><span>To ship</span><strong>{d.toShip}</strong><small>paid, not shipped yet</small></button>
+        <button className={"stat is-link" + (d.toHandle ? " is-hot" : "")} onClick={() => go("orders", { status: "new" })}>
+          <span>New orders</span><strong>{d.toHandle}</strong><small>waiting to be packed and shipped</small>
+        </button>
+        <div className="stat"><span>Today</span><strong>{d.today.orders} {d.today.orders === 1 ? "order" : "orders"}</strong><small>{formatPrice(d.today.revenue)}</small></div>
+        <div className="stat"><span>Last 7 days</span><strong>{d.week.orders} orders</strong><small>{formatPrice(d.week.revenue)}</small></div>
+        <div className="stat"><span>Last 30 days</span><strong>{d.last30.orders} orders</strong><small>{formatPrice(d.last30.revenue)}</small></div>
+        <button className="stat is-link" onClick={() => go("orders", { status: "" })}><span>All time</span><strong>{d.allTime} orders</strong><small>since the shop opened</small></button>
         <button className="stat is-link" onClick={() => go("messages")}><span>Messages</span><strong>{d.unreadMessages}</strong><small>not handled yet</small></button>
       </div>
+
+      <section className="co-panel">
+        <div className="admin-bar"><h2>Latest orders</h2><span className="muted small">Updates every 30 seconds</span></div>
+        {d.latest.length === 0 && <p className="muted">No orders yet. They'll appear here (and on your WhatsApp) the moment they're placed.</p>}
+        <div className="latest-list">
+          {d.latest.map((o) => (
+            <button key={o.id} className="latest-row" onClick={() => go("orders", { status: "", open: o.id })}>
+              <span><strong>{o.order_number}</strong><small className="muted">{fmtDate(o.created_at)}</small></span>
+              <span>{o.customer_name}<small className="muted">{o.city || o.pincode}</small></span>
+              <strong>{formatPrice(o.total)}</strong>
+              <span className={"status-pill is-" + o.status}>{STATUS[o.status]}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
       <section className="co-panel">
         <h2>Setup</h2>
-        <ul className="setup-list">{checks.map(([ok, text]) => <li key={text} className={ok ? "is-ok" : "is-warn"}>{text}</li>)}</ul>
-        <button className="btn btn-outline" onClick={testAlert} disabled={!s.alerts.length}>Send a test order alert</button>
-        {alertMsg && <p className="muted small">{alertMsg}</p>}
+        <ul className="setup-list">
+          {checks.map(([ok, text, link]) => (
+            <li key={text} className={ok ? "is-ok" : "is-warn"}>{text}{link && <> · <button className="link-btn" onClick={() => go(link)}>Open</button></>}</li>
+          ))}
+        </ul>
       </section>
     </>
   );
 }
 
 /* ---------- Orders ---------- */
-function Orders({ initial }) {
+function Orders({ initial, open0, onChange }) {
   const [status, setStatus] = useState(initial);
   const [q, setQ] = useState("");
   const [search, setSearch] = useState("");
-  const [open, setOpen] = useState(null);
+  const [open, setOpen] = useState(open0 || null);
   useEffect(() => { const t = setTimeout(() => setSearch(q.trim()), 300); return () => clearTimeout(t); }, [q]);
-  const [d, error, , update] = useLoad(`/admin/orders?status=${status}&q=${encodeURIComponent(search)}`);
-  const saved = (o) => update((cur) => ({ orders: cur.orders.map((x) => (x.id === o.id ? o : x)) }));
+  const [d, error, , update] = useLoad(`/admin/orders?status=${status}&q=${encodeURIComponent(search)}`, 30_000);
+  const saved = (o) => { update((cur) => ({ orders: cur.orders.map((x) => (x.id === o.id ? o : x)) })); onChange(); };
 
   return (
     <>
@@ -140,6 +193,7 @@ function AdminOrder({ o, open, toggle, onSaved }) {
   };
   const first = o.customer_name.split(" ")[0];
   const waText = {
+    placed: `Hi ${first}, thank you for your NORURE order ${o.order_number} (${formatPrice(o.total)})! Please pay by UPI to confirm it, or tell us if you'd like cash on delivery.`,
     paid: `Hi ${first}, thank you for your NORURE order ${o.order_number}! We're preparing it now.`,
     shipped: `Hi ${first}, your NORURE order ${o.order_number} has shipped.${f.tracking ? " Tracking: " + f.tracking : ""}`,
     delivered: `Hi ${first}, your NORURE order ${o.order_number} has been delivered. Hope you enjoy it!`
@@ -161,7 +215,7 @@ function AdminOrder({ o, open, toggle, onSaved }) {
             </ul>
             <p className="muted small">
               Subtotal {formatPrice(o.subtotal)} · Delivery {o.shipping ? formatPrice(o.shipping) : "free"} ·{" "}
-              {o.payment_provider === "demo" ? "TEST payment, no money taken" : `Razorpay ${o.payment_id || ""}`}
+              {PAYMENT(o)}
             </p>
             <h3>Deliver to</h3>
             <p>{o.customer_name}<br />{o.address}<br />{[o.city, o.pincode].filter(Boolean).join(" ")}</p>
@@ -212,7 +266,7 @@ function Products() {
   return (
     <>
       <div className="admin-bar">
-        <p className="muted">Changes show in the shop within a minute. Hidden products stay saved but can't be ordered.</p>
+        <p className="muted">Edit names, descriptions, pack sizes, prices and photos. Changes show in the shop within a minute. Hidden products stay saved but can't be ordered.</p>
         <button className="btn btn-primary" onClick={() => setEditing({})}>Add product</button>
       </div>
       <Loading error={error} data={d} />
@@ -221,8 +275,8 @@ function Products() {
           <div className={"co-panel prod-row" + (p.active ? "" : " is-hidden")} key={p.id}>
             <div className="prod-thumb">{p.image && <img src={p.image} alt="" loading="lazy" />}</div>
             <div>
-              <strong>{p.name}</strong> {!p.active && <span className="status-pill is-cancelled">Hidden</span>}
-              <p className="muted small">{p.cat} · {p.variants.map((v) => `${v.w} ${formatPrice(v.p)}`).join(" · ")}</p>
+              <strong>{p.name}</strong> {p.te && <span className="muted" lang="te">{p.te}</span>} {!p.active && <span className="status-pill is-cancelled">Hidden</span>}
+              <p className="muted small">{p.cat} · {p.variants.map((v) => `${v.w} ${formatPrice(v.p)}`).join(" · ")} · {[p.image, ...p.gallery].filter(Boolean).length} photo(s)</p>
             </div>
             <button className="btn btn-outline" onClick={() => setEditing(p)}>Edit</button>
           </div>
@@ -235,6 +289,19 @@ function Products() {
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 
+// Shrink a photo in the browser (max 1600 px) so uploads are fast; the server converts it to WebP.
+async function shrink(file) {
+  const bmp = await createImageBitmap(file).catch(() => { throw new Error("That file isn't a photo we can read. Use a JPG, PNG or WebP."); });
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  const blob = (await new Promise((r) => c.toBlob(r, "image/webp", 0.85)));
+  return blob?.type === "image/webp" ? blob : new Promise((r) => c.toBlob(r, "image/jpeg", 0.85)); // Safari: JPEG
+}
+
+const MAX_PHOTOS = 6;
+
 function ProductEditor({ product, onClose, onSaved }) {
   const isNew = !product.id;
   const [f, setF] = useState({
@@ -246,6 +313,8 @@ function ProductEditor({ product, onClose, onSaved }) {
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const input = (k) => ({ value: f[k] ?? "", onChange: (e) => set(k, e.target.value) });
   const setVariant = (i, k, v) => set("variants", f.variants.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
+  const photos = [f.image, ...f.gallery].filter(Boolean);
+  const setPhotos = (list) => setF((x) => ({ ...x, image: list[0] || "", gallery: list.slice(1) }));
 
   useEffect(() => {
     const onKey = (e) => { if (e.key === "Escape") onClose(); };
@@ -253,23 +322,40 @@ function ProductEditor({ product, onClose, onSaved }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const upload = async (file, onUrl) => {
-    if (!file) return;
-    if (file.size > 3 * 1024 * 1024) return setMsg("Photos must be under 3 MB.");
-    setBusy(true); setMsg("Uploading photo…");
+  const upload = async (files) => {
+    const list = [...files].slice(0, MAX_PHOTOS - photos.length);
+    if (!list.length) return setMsg(`Up to ${MAX_PHOTOS} photos per product.`);
+    setBusy(true);
+    const added = [];
     try {
-      const t = await api("/admin/products/upload", { method: "POST", body: { type: file.type } });
-      const { error } = await supabase.storage.from(t.bucket).uploadToSignedUrl(t.path, t.token, file, { contentType: file.type });
-      if (error) throw error;
-      onUrl(t.publicUrl);
+      for (const [i, file] of list.entries()) {
+        if (file.size > 25 * 1024 * 1024) throw new Error("That photo is over 25 MB.");
+        setMsg(`Uploading photo ${i + 1} of ${list.length}…`);
+        const body = await shrink(file);
+        added.push((await api("/admin/products/photo", { method: "POST", raw: body })).url);
+      }
       setMsg("");
     } catch (e) { setMsg(e.message); }
+    setF((x) => { const all = [x.image, ...x.gallery, ...added].filter(Boolean); return { ...x, image: all[0] || "", gallery: all.slice(1) }; });
     setBusy(false);
+  };
+
+  const missing = () => {
+    if (f.name.trim().length < 2) return "Add the product name in English.";
+    if (!f.te.trim()) return "Add the product name in Telugu.";
+    if (f.desc.trim().length < 10) return "Add a short description (shown on the product card).";
+    if (f.about.trim().length < 20) return "Add the full description (shown in the quick view).";
+    if (!f.variants.length || f.variants.some((v) => !v.w.trim() || !(Number(v.p) > 0))) return "Every pack size needs a quantity (like 250g) and a price.";
+    if (!photos.length) return "Add at least one photo.";
+    return "";
   };
 
   const save = async (e) => {
     e.preventDefault();
+    const problem = missing();
+    if (problem) return setMsg(problem);
     const id = isNew ? slug(f.id || f.name) : f.id;
+    if (!id) return setMsg("Add an English name (used for the product's link).");
     setBusy(true); setMsg("");
     try {
       await api("/admin/products/" + id, {
@@ -280,59 +366,70 @@ function ProductEditor({ product, onClose, onSaved }) {
     } catch (err) { setMsg(err.message); setBusy(false); }
   };
 
+  const remove = async () => {
+    if (!window.confirm(`Delete ${product.name} for good? Its photos are deleted too. Past orders keep their details. (To just stop selling it, untick "Show in the shop" instead.)`)) return;
+    setBusy(true);
+    try { await api("/admin/products/" + product.id, { method: "DELETE" }); onSaved(); }
+    catch (err) { setMsg(err.message); setBusy(false); }
+  };
+
   return (
     <div className="modal" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <form className="modal-card editor" role="dialog" aria-modal="true" aria-labelledby="ed-title" onSubmit={save}>
+      <form className="modal-card editor" role="dialog" aria-modal="true" aria-labelledby="ed-title" onSubmit={save} noValidate>
         <button type="button" className="icon-btn pm-close" onClick={onClose} aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
         <h3 id="ed-title">{isNew ? "Add product" : "Edit " + product.name}</h3>
+        <p className="muted small">All fields marked * are needed before the product can be saved.</p>
         <div className="field-row">
-          <label className="field"><span>Name *</span><input {...input("name")} required /></label>
-          <label className="field"><span>Name in Telugu</span><input {...input("te")} lang="te" /></label>
+          <label className="field"><span>Name in English *</span><input {...input("name")} placeholder="Murukulu" /></label>
+          <label className="field"><span>Name in Telugu *</span><input {...input("te")} lang="te" placeholder="మురుకులు" /></label>
         </div>
         <div className="field-row">
-          <label className="field"><span>Category</span>
+          <label className="field"><span>Category *</span>
             <select value={f.cat} onChange={(e) => set("cat", e.target.value)}><option value="spicy">Spicy</option><option value="sweet">Sweet</option><option value="podi">Podi</option></select>
           </label>
-          <label className="field"><span>Badge</span><input {...input("badge")} placeholder="Bestseller" /></label>
-          <label className="field"><span>Order in list</span><input {...input("sort")} inputMode="numeric" /></label>
+          <label className="field"><span>Badge (optional)</span><input {...input("badge")} placeholder="Bestseller" /></label>
+          <label className="field"><span>Position in list</span><input {...input("sort")} inputMode="numeric" /></label>
         </div>
-        {isNew && <label className="field"><span>ID (in links)</span><input value={f.id || slug(f.name)} onChange={(e) => set("id", slug(e.target.value))} /></label>}
-        <label className="field"><span>Short description</span><input {...input("desc")} /></label>
-        <label className="field"><span>About (quick view)</span><textarea rows={3} {...input("about")} /></label>
+        <label className="field"><span>Short description * (on the product card)</span><input {...input("desc")} maxLength={300} placeholder="Crunchy rice-flour spirals with sesame and ajwain." /></label>
+        <label className="field"><span>Full description * (in the quick view; English or Telugu)</span><textarea rows={4} {...input("about")} maxLength={1000} /></label>
 
-        <p className="pm-label">Pack sizes and prices (₹)</p>
+        <p className="pm-label">Pack sizes (quantity) and prices *</p>
         {f.variants.map((v, i) => (
           <div className="variant-edit" key={i}>
-            <input value={v.w} onChange={(e) => setVariant(i, "w", e.target.value)} placeholder="250g" aria-label="Pack size" />
-            <input value={v.p} onChange={(e) => setVariant(i, "p", e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="Price" aria-label="Price in rupees" />
+            <input value={v.w} onChange={(e) => setVariant(i, "w", e.target.value)} placeholder="250g / 1kg / 10 pcs" aria-label="Quantity" maxLength={12} />
+            <input value={v.p} onChange={(e) => setVariant(i, "p", e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="Price ₹" aria-label="Price in rupees" />
             <button type="button" className="link-btn" onClick={() => set("variants", f.variants.filter((_, j) => j !== i))} disabled={f.variants.length === 1}>Remove</button>
           </div>
         ))}
-        <button type="button" className="link-btn" onClick={() => set("variants", [...f.variants, { w: "", p: "" }])}>+ Add a size</button>
+        <button type="button" className="link-btn" onClick={() => set("variants", [...f.variants, { w: "", p: "" }])}>+ Add a pack size</button>
 
-        <p className="pm-label">Photos</p>
+        <p className="pm-label">Photos * (first one is the main photo; saved as WebP)</p>
         <div className="photo-edit">
-          {[f.image, ...f.gallery].filter(Boolean).map((src, i) => (
+          {photos.map((src, i) => (
             <figure key={src}>
               <img src={src} alt="" />
-              <figcaption>{i === 0 ? "Main" : <button type="button" className="link-btn" onClick={() => set("gallery", f.gallery.filter((g) => g !== src))}>Remove</button>}</figcaption>
+              <figcaption>
+                {i === 0 ? <strong>Main</strong> : <button type="button" className="link-btn" onClick={() => setPhotos([src, ...photos.filter((x) => x !== src)])}>Make main</button>}
+                <button type="button" className="link-btn" onClick={() => setPhotos(photos.filter((x) => x !== src))}>Remove</button>
+              </figcaption>
             </figure>
           ))}
-          <label className="btn btn-outline photo-add">
-            {f.image ? "Add photo" : "Upload main photo"}
-            <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={busy}
-              onChange={(e) => { upload(e.target.files[0], (url) => (f.image ? set("gallery", [...f.gallery, url]) : set("image", url))); e.target.value = ""; }} />
-          </label>
+          {photos.length < MAX_PHOTOS && (
+            <label className={"btn btn-outline photo-add" + (busy ? " is-disabled" : "")}>
+              {photos.length ? "Add photos" : "Upload photos"}
+              <input type="file" accept="image/*" multiple hidden disabled={busy} onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
+            </label>
+          )}
         </div>
-        {f.image && <button type="button" className="link-btn" onClick={() => setF((x) => ({ ...x, image: x.gallery[0] || "", gallery: x.gallery.slice(1) }))}>Remove main photo</button>}
 
         <label className="vegan-pick"><input type="checkbox" checked={f.vegan} onChange={(e) => set("vegan", e.target.checked)} /> Offer a vegan version (same price)</label>
         <label className="vegan-pick"><input type="checkbox" checked={f.active} onChange={(e) => set("active", e.target.checked)} /> Show in the shop</label>
 
-        {msg && <p className="form-msg is-error">{msg}</p>}
+        {msg && <p className={"form-msg" + (/Uploading/.test(msg) ? "" : " is-error")}>{msg}</p>}
         <div className="hero-ctas">
-          <button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Save product"}</button>
+          <button className="btn btn-primary" disabled={busy}>{busy ? "Please wait…" : "Save product"}</button>
           <button type="button" className="btn btn-outline" onClick={onClose}>Cancel</button>
+          {!isNew && <button type="button" className="link-btn danger" onClick={remove} disabled={busy}>Delete product</button>}
         </div>
       </form>
     </div>
@@ -371,5 +468,71 @@ function Messages() {
         ))}
       </div>
     </>
+  );
+}
+
+/* ---------- Settings: WhatsApp order alerts + contact details shown on the site ---------- */
+const CALLMEBOT_NUMBER = "34610068506"; // from callmebot.com (check there if it doesn't reply)
+const CONTACT_FIELDS = [
+  ["contact_phone", "Phone number", "+91 98765 43210"], ["contact_whatsapp", "WhatsApp number (if different)", "98765 43210"],
+  ["contact_email", "Email", "hello@norurey.in"], ["contact_address", "Address / area", "Hyderabad, Telangana, India"],
+  ["contact_hours", "Hours", "Mon – Sat · 9 AM – 8 PM"], ["contact_instagram", "Instagram link", "https://instagram.com/…"]
+];
+
+function Settings() {
+  const [d, error] = useLoad("/admin/settings");
+  const [f, setF] = useState(null);
+  const [msg, setMsg] = useState({ alert: "", save: "" });
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (d && !f) setF(d.settings); }, [d, f]);
+  if (!f) return <Loading error={error} data={d} />;
+  const input = (k) => ({ value: f[k] || "", onChange: (e) => setF((x) => ({ ...x, [k]: e.target.value })) });
+
+  const save = async (e) => {
+    e?.preventDefault();
+    setBusy(true); setMsg((m) => ({ ...m, save: "" }));
+    try {
+      const r = await api("/admin/settings", { method: "PUT", body: f });
+      setF(r.settings); setMsg((m) => ({ ...m, save: "Saved." }));
+      return true;
+    } catch (err) { setMsg((m) => ({ ...m, save: err.message })); return false; }
+    finally { setBusy(false); }
+  };
+  const testAlert = async () => {
+    if (!(await save())) return;
+    setMsg((m) => ({ ...m, alert: "Sending a test alert…" }));
+    try {
+      const r = await api("/admin/test-alert", { method: "POST" });
+      setMsg((m) => ({ ...m, alert: r.via === "none" ? "No alert went out. Check the number and the CallMeBot key." : `Sent via ${CHANNEL[r.via]}. Check your WhatsApp.` }));
+    } catch (err) { setMsg((m) => ({ ...m, alert: err.message })); }
+  };
+
+  return (
+    <form className="settings-grid" onSubmit={save}>
+      <section className="co-panel">
+        <h2>WhatsApp alerts for new orders</h2>
+        <p className="muted small">Every new order is sent to this WhatsApp number with the items, total, name, phone and address.</p>
+        <label className="field"><span>Your WhatsApp number</span><input {...input("owner_whatsapp")} inputMode="tel" placeholder={d.defaultOwner ? "+" + d.defaultOwner + " (admin number)" : "98765 43210"} /></label>
+        <ol className="steps">
+          <li>On the phone with that WhatsApp, tap{" "}
+            <a href={`https://wa.me/${CALLMEBOT_NUMBER}?text=${encodeURIComponent("I allow callmebot to send me messages")}`} target="_blank" rel="noopener noreferrer">this link</a>{" "}
+            and press send. (It messages CallMeBot, a free alert service: <a href="https://www.callmebot.com/blog/free-api-whatsapp-messages/" target="_blank" rel="noopener noreferrer">how it works</a>.)</li>
+          <li>Within a minute you get a reply with your <strong>API key</strong>. Paste it here:</li>
+        </ol>
+        <label className="field"><span>CallMeBot API key</span><input {...input("callmebot_key")} inputMode="numeric" autoComplete="off" placeholder="123456" /></label>
+        <div className="hero-ctas">
+          <button type="button" className="btn btn-primary" onClick={testAlert} disabled={busy}>Save and send a test alert</button>
+        </div>
+        {msg.alert && <p className="muted small">{msg.alert}</p>}
+      </section>
+
+      <section className="co-panel">
+        <h2>Contact details on the website</h2>
+        <p className="muted small">Shown in the footer, About and policy pages. Leave a field empty to hide it.</p>
+        {CONTACT_FIELDS.map(([k, label, ph]) => <label className="field" key={k}><span>{label}</span><input {...input(k)} placeholder={ph} /></label>)}
+        <button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+        {msg.save && <p className="muted small">{msg.save}</p>}
+      </section>
+    </form>
   );
 }

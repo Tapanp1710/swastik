@@ -16,6 +16,8 @@ function readCart() {
 export function ShopProvider({ children }) {
   const [products, setProducts] = useState(catalogue.products);
   const [shipping, setShipping] = useState(SITE.shipping);
+  const [contact, setContact] = useState(SITE.contact);  // set in Admin → Settings
+  const [shopConfig, setShopConfig] = useState({ ordersOpen: true, paymentsLive: false });
   const [items, setItems] = useState(readCart);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
@@ -25,7 +27,16 @@ export function ShopProvider({ children }) {
   useEffect(() => {
     let alive = true;
     api("/products").then((d) => { if (alive && d.products?.length) setProducts(d.products); }).catch(() => {});
-    api("/config").then((d) => { if (alive && d.shipping) setShipping(d.shipping); }).catch(() => {});
+    api("/config").then((d) => {
+      if (!alive) return;
+      if (d.shipping) setShipping(d.shipping);
+      if (d.contact) {
+        const c = Object.fromEntries(Object.entries(d.contact).filter(([, v]) => v));
+        Object.assign(SITE.contact, c); // waHref/telHref read SITE.contact
+        setContact({ ...SITE.contact });
+      }
+      setShopConfig({ ordersOpen: d.ordersOpen !== false, paymentsLive: !!d.payments?.live });
+    }).catch(() => {});
     return () => { alive = false; };
   }, []);
 
@@ -92,7 +103,7 @@ export function ShopProvider({ children }) {
   const count = useMemo(() => items.reduce((s, l) => s + l.qty, 0), [items]);
 
   const value = {
-    products, categories: catalogue.categories, product, shipping,
+    products, categories: catalogue.categories, product, shipping, contact, shopConfig,
     lines, count, totals, expand, add, remove, setQty, setVegan, clear,
     drawerOpen, openCart: () => setDrawerOpen(true), closeCart: () => setDrawerOpen(false),
     toasts, toast, dismissToast, cartBtnRef
