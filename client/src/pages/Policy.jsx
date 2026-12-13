@@ -25,7 +25,7 @@ const PAGES = {
       <>
         <p>These terms apply when you browse or order from {SITE.brand} at {SITE.domain}. By placing an order you agree to them.</p>
         <h2>Who we are</h2>
-        <p>{SITE.brand} is a small home kitchen in Hyderabad, Telangana, making Telugu snacks, sweets and podis in small batches.</p>
+        <p>{SITE.brand} is a small home kitchen in Hyderabad, Telangana, making Telugu snacks, sweets and podis in small batches. {SITE.brand} is run by <strong>Kolanu Nithin Reddy</strong>.</p>
         <h2>Ordering</h2>
         <p>You don't need an account. You give your name, mobile number and delivery address at checkout (or in Razorpay's secure checkout window, which may verify your mobile number with a one-time code). After ordering you get an order number; use it with your mobile number on <em>Track order</em> to see the status.</p>
         <h2>Orders and prices</h2>

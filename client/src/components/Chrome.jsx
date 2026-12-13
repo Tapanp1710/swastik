@@ -52,7 +52,7 @@ export function Footer() {
         </div>
       </div>
       <div className="container footer-bottom">
-        <span>© {new Date().getFullYear()} {SITE.brand}</span>
+        <span>© {new Date().getFullYear()} {SITE.brand} · run by Kolanu Nithin Reddy</span>
         <span>{SITE.tagline}</span>
       </div>
     </footer>

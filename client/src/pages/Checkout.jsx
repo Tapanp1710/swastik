@@ -85,7 +85,7 @@ export default function Checkout() {
           description: "Order " + res.order.orderNumber,
           prefill: res.payment.prefill,
           ...(isMagic && { one_click_checkout: true, show_coupons: false }),
-          theme: { color: "#C8094E" },
+          theme: { color: "#F57621" },
           handler: async (resp) => {
             try {
               const v = await api("/payments/verify", { method: "POST", body: { orderId: res.order.id, ...resp } });

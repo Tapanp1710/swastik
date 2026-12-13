@@ -8,6 +8,8 @@ import ProductModal from "../components/ProductModal.jsx";
 
 const HERO_PICS = ["laddulu", "murukulu", "ariselu", "sakinalu"];
 
+const RIBBON = ["Made by hand in Hyderabad", "No preservatives", "Small fresh batches", "Pure ghee & jaggery", "Ships across India", "Free delivery over ₹999"];
+
 const POINTS = [
   { title: "Made at home", text: "Everything is made by hand in our kitchen in Hyderabad, in small batches." },
   { title: "No preservatives", text: "Rice flour, ghee, jaggery, sesame and spices. Nothing else goes in." },
@@ -79,7 +81,7 @@ export default function Home() {
         <div className="hero-inner container">
           <div className="hero-copy">
             <p className="eyebrow">Authentic Telugu · Homemade in Hyderabad</p>
-            <h1 className="hero-title">Telugu snacks, sweets and podis, made at home.</h1>
+            <h1 className="hero-title">Telugu snacks, sweets and podis, <span className="logo-type">made at home.</span></h1>
             <p className="lead">Murukulu, sakinalu, laddus and fresh podis, made by hand in small batches and shipped across India.</p>
             <div className="hero-ctas">
               <Link to="/#shop" className="btn btn-dark btn-lg">Shop now</Link>
@@ -100,9 +102,20 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ribbon: the promises, scrolling (listed twice so the loop is seamless; the copy is hidden from screen readers) */}
+      <div className="ribbon" aria-label="Why Norurey">
+        <div className="ribbon-track">
+          {[0, 1].map((n) => (
+            <ul key={n} aria-hidden={n === 1}>
+              {RIBBON.map((t) => <li key={t}>{t}</li>)}
+            </ul>
+          ))}
+        </div>
+      </div>
+
       <section className="shop" id="shop">
         <div className="container">
-          <h2 className="section-title">Shop</h2>
+          <h2 className="section-title lotus-title">Shop</h2>
 
           <div className="filters">
             <div className="chips">
