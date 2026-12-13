@@ -82,7 +82,7 @@ export default function Home() {
             <h1 className="hero-title">Telugu snacks, sweets and podis, made at home.</h1>
             <p className="lead">Murukulu, sakinalu, laddus and fresh podis, made by hand in small batches and shipped across India.</p>
             <div className="hero-ctas">
-              <Link to="/#shop" className="btn btn-primary btn-lg">Shop now</Link>
+              <Link to="/#shop" className="btn btn-dark btn-lg">Shop now</Link>
               <Link to="/about" className="btn btn-outline btn-lg">Our story</Link>
             </div>
             <ul className="trust">
