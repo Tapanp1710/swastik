@@ -59,10 +59,28 @@ async function channels() {
 
 export const notifyChannels = async () => (await channels()).filter(([, on]) => on).map(([name]) => name);
 
+// Tells any open admin portal "a new order is in" (Supabase Realtime broadcast). No order data is sent:
+// the portal reloads it through the signed-in admin API.
+export const ADMIN_CHANNEL = "norure-admin";
+async function pingAdmins() {
+  const { url, serviceKey, anonKey } = config.supabase;
+  const key = serviceKey || anonKey;
+  if (!url || !key) return;
+  await call(`${url}/realtime/v1/api/broadcast`, {
+    method: "POST",
+    headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: [{ topic: ADMIN_CHANNEL, event: "order", payload: {} }] })
+  }).catch((e) => console.error("[notify] admin ping:", e.message));
+}
+
+// New confirmed order: WhatsApp the owner (first channel that works) and refresh open admin portals at once.
 export async function notifyOrder(order) {
+  const ping = pingAdmins();
+  let via = "none";
   for (const [name, on, send] of await channels()) {
     if (!on) continue;
-    try { await send(order); return name; } catch (e) { console.error(`[notify] ${name} failed:`, e.message); }
+    try { await send(order); via = name; break; } catch (e) { console.error(`[notify] ${name} failed:`, e.message); }
   }
-  return "none";
+  await ping;
+  return via;
 }

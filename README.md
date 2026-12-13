@@ -29,7 +29,8 @@ Without Supabase it uses `shared/catalogue.json` and keeps orders in memory (loc
 
 ## Launch checklist (what's left for the owner)
 1. **Database key**: Supabase → Project Settings → API Keys → *Legacy API keys* → `service_role` → Copy. Vercel → project `norure` → Settings → Environment Variables → add `SUPABASE_SERVICE_ROLE_KEY` (Production + Preview, *Sensitive*) → Deployments → Redeploy. Until then the site shows products but says "online ordering opens shortly".
-2. **SMS for the sign-in code**: create a Twilio account, upgrade it (add credit), create a *Verify* service. Supabase → Authentication → Sign In / Providers → **Phone** → enable, SMS provider **Twilio Verify**, paste Account SID, Auth Token and Verify Service SID → Save. Twilio Verify handles India's DLT rules for you.
+2. **Demo-phase sign-in**: phone login is on, using a Supabase *test number* for the admin (Auth → Providers → Phone → Test numbers; it expires automatically). No SMS is sent. Other numbers get "SMS sign-in is not available yet" from the `send_sms_hook` database function (Auth → Hooks).
+   **Before going live** pick an SMS route: Twilio Verify (disable the hook, choose *Twilio Verify* under Auth → Providers → Phone) or point the hook at an Indian SMS gateway such as MSG91 (needs DLT registration). Then delete the test number.
 3. **WhatsApp order alerts**: sign in at `/admin` with an admin number → **Settings** → follow the two steps (one WhatsApp message to CallMeBot, paste the key) → *Send a test alert*.
 4. **Contact details**: Admin → Settings → phone, email, address, hours (shown in the footer, About and policy pages).
 5. **Payments** (later): see below.
@@ -49,7 +50,7 @@ Sign-in uses **Supabase Auth phone OTP**: Supabase makes, expires and rate-limit
 `ADMIN_PHONES=9876543210` (comma-separated, Vercel env) are the numbers that see **Admin** after signing in.
 
 Admin portal (`/admin`):
-- **Dashboard**: new orders waiting to ship, today / 7-day / 30-day / all-time orders and sales, latest orders, messages, setup checklist. It refreshes every 30 seconds; the browser tab shows "(n) New orders" and a chime plays when a new order arrives.
+- **Dashboard**: new orders waiting to ship, today / 7-day / 30-day / all-time orders and sales, latest orders, messages, setup checklist. New orders appear instantly: the server sends a Supabase Realtime ping (no order data) the moment an order is confirmed, and the portal reloads through the admin API. The browser tab shows "(n) New orders" and a chime plays.
 - **Orders**: filter by status, search by order number, name or phone; set status, courier and tracking number and a private note; one tap to WhatsApp the customer with a ready message; export CSV.
 - **Products**: add, edit or delete products. Every product needs: English and Telugu name, category, short and full description, at least one pack size (quantity) with a price, and at least one photo. Add, remove or reorder photos (first = main). Hide products without deleting them.
 - **Messages**: contact-form messages, mark handled, reply by phone, WhatsApp or email.

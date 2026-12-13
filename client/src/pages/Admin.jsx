@@ -5,6 +5,7 @@ import { useMeta } from "../lib/seo.js";
 import { api } from "../lib/api.js";
 import { formatPrice, telHref } from "../config.js";
 import { fmtDate } from "./Account.jsx";
+import { supabase } from "../lib/supabase.js";
 
 const TABS = [["dashboard", "Dashboard"], ["orders", "Orders"], ["products", "Products"], ["messages", "Messages"], ["settings", "Settings"]];
 const STATUS = { placed: "New · payment pending", paid: "Paid · to ship", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", pending: "Awaiting online payment", failed: "Payment failed" };
@@ -62,7 +63,16 @@ function AdminApp() {
   const tab = params.get("tab") || "dashboard";
   const go = (t, extra) => setParams({ tab: t, ...extra });
   // order overview, refreshed every 30 s on every tab: new-order badge, tab title and chime
-  const [summary, summaryError, reloadSummary] = useLoad("/admin/summary", 30_000);
+  // new orders appear instantly (the server broadcasts a ping); the 2-minute refresh is only a safety net
+  const [summary, summaryError, reloadSummary] = useLoad("/admin/summary", 120_000);
+  const [ordersRev, setOrdersRev] = useState(0);
+  useEffect(() => {
+    if (!supabase) return;
+    const ch = supabase.channel("norure-admin")
+      .on("broadcast", { event: "order" }, () => { reloadSummary(); setOrdersRev((n) => n + 1); })
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [reloadSummary]);
   const newCount = summary?.toHandle ?? 0;
   const lastTotal = useRef(null);
   useEffect(() => {
@@ -89,7 +99,7 @@ function AdminApp() {
         </nav>
       </div>
       {tab === "dashboard" && <Dashboard d={summary} error={summaryError} go={go} />}
-      {tab === "orders" && <Orders key={params.get("status")} initial={params.get("status") ?? "new"} open0={params.get("open")} onChange={reloadSummary} />}
+      {tab === "orders" && <Orders key={params.get("status")} initial={params.get("status") ?? "new"} open0={params.get("open")} onChange={reloadSummary} rev={ordersRev} />}
       {tab === "products" && <Products />}
       {tab === "messages" && <Messages />}
       {tab === "settings" && <Settings />}
@@ -121,7 +131,7 @@ function Dashboard({ d, error, go }) {
       </div>
 
       <section className="co-panel">
-        <div className="admin-bar"><h2>Latest orders</h2><span className="muted small">Updates every 30 seconds</span></div>
+        <div className="admin-bar"><h2>Latest orders</h2><span className="muted small">Updates the moment an order comes in</span></div>
         {d.latest.length === 0 && <p className="muted">No orders yet. They'll appear here (and on your WhatsApp) the moment they're placed.</p>}
         <div className="latest-list">
           {d.latest.map((o) => (
@@ -148,13 +158,14 @@ function Dashboard({ d, error, go }) {
 }
 
 /* ---------- Orders ---------- */
-function Orders({ initial, open0, onChange }) {
+function Orders({ initial, open0, onChange, rev }) {
   const [status, setStatus] = useState(initial);
   const [q, setQ] = useState("");
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(open0 || null);
   useEffect(() => { const t = setTimeout(() => setSearch(q.trim()), 300); return () => clearTimeout(t); }, [q]);
-  const [d, error, , update] = useLoad(`/admin/orders?status=${status}&q=${encodeURIComponent(search)}`, 30_000);
+  const [d, error, reload, update] = useLoad(`/admin/orders?status=${status}&q=${encodeURIComponent(search)}`, 120_000);
+  useEffect(() => { if (rev) reload(); }, [rev, reload]); // new order broadcast
   const saved = (o) => { update((cur) => ({ orders: cur.orders.map((x) => (x.id === o.id ? o : x)) })); onChange(); };
 
   return (

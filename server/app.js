@@ -38,7 +38,8 @@ ${urls.join("\n")}
 app.get("/api/health", (_req, res) => res.json({ ok: true, db: supabase ? "supabase" : "memory", payments: paymentsLive ? "razorpay" : "manual" }));
 app.use("/api", shop);
 app.use("/api/me", account);
-app.use("/api/admin", requireAdmin, admin);
+app.use("/api/admin", requireAdmin, (_req, res, next) => (supabase ? next()
+  : res.status(503).json({ error: "Almost ready: add SUPABASE_SERVICE_ROLE_KEY in Vercel (Settings → Environment Variables) and redeploy to switch on the admin portal." })), admin);
 app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 
 // Serve the built React app in production (npm run build → client/dist)
