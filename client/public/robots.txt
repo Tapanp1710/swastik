@@ -2,6 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /account
+Disallow: /track
 Disallow: /login
 Disallow: /checkout
 Disallow: /api/

@@ -21,7 +21,7 @@ export default function Admin() {
   if (loading) return <Gate>Loading…</Gate>;
   if (!user) return <Navigate to="/login?next=/admin" replace />;
   if (me?.error) return <Gate>{me.error}</Gate>;
-  if (!me?.isAdmin) return <Gate>+91 {me?.phone} isn't an admin number. Add it to ADMIN_PHONES on the server, then reload.</Gate>;
+  if (!me?.isAdmin) return <Gate>{user.email || "This account"} isn't an admin. Add it to ADMIN_EMAILS on the server, then reload. <button className="link-btn" onClick={() => supabase.auth.signOut()}>Sign out</button></Gate>;
   return <AdminApp />;
 }
 
@@ -89,7 +89,7 @@ function AdminApp() {
   return (
     <div className="admin container">
       <div className="admin-head">
-        <h1 className="section-title">Admin</h1>
+        <h1 className="section-title">Admin <button className="link-btn admin-signout" onClick={() => supabase.auth.signOut()}>Sign out</button></h1>
         <nav className="chips admin-tabs" aria-label="Admin sections">
           {TABS.map(([id, label]) => (
             <button key={id} className={"chip" + (tab === id ? " is-active" : "")} aria-current={tab === id} onClick={() => go(id)}>

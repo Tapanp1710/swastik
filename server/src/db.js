@@ -31,7 +31,8 @@ export function publicOrder(o) {
   return {
     id: o.id, orderNumber: o.order_number, status: o.status, items: o.items,
     subtotal: o.subtotal, shipping: o.shipping, total: o.total, currency: o.currency,
-    customerName: o.customer_name, createdAt: o.created_at, paidAt: o.paid_at, tracking: o.tracking || null
+    customerName: o.customer_name, createdAt: o.created_at, paidAt: o.paid_at, tracking: o.tracking || null,
+    payment: o.payment_provider
   };
 }
 
@@ -74,6 +75,13 @@ export async function getOrder(id) {
   return data;
 }
 
+export async function getOrderByNumber(orderNumber) {
+  if (!supabase) return [...memoryOrders.values()].find((o) => o.order_number === orderNumber) || null;
+  const { data, error } = await supabase.from("orders").select("*").eq("order_number", orderNumber).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 export async function getOrderByPaymentOrderId(paymentOrderId) {
   if (!supabase) return [...memoryOrders.values()].find((o) => o.payment_order_id === paymentOrderId) || null;
   const { data, error } = await supabase.from("orders").select("*").eq("payment_order_id", paymentOrderId).maybeSingle();
@@ -81,16 +89,16 @@ export async function getOrderByPaymentOrderId(paymentOrderId) {
   return data;
 }
 
-// Moves an unpaid order to "paid" exactly once. Returns the row if this call did it, null if it was already paid,
-// so the browser callback and the Razorpay webhook can both call it without double-notifying.
-export async function markPaid(id, patch) {
+// Moves an unpaid order to "paid" (or "placed" for cash on delivery) exactly once. Returns the row if this call did it,
+// null if it already moved, so the browser callback and the Razorpay webhook can both call it without double-notifying.
+export async function markPaid(id, patch, status = "paid") {
   const unpaid = ["pending", "failed"];
   if (!supabase) {
     const row = memoryOrders.get(id);
     if (!row || !unpaid.includes(row.status)) return null;
-    return Object.assign(row, patch, { status: "paid" });
+    return Object.assign(row, patch, { status });
   }
-  const { data, error } = await supabase.from("orders").update({ ...patch, status: "paid" })
+  const { data, error } = await supabase.from("orders").update({ ...patch, status })
     .eq("id", id).in("status", unpaid).select().maybeSingle();
   if (error) throw new Error(error.message);
   return data;

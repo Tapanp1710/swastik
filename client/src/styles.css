@@ -577,3 +577,13 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
   .latest-row > span:nth-child(2) { display: none; }
   .settings-grid { grid-template-columns: 1fr; }
 }
+
+/* Track order */
+.track-card { max-width: 560px; }
+.track-result { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); display: grid; gap: 12px; }
+.track-result header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.track-steps { list-style: none; padding: 0; margin: 4px 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: .78rem; text-align: center; color: var(--muted); }
+.track-steps li { padding-top: 10px; border-top: 4px solid var(--line); }
+.track-steps li.is-done { border-color: var(--raspberry); color: var(--ink); font-weight: 600; }
+.track-total { margin: 0; }
+.admin-signout { font-family: var(--body); font-size: .85rem; vertical-align: middle; margin-left: 10px; }

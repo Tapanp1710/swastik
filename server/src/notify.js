@@ -9,7 +9,7 @@ const oneLine = (s, max = 400) => String(s ?? "").replace(/\s+/g, " ").trim().sl
 const digits = (v) => String(v || "").replace(/\D/g, "");
 const itemsLine = (o) => o.items.map((l) => `${l.name} ${l.w}${l.vegan ? " vegan" : ""} x${l.qty}`).join(", ");
 const addressLine = (o) => [o.address, o.city, o.pincode].filter(Boolean).join(", ");
-const PAYMENT = { demo: " (TEST order)", manual: " (PAYMENT PENDING: collect by UPI or on delivery)" };
+const PAYMENT = { demo: " (TEST order)", manual: " (PAYMENT PENDING: collect by UPI or on delivery)", "razorpay-cod": " (CASH ON DELIVERY: collect on delivery)" };
 
 export function orderText(o) {
   const items = o.items.map((l) => `• ${l.name} ${l.w}${l.vegan ? " (vegan)" : ""} × ${l.qty} = ${inr(l.total)}`).join("\n");

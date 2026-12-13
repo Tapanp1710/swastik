@@ -7,7 +7,7 @@ import { formatPrice, waHref } from "../config.js";
 import { useShop } from "../context/ShopContext.jsx";
 
 export const STATUS = {
-  pending: "Awaiting payment", failed: "Payment failed", placed: "Order placed · we'll confirm on WhatsApp", paid: "Confirmed · preparing",
+  pending: "Awaiting payment", failed: "Payment failed", placed: "Order received", paid: "Confirmed · preparing",
   shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled"
 };
 export const fmtDate = (d) => new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });

@@ -16,6 +16,8 @@ export const config = {
   },
   // Admins sign in with mobile OTP; only these numbers (10 digits, or with 91) get the admin portal.
   adminPhones: list(env.ADMIN_PHONES).map((p) => digits(p).slice(-10)),
+  // Admins sign in with an emailed link; only these addresses get the admin portal.
+  adminEmails: list(env.ADMIN_EMAILS).map((e) => e.toLowerCase()),
   razorpay: {
     keyId: env.RAZORPAY_KEY_ID || "",
     keySecret: env.RAZORPAY_KEY_SECRET || "",
@@ -42,3 +44,7 @@ export const config = {
 };
 
 export const paymentsLive = Boolean(config.razorpay.keyId && config.razorpay.keySecret);
+// Razorpay Magic Checkout (one-click: Razorpay collects phone with OTP, address and payment). Needs Razorpay to enable it
+// for the account first; then set MAGIC_CHECKOUT=true. MAGIC_COD=true offers cash on delivery (also enabled by Razorpay).
+export const magicCheckout = paymentsLive && env.MAGIC_CHECKOUT === "true";
+export const magicCod = magicCheckout && env.MAGIC_COD === "true";

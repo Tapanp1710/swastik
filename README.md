@@ -14,9 +14,9 @@ Live at **https://norurey.in** (also norure.vercel.app). Hosted on Vercel (proje
 |---|---|
 | `/` | Hero, shop with category filters / search / sort, quick view, why-us, WhatsApp CTA |
 | `/about` | Story, values, contact cards, contact form (saved to Supabase), FAQ |
-| `/checkout` | Sign-in required. Delivery form, order summary, payment. `?buy=1` = Buy Now (single item, skips the cart) |
-| `/login` | Sign in with mobile number + OTP |
-| `/account` | My orders: status and tracking for every order placed with that number |
+| `/checkout` | Guest checkout (no account). Delivery form + Razorpay, or Razorpay Magic Checkout when enabled. `?buy=1` = Buy Now |
+| `/track` | Track an order with its order number + the phone number used |
+| `/login` | Admin sign-in (emailed one-time link) |
 | `/admin` | Admin portal (admin numbers only): order overview, orders, products, messages, settings |
 | `/terms` `/privacy` `/refunds` `/shipping` | Store policies (Razorpay checks these before going live) |
 
@@ -29,8 +29,7 @@ Without Supabase it uses `shared/catalogue.json` and keeps orders in memory (loc
 
 ## Launch checklist (what's left for the owner)
 1. **Database key**: Supabase → Project Settings → API Keys → *Legacy API keys* → `service_role` → Copy. Vercel → project `norure` → Settings → Environment Variables → add `SUPABASE_SERVICE_ROLE_KEY` (Production + Preview, *Sensitive*) → Deployments → Redeploy. Until then the site shows products but says "online ordering opens shortly".
-2. **Demo-phase sign-in**: phone login is on, using a Supabase *test number* for the admin (Auth → Providers → Phone → Test numbers; it expires automatically). No SMS is sent. Other numbers get "SMS sign-in is not available yet" from the `send_sms_hook` database function (Auth → Hooks).
-   **Before going live** pick an SMS route: Twilio Verify (disable the hook, choose *Twilio Verify* under Auth → Providers → Phone) or point the hook at an Indian SMS gateway such as MSG91 (needs DLT registration). Then delete the test number.
+2. **Admin sign-in**: open `/login`, enter the admin email, click the link in the email. Only addresses in `ADMIN_EMAILS` (Vercel) get the portal; public sign-ups are switched off in Supabase.
 3. **WhatsApp order alerts**: sign in at `/admin` with an admin number → **Settings** → follow the two steps (one WhatsApp message to CallMeBot, paste the key) → *Send a test alert*.
 4. **Contact details**: Admin → Settings → phone, email, address, hours (shown in the footer, About and policy pages).
 5. **Payments** (later): see below.
@@ -44,10 +43,22 @@ Project ref `atqqkmsbrfaldczkpsyb`. Schema: run every file in `supabase/migratio
 
 Server env (Vercel): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (secret, server only). Client env: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (public).
 
-## Sign-in with mobile OTP, and the admin portal
-Sign-in uses **Supabase Auth phone OTP**: Supabase makes, expires and rate-limits the codes and keeps the session. Customers must sign in to place an order; the order uses the verified number. Email sign-up is switched off. Site URL is `https://norurey.in`.
+## Checkout, order flow and admin sign-in
+Customers don't need accounts (guest checkout, like most Indian D2C shops).
+1. `POST /api/orders` recomputes prices, saves the order as `pending` and creates a Razorpay order.
+2. The browser opens Razorpay. Standard Checkout: our form collects name, phone and address. **Magic Checkout** (`MAGIC_CHECKOUT=true`): Razorpay collects the phone (verified by OTP), address and payment.
+3. `/api/payments/verify` (and the Razorpay webhook as a backup) ask **Razorpay itself** for the order status: `paid`, or `placed` for cash on delivery. Only then is the order confirmed, the owner gets the WhatsApp alert and the admin portal updates instantly.
+Without Razorpay keys, orders are placed straight away with payment collected by the shop (UPI / on delivery).
 
-`ADMIN_PHONES=9876543210` (comma-separated, Vercel env) are the numbers that see **Admin** after signing in.
+Customers track orders at `/track` with the order number and phone. Limits: 10 orders per 10 minutes per connection, 5 per hour per phone.
+
+**Admin sign-in** is an emailed one-time link (Supabase's built-in email, which delivers to the Supabase org's team members, so the admin email must be a team member or a custom SMTP must be set up). Public sign-ups are off; admins are created in Supabase → Authentication → Users → Invite. Phone sign-in is switched off (the `send_sms_hook` function only replies "not available").
+
+## Razorpay Magic Checkout (ready, switched off)
+1. Get the Razorpay account activated (KYC + website), add `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` in Vercel.
+2. Webhook: `https://norurey.in/api/payments/webhook`, events `payment.captured`, `order.paid`, `order.placed`.
+3. Ask your Razorpay contact to enable Magic Checkout (and COD if wanted). Dashboard → Magic Checkout → Platform Setup → **Custom E-Commerce Platform**; Shipping Setup → **API** → `https://norurey.in/api/magic/shipping-info`. Coupons are off; if the dashboard asks for coupon URLs use `https://norurey.in/api/magic/promotions` and `https://norurey.in/api/magic/apply-promotion`.
+4. Set `MAGIC_CHECKOUT=true` (and `MAGIC_COD=true` for cash on delivery) in Vercel and redeploy. The checkout page then skips the address form.
 
 Admin portal (`/admin`):
 - **Dashboard**: new orders waiting to ship, today / 7-day / 30-day / all-time orders and sales, latest orders, messages, setup checklist. New orders appear instantly: the server sends a Supabase Realtime ping (no order data) the moment an order is confirmed, and the portal reloads through the admin API. The browser tab shows "(n) New orders" and a chime plays.

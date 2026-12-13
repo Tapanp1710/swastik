@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { ShopProvider } from "./context/ShopContext.jsx";
 import { ScrollProvider } from "./context/ScrollContext.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
@@ -9,7 +9,7 @@ import Home from "./pages/Home.jsx";
 import About from "./pages/About.jsx";
 import Checkout from "./pages/Checkout.jsx";
 import Login from "./pages/Login.jsx";
-import Account from "./pages/Account.jsx";
+import Track from "./pages/Track.jsx";
 import Admin from "./pages/Admin.jsx";
 import Policy from "./pages/Policy.jsx";
 
@@ -26,7 +26,8 @@ export default function App() {
             <Route path="/products/:id" element={<Home />} />
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/account" element={<Account />} />
+            <Route path="/track" element={<Track />} />
+            <Route path="/account" element={<Navigate to="/track" replace />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/contact" element={<About />} />
             {["terms", "privacy", "refunds", "shipping"].map((p) => <Route key={p} path={"/" + p} element={<Policy page={p} />} />)}

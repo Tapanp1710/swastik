@@ -16,9 +16,32 @@ const order = {
   customer: { name: "Asha", phone: "9876543210", address: "1 MG Road, Ameerpet", pincode: "500001" }
 };
 
-test("placing an order needs an OTP sign-in", async () => {
-  assert.equal((await post("/orders", order)).status, 401);
-  assert.equal((await post("/orders", order, { Authorization: "Bearer not-a-real-token" })).status, 401);
+test("guest checkout: order is placed and can be tracked with its number + phone", async () => {
+  const r = await post("/orders", order, { "X-Forwarded-For": "198.51.100.1" });
+  assert.equal(r.status, 201);
+  const { order: o, payment } = await r.json();
+  assert.equal(payment.mode, "manual"); // no Razorpay keys in tests
+  assert.equal(o.status, "placed");
+  assert.equal(o.total, 180 + 60);      // price and shipping come from the server, not the browser
+
+  const ok = await post("/track", { orderNumber: o.orderNumber.toLowerCase(), phone: "+91 98765 43210" });
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json()).order.orderNumber, o.orderNumber);
+  assert.equal((await post("/track", { orderNumber: o.orderNumber, phone: "9123456789" })).status, 404);
+});
+
+test("orders are validated on the server", async () => {
+  const badPhone = { ...order, customer: { ...order.customer, phone: "12345" } };
+  assert.equal((await post("/orders", badPhone, { "X-Forwarded-For": "198.51.100.2" })).status, 400);
+  const badItem = { ...order, items: [{ id: "murukulu", w: "999kg", qty: 1 }] };
+  assert.equal((await post("/orders", badItem, { "X-Forwarded-For": "198.51.100.2" })).status, 400);
+});
+
+test("Magic Checkout shipping API answers per pincode", async () => {
+  const d = await (await post("/magic/shipping-info", { razorpay_order_id: "x", addresses: [{ id: "0", zipcode: "500016", country: "IN" }, { id: "1", zipcode: "12", country: "IN" }] })).json();
+  assert.equal(d.addresses[0].shipping_methods[0].serviceable, true);
+  assert.equal(d.addresses[0].shipping_methods[0].shipping_fee, 6000); // paise
+  assert.equal(d.addresses[1].shipping_methods[0].serviceable, false);
 });
 
 test("the old demo payment endpoint is gone", async () => {

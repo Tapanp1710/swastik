@@ -10,10 +10,11 @@ export async function readUser(req) {
   if (!token || !authClient) return null;
   const { data, error } = await authClient.auth.getUser(token);
   if (error || !data.user) return null;
-  return { id: data.user.id, phone: last10(data.user.phone) };
+  return { id: data.user.id, phone: last10(data.user.phone), email: String(data.user.email || "").toLowerCase() };
 }
 
-export const isAdmin = (user) => Boolean(user?.phone) && config.adminPhones.includes(user.phone);
+export const isAdmin = (user) => Boolean(
+  (user?.email && config.adminEmails.includes(user.email)) || (user?.phone && config.adminPhones.includes(user.phone)));
 
 export async function requireUser(req, res, next) {
   try { req.user = await readUser(req); } catch (e) { return next(e); }
