@@ -98,6 +98,14 @@ export default function Home() {
             </div>
           </div>
         </div>
+        {/* the sides: Deccan floral arches and brand muggu at the edges, marigold garlands hanging from the top (decorative) */}
+        <div className="hero-sides" aria-hidden="true">
+          <img className="side-muggu side-l" src="/illustrations/muggu.webp" alt="" width="226" height="240" />
+          <img className="side-muggu side-r" src="/illustrations/muggu.webp" alt="" width="226" height="240" />
+          <img className="side-arch side-l" src="/illustrations/floral-arch.webp" alt="" width="384" height="425" />
+          <img className="side-arch side-r" src="/illustrations/floral-arch.webp" alt="" width="384" height="425" />
+          <span className="garland g1" /><span className="garland g2" /><span className="garland g3" /><span className="garland g4" />
+        </div>
         {/* a Hyderabad street scene along the bottom: landmarks behind, people and food in front (decorative) */}
         <div className="hero-scene" aria-hidden="true">
           {SCENE.map(([name, w, h]) => <img key={name} className={"scene-" + name} src={`/illustrations/${name}.webp`} alt="" width={w} height={h} />)}

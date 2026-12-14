@@ -217,6 +217,40 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .hero-frame::before { content: ""; position: absolute; inset: 12px; border-radius: inherit; border: 2px solid var(--magenta); pointer-events: none; }
 .hero-frame::after { content: ""; position: absolute; left: 50%; top: -34px; width: 56px; height: 56px; translate: -50% 0; background: url("/marigold.webp") center / contain no-repeat; filter: drop-shadow(0 4px 6px rgba(74, 2, 24, .35)); }
 .hero-logo-slot { width: 100%; }
+/* sides: floral arches and muggu running off the left and right edges, marigold garlands (each ending in a lotus)
+   hanging from the top. Behind the content (z-index 0), clear of the logo frame and the text. */
+.hero-sides { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.side-arch { position: absolute; top: 15%; height: 46%; width: auto; filter: drop-shadow(0 14px 18px rgba(74, 2, 24, .35)); animation: rise 1s .3s var(--ease) both; }
+.side-arch.side-l { left: -9%; }
+.side-arch.side-r { right: -9%; transform: scaleX(-1); }
+.side-muggu { position: absolute; top: -34px; width: 130px; height: auto; opacity: .9; }
+.side-muggu.side-l { left: -38px; }
+.side-muggu.side-r { right: -38px; }
+.garland {
+  position: absolute; top: -4px; width: 30px; translate: -50% 0;
+  background: url("/marigold.webp") center top / 30px 30px; background-repeat: no-repeat round;   /* whole flowers only */
+  filter: drop-shadow(0 4px 5px rgba(74, 2, 24, .3)); animation: rise 1s .2s var(--ease) both;
+}
+.garland::after { content: ""; position: absolute; left: 50%; bottom: -24px; width: 34px; height: 26px; translate: -50% 0; background: url("/lotus.webp") center / contain no-repeat; }
+.garland.g1 { left: 3.2%; height: 50%; }
+.garland.g2 { left: 7.6%; height: 33%; animation-delay: .3s; }
+.garland.g3 { left: 92.4%; height: 33%; animation-delay: .3s; }
+.garland.g4 { left: 96.8%; height: 50%; }
+@media (max-width: 899px) {   /* tablets: content is one column, so the side pieces stay beside the logo frame */
+  .side-arch { top: 90px; height: 250px; }
+  .side-arch.side-l { left: -70px; } .side-arch.side-r { right: -70px; }
+  .garland.g1, .garland.g4 { height: 330px; }
+  .garland.g2, .garland.g3 { height: 210px; }
+}
+@media (max-width: 767px) {   /* phones: one garland and a small muggu per side */
+  .side-arch, .garland.g2, .garland.g3 { display: none; }
+  .garland { width: 22px; background-size: 22px 22px; }
+  .garland::after { width: 26px; height: 20px; bottom: -18px; }
+  .garland.g1 { left: 6%; height: 242px; } .garland.g4 { left: 94%; height: 242px; }
+  .side-muggu { width: 74px; top: -20px; }
+  .side-muggu.side-l { left: -22px; } .side-muggu.side-r { right: -22px; }
+}
+
 /* bottom: a Hyderabad street scene. --ph is its height; each picture is placed by its centre (--x) and sized as a
    share of that height (--k). Landmarks stand behind, people and food overlap in front, all on the scalloped strip. */
 .hero { --ph: clamp(160px, 34vh, 340px); }
