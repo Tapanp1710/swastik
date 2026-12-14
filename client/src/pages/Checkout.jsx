@@ -32,6 +32,7 @@ export default function Checkout() {
   // Razorpay Magic Checkout collects the name, phone (OTP), address and payment
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState(false); // animated screen while the order is created and Razorpay loads
   const [error, setError] = useState("");
   const [done, setDone] = useState(null);   // confirmed order
 
@@ -46,6 +47,7 @@ export default function Checkout() {
     setError("");
     if (!lines.length) return;
     setBusy(true);
+    setOpening(true);
     try {
       const res = await api("/orders", {
         method: "POST",
@@ -59,23 +61,26 @@ export default function Checkout() {
         currency: res.payment.currency,
         order_id: res.payment.orderId,
         name: SITE.brand,
+        image: "https://norurey.in/icon-512.png", // logo in the Razorpay window
         description: "Order " + res.order.orderNumber,
         one_click_checkout: true,
         show_coupons: false,
-        theme: { color: "#F57621" },
+        theme: { color: "#F57621", backdrop_color: "rgba(59, 10, 23, 0.6)" },
         handler: async (resp) => {
           try {
             const v = await api("/payments/verify", { method: "POST", body: { orderId: res.order.id, ...resp } });
             finish(v.order);
           } catch (err) { setError(err.message); }
         },
-        modal: { ondismiss: () => setBusy(false) }
+        modal: { animation: true, ondismiss: () => setBusy(false) }
       });
       rzp.on("payment.failed", (r) => setError(r?.error?.description || "Payment failed. Please try again."));
       rzp.open();
+      setTimeout(() => setOpening(false), 400); // Razorpay's window is drawn over ours, then ours goes
     } catch (err) {
       setError(err.message);
       setBusy(false);
+      setOpening(false);
     }
   };
 
@@ -178,6 +183,16 @@ export default function Checkout() {
           <p className="muted small center">Secure payment by Razorpay · Prices verified at checkout</p>
         </aside>
       </form>
+
+      {opening && (
+        <div className="co-opening" role="status" aria-live="polite">
+          <div className="co-opening-card">
+            <div className="co-opening-logo"><img src="/logo.webp" alt="" width="211" height="160" /></div>
+            <p>Opening secure checkout…</p>
+            <span className="co-opening-dots" aria-hidden="true"><i /><i /><i /></span>
+          </div>
+        </div>
+      )}
 
     </div>
   );
