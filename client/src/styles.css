@@ -982,10 +982,36 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .product-grid .btn-primary { --bg: var(--orange); --fg: var(--ink); --bd: var(--orange); }
 .product-grid .btn-primary:hover { --bg: var(--pink); --bd: var(--pink); --fg: var(--maroon); }
 .product-grid .card :focus-visible { outline-color: var(--pink); }
+/* Compact cards: smaller photo, then Telugu name, name, pack sizes, vegan, divider, price, two buttons side by side.
+   The description lives in the product quick view. The price and buttons sit at the bottom so they line up across a row. */
+.product-grid { grid-template-columns: repeat(auto-fill, minmax(max(220px, 22%), 1fr)); gap: clamp(12px, 2vw, 24px); } /* 22%: never more than 4 columns */
+.product-grid .card { padding: 12px; }
+.product-grid .card-media { width: min(100%, 170px); margin-inline: auto; }
+.product-grid .card-body { padding: 10px 0 0; }
+.product-grid .te { margin: 0; line-height: 1.35; }
+.product-grid .card h3 { font-size: clamp(1.05rem, 1.4vw, 1.25rem); line-height: 1.15; margin: 0 0 8px; }
+.product-grid .desc { display: none; }
+.product-grid .variants { flex-wrap: nowrap; gap: 6px; margin: 0 0 8px; }
+.product-grid .variant { flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0 4px; }
+.product-grid .vegan-pick { min-height: 32px; margin: -4px 0 6px; }
+.product-grid .card-foot { margin-top: auto; gap: 8px; padding-top: 8px; }
+.product-grid .card-actions { grid-template-columns: 1fr 1fr; gap: 8px; }
+.product-grid .card-actions .btn { width: auto; min-width: 0; min-height: 42px; padding: 0 12px; font-size: .8rem; letter-spacing: 0; }
+.product-grid .btn-outline { --fg: var(--ivory); }
 @media (max-width: 767px) {
-  .product-grid .card { padding: 8px 8px 12px; border-radius: 999px 999px 10px 10px; }
-  .product-grid .card-body { padding: 10px 2px 0; }
+  .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .product-grid .card { padding: 10px 10px 12px; border-radius: 999px 999px 10px 10px; }
+  .product-grid .card-media { width: clamp(110px, 32vw, 125px); }
+  .product-grid .card h3 { font-size: 1.05rem; }
+  .product-grid .variant { font-size: .74rem; }
+  .product-grid .price { font-size: 1.25rem; }
+  .product-grid .card-actions .btn { padding: 0 6px; font-size: .74rem; }
 }
+@media (max-width: 374px) {   /* 360px phones: a little less side padding so "Add to cart" fits on one line */
+  .product-grid .card { padding-inline: 8px; }
+  .product-grid .card-actions .btn { padding: 0 4px; }
+}
+@media (max-width: 340px) { .product-grid { grid-template-columns: 1fr; } }   /* very small phones: one card per row, full-size text */
 
 /* Home with motion: the top bar is hidden over the hero (it slides in on scroll), so no room is kept for it */
 @media (prefers-reduced-motion: no-preference) {
