@@ -606,12 +606,12 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 
 /* ---------- Admin (a working tool: inherits the palette and type, keeps compact panels) ---------- */
 /* admin portal: a plain professional UI font instead of the decorative brand fonts */
-.admin, .admin .co-panel {
+.admin, .admin .co-panel, .auth {
   --display: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans Telugu", sans-serif;
   --body: var(--display); --telugu: var(--display);
   font-family: var(--body); font-size: 15px; letter-spacing: 0;
 }
-.admin h1, .admin h2, .admin h3, .admin h4 { font-weight: 650; letter-spacing: -.01em; }
+.admin h1, .admin h2, .admin h3, .admin h4, .auth h1 { font-weight: 650; letter-spacing: -.01em; }
 .admin .section-title { font-size: clamp(1.6rem, 2.4vw, 2rem); }
 .admin .co-panel h2 { font-size: 1.15rem; }
 .admin .stat strong { font-weight: 650; font-size: 1.6rem; }
