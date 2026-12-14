@@ -276,9 +276,9 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 @keyframes pop-in { from { opacity: 0; scale: .82; } }
 /* "Telugu" ⇄ "తెలుగు": erased and typed again, with a blinking cursor while it types */
 .flip-word { position: relative; display: inline-block; white-space: nowrap; font-family: var(--display), var(--telugu); }
-/* Ravi Prakash is smaller and lighter than Adumu: scaled up and thickened to match "snacks," beside it;
+/* Ravi Prakash is smaller and lighter than Adumu: scaled up (taller than "snacks," beside it) and thickened;
    the reduced line height keeps the bigger letters from pushing the headline lines apart */
-.flip-word [data-script="te"] { font-size: 1.22em; line-height: .82; -webkit-text-stroke: .07em currentColor; paint-order: stroke fill; }
+.flip-word [data-script="te"] { font-size: 1.4em; line-height: .72; -webkit-text-stroke: .07em currentColor; paint-order: stroke fill; }
 .caret { position: absolute; top: .1em; bottom: .08em; right: -.08em; width: .06em; border-radius: 2px; background: var(--maroon); opacity: 0; transition: opacity .3s; }
 .caret.is-on { opacity: 1; transition: none; }
 
