@@ -207,7 +207,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
    with Charminar and Irani chai illustrations at its feet */
 .hero-art { position: relative; isolation: isolate; justify-self: center; width: min(100%, 470px); padding: 0 0 6%; }
 .hero-frame {
-  position: relative; display: grid; place-items: center; aspect-ratio: 4 / 4.5; padding: 16% 9% 12%;
+  position: relative; display: grid; place-items: center; aspect-ratio: 4 / 4.5; padding: 14% 6% 10%;
   border-radius: 50% 50% 22px 22px / 32% 32% 22px 22px;
   background: radial-gradient(circle at 50% 46%, rgba(255, 255, 255, .55), transparent 62%), url("/patterns/muggu-soft.webp") center / 420px auto, var(--pink);
   border: 6px solid var(--maroon);
@@ -217,38 +217,33 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .hero-frame::before { content: ""; position: absolute; inset: 12px; border-radius: inherit; border: 2px solid var(--magenta); pointer-events: none; }
 .hero-frame::after { content: ""; position: absolute; left: 50%; top: -34px; width: 56px; height: 56px; translate: -50% 0; background: url("/marigold.webp") center / contain no-repeat; filter: drop-shadow(0 4px 6px rgba(74, 2, 24, .35)); }
 .hero-logo-slot { width: 100%; }
-/* sides: floral arches and muggu running off the left and right edges, marigold garlands (each ending in a lotus)
-   hanging from the top. Behind the content (z-index 0), clear of the logo frame and the text. */
+/* right side only: a Deccan floral window that runs off the right edge, brand muggu in the
+   corner, two marigold garlands (each ending in a lotus) hanging from the top. Behind the content, clear of the text. */
 .hero-sides { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-.side-arch { position: absolute; top: 15%; height: 46%; width: auto; filter: drop-shadow(0 14px 18px rgba(74, 2, 24, .35)); animation: rise 1s .3s var(--ease) both; }
-.side-arch.side-l { left: -9%; }
-.side-arch.side-r { right: -9%; transform: scaleX(-1); }
-.side-muggu { position: absolute; top: -34px; width: 130px; height: auto; opacity: .9; }
-.side-muggu.side-l { left: -38px; }
-.side-muggu.side-r { right: -38px; }
+.side-arch { position: absolute; right: -9%; top: 11%; height: 54%; width: auto; transform: scaleX(-1); filter: drop-shadow(0 16px 20px rgba(74, 2, 24, .4)); animation: rise 1s .3s var(--ease) both; }
+/* sugarcane stands behind the logo frame, its stalks and leaves peeking out on the frame's right */
+.hero-cane { position: absolute; z-index: -1; right: -17%; bottom: 10%; height: 88%; width: auto; filter: drop-shadow(0 12px 14px rgba(74, 2, 24, .3)); animation: rise 1s .2s var(--ease) both; }
+.side-muggu { position: absolute; right: -38px; top: -34px; width: 140px; height: auto; opacity: .9; }
 .garland {
   position: absolute; top: -4px; width: 30px; translate: -50% 0;
   background: url("/marigold.webp") center top / 30px 30px; background-repeat: no-repeat round;   /* whole flowers only */
   filter: drop-shadow(0 4px 5px rgba(74, 2, 24, .3)); animation: rise 1s .2s var(--ease) both;
 }
 .garland::after { content: ""; position: absolute; left: 50%; bottom: -24px; width: 34px; height: 26px; translate: -50% 0; background: url("/lotus.webp") center / contain no-repeat; }
-.garland.g1 { left: 3.2%; height: 50%; }
-.garland.g2 { left: 7.6%; height: 33%; animation-delay: .3s; }
-.garland.g3 { left: 92.4%; height: 33%; animation-delay: .3s; }
-.garland.g4 { left: 96.8%; height: 50%; }
+.garland.g3 { left: 92.6%; height: 34%; animation-delay: .3s; }
+.garland.g4 { left: 97%; height: 52%; }
 @media (max-width: 899px) {   /* tablets: content is one column, so the side pieces stay beside the logo frame */
-  .side-arch { top: 90px; height: 250px; }
-  .side-arch.side-l { left: -70px; } .side-arch.side-r { right: -70px; }
-  .garland.g1, .garland.g4 { height: 330px; }
-  .garland.g2, .garland.g3 { height: 210px; }
+  .side-arch { top: 80px; height: 300px; right: -60px; }
+  .garland.g4 { height: 340px; }
+  .garland.g3 { height: 220px; }
 }
-@media (max-width: 767px) {   /* phones: one garland and a small muggu per side */
-  .side-arch, .garland.g2, .garland.g3 { display: none; }
+@media (max-width: 767px) {   /* phones: one garland and the corner muggu */
+  .side-arch, .garland.g3 { display: none; }
+  .hero-cane { right: -20%; }
   .garland { width: 22px; background-size: 22px 22px; }
   .garland::after { width: 26px; height: 20px; bottom: -18px; }
-  .garland.g1 { left: 6%; height: 242px; } .garland.g4 { left: 94%; height: 242px; }
-  .side-muggu { width: 74px; top: -20px; }
-  .side-muggu.side-l { left: -22px; } .side-muggu.side-r { right: -22px; }
+  .garland.g4 { left: 94%; height: 242px; }
+  .side-muggu { width: 74px; top: -20px; right: -22px; }
 }
 
 /* bottom: a Hyderabad street scene. --ph is its height; each picture is placed by its centre (--x) and sized as a
@@ -260,15 +255,17 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   position: absolute; bottom: calc(var(--ph) * -.1); left: var(--x); translate: -50% 0; width: auto; height: calc(var(--ph) * var(--k, .7));
   filter: drop-shadow(0 10px 14px rgba(74, 2, 24, .35)); animation: rise 1s var(--d, .5s) var(--ease) both;
 }
-.scene-golconda-fort      { --x: 41%; --k: .78; --d: .3s; }
+.scene-golconda-fort      { --x: 36%; --k: .78; --d: .3s; }
+.scene-buddha-hussain-sagar { --x: 50%; --k: .92; --d: .32s; }
 .scene-charminar          { --x: 21%; --k: 1.12; --d: .35s; }
-.scene-qutb-shahi-tomb    { --x: 59%; --k: .76; --d: .4s; }
+.scene-qutb-shahi-tomb    { --x: 63%; --k: .76; --d: .4s; }
 .scene-chowmahalla-palace { --x: 83%; --k: .76; --d: .45s; }
 /* the front row sinks lower and runs off the left and right edges of the window, as if the street carries on */
-.scene-bangle-seller, .scene-irani-chai, .scene-pearls, .scene-woman-with-food, .scene-deccan-man { z-index: 1; bottom: calc(var(--ph) * -.2); }
+.scene-bangle-seller, .scene-irani-chai, .scene-pearls, .scene-bathukamma, .scene-woman-with-food, .scene-deccan-man { z-index: 1; bottom: calc(var(--ph) * -.2); }
 .scene-bangle-seller      { --x: 3%;  --k: .98; --d: .55s; }
-.scene-irani-chai         { --x: 32%; --k: .62; --d: .6s; }
-.scene-pearls             { --x: 50%; --k: .6;  --d: .65s; }
+.scene-irani-chai         { --x: 30%; --k: .62; --d: .6s; }
+.scene-pearls             { --x: 43%; --k: .58; --d: .65s; }
+.scene-bathukamma         { --x: 57%; --k: .62; --d: .68s; }
 .scene-woman-with-food    { --x: 70%; --k: .96; --d: .7s; }
 .scene-deccan-man         { --x: 98%; --k: .98; --d: .75s; }
 .hero-logo-slot img, .hero-fly img { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 18px rgba(59, 10, 23, .25)); }
@@ -686,7 +683,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   .order-detail { grid-template-columns: 1fr; gap: 0; }
   .hero-inner { grid-template-columns: 1fr; }
   .hero { --ph: 200px; padding-bottom: calc(var(--ph) + 20px); }  /* one column: keep the whole scene below the buttons */
-  .hero-art { width: min(54%, 330px); margin-top: 26px; }
+  .hero-art { width: min(60%, 380px); margin-top: 26px; }
   .story-grid, .about-intro { grid-template-columns: 1fr; }
   .story-figure, .about-figure { max-width: 420px; width: 80%; margin-inline: auto; }
   .cta-inner { grid-template-columns: 1fr; }
@@ -720,7 +717,8 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 
   .hero { --ph: 128px; padding-top: calc(var(--header-h) + 28px); padding-bottom: calc(var(--ph) + 16px); }
   /* phones: a smaller scene of seven (Golconda and the pearls left out) */
-  .scene-golconda-fort, .scene-pearls { display: none; }
+  .scene-golconda-fort, .scene-pearls, .scene-qutb-shahi-tomb, .scene-bathukamma { display: none; }
+  .scene-buddha-hussain-sagar { --x: 51%; --k: 1.1; }
   .scene-charminar          { --x: 18%; --k: 1.15; }
   .scene-qutb-shahi-tomb    { --x: 52%; --k: .82; }
   .scene-chowmahalla-palace { --x: 84%; --k: .8; }
@@ -730,7 +728,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   .scene-deccan-man         { --x: 99%; --k: 1; }
   .hero-title { font-size: clamp(2.2rem, 11vw, 3.2rem); }
   .hero-ctas { gap: 14px 22px; }
-  .hero-art { width: min(58%, 240px); margin-top: 22px; }
+  .hero-art { width: min(66%, 270px); margin-top: 22px; }
   .hero-frame::after { top: -26px; width: 42px; height: 42px; }
   .ribbon li { font-size: 1rem; gap: 18px; padding-right: 18px; }
 
@@ -795,7 +793,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   .hero-title { font-size: clamp(2.2rem, min(4.8vw, 7.4vh), 4.8rem); }
   .hero-lead { font-size: clamp(1rem, 2.2vh, 1.22rem); }
   .hero-ctas { margin-top: min(2em, 4vh); }
-  .hero-art { width: min(100%, 440px, calc((100svh - 59px - var(--ph) * .74 - 56px) / 1.2)); }
+  .hero-art { width: min(100%, 500px, calc((100svh - 59px - var(--ph) * .5 - 40px) / 1.2)); margin-bottom: calc(var(--ph) * -.26); }
   .shop { min-height: 100svh; }
   .story { min-height: 100svh; display: flex; align-items: center; padding-block: calc(var(--header-h) + 12px) 28px; }
   .cta { min-height: 0; max-height: 50svh; }

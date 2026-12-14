@@ -12,8 +12,8 @@ const TELUGU = ["తెలుగు", "Telugu"]; // stable array: FlipWord resta
 
 // back row first (landmarks), then the front row (people and food); positions and sizes are in styles.css (.hero-scene)
 const SCENE = [
-  ["golconda-fort", 384, 285], ["charminar", 384, 350], ["qutb-shahi-tomb", 384, 344], ["chowmahalla-palace", 384, 283],
-  ["bangle-seller", 384, 343], ["irani-chai", 384, 271], ["pearls", 384, 311], ["woman-with-food", 384, 362], ["deccan-man", 384, 364]
+  ["golconda-fort", 384, 285], ["charminar", 384, 350], ["buddha-hussain-sagar", 300, 440], ["qutb-shahi-tomb", 384, 344], ["chowmahalla-palace", 384, 283],
+  ["bangle-seller", 384, 343], ["irani-chai", 384, 271], ["pearls", 384, 311], ["bathukamma", 280, 320], ["woman-with-food", 384, 362], ["deccan-man", 384, 364]
 ];
 
 const RIBBON = ["Made with love, jaggery & sesame", "Ships across India", null /* free delivery, from the shop settings */, "Made by hand in Hyderabad", "No preservatives"];
@@ -78,6 +78,7 @@ export default function Home() {
         <div className="hero-inner container">
           {/* logo in a Deccan arch frame */}
           <div className="hero-art">
+            <img className="hero-cane" src="/illustrations/sugarcane.svg" alt="" aria-hidden="true" width="330" height="780" />
             <div className="hero-frame">
               <div className="hero-logo-slot" ref={slotRef}>
                 <img src="/logo-lg.webp" alt={SITE.brand} width="633" height="480" fetchpriority="high" />
@@ -98,17 +99,15 @@ export default function Home() {
             </div>
           </div>
         </div>
-        {/* the sides: Deccan floral arches and brand muggu at the edges, marigold garlands hanging from the top (decorative) */}
+        {/* right side only: a Deccan floral window, brand muggu and hanging marigold garlands (decorative) */}
         <div className="hero-sides" aria-hidden="true">
-          <img className="side-muggu side-l" src="/illustrations/muggu.webp" alt="" width="226" height="240" />
-          <img className="side-muggu side-r" src="/illustrations/muggu.webp" alt="" width="226" height="240" />
-          <img className="side-arch side-l" src="/illustrations/floral-arch.webp" alt="" width="384" height="425" />
-          <img className="side-arch side-r" src="/illustrations/floral-arch.webp" alt="" width="384" height="425" />
-          <span className="garland g1" /><span className="garland g2" /><span className="garland g3" /><span className="garland g4" />
+          <img className="side-muggu" src="/illustrations/muggu.webp" alt="" width="226" height="240" />
+          <img className="side-arch" src="/illustrations/floral-arch.webp" alt="" width="384" height="425" />
+          <span className="garland g3" /><span className="garland g4" />
         </div>
         {/* a Hyderabad street scene along the bottom: landmarks behind, people and food in front (decorative) */}
         <div className="hero-scene" aria-hidden="true">
-          {SCENE.map(([name, w, h]) => <img key={name} className={"scene-" + name} src={`/illustrations/${name}.webp`} alt="" width={w} height={h} />)}
+          {SCENE.map(([name, w, h]) => <img key={name} className={"scene-" + name} src={`/illustrations/${name}.${w === 384 ? "webp" : "svg"}`} alt="" width={w} height={h} />)}
         </div>
       </section>
 
