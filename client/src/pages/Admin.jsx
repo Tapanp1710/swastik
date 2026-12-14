@@ -103,7 +103,7 @@ function AdminApp() {
   const nav = [
     { id: "dashboard", label: "Dashboard", icon: "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z" },
     { id: "reports", label: "Reports", icon: "M4 20V10M10 20V4M16 20v-7M22 20H2", sub: REPORT_VIEWS, key: "view", def: "overview" },
-    { id: "orders", label: "Orders", icon: "M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10", badge: newCount, sub: FILTERS, key: "status", def: "new" },
+    { id: "orders", label: "Orders", icon: "M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10", badge: newCount, key: "status", def: "new" },   // its filters sit in a row across the top of the Orders page
     { id: "products", label: "Products", icon: "M20 12l-8 8-9-9V3h8l9 9zM7.5 7.5h.01" },
     { id: "messages", label: "Messages", icon: "M4 5h16v11H8l-4 4z", badge: summary?.unreadMessages },
     { id: "settings", label: "Settings", icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.3 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.3 2.5h4l.3-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4z", sub: SETTINGS_ROWS, key: "view" }
@@ -149,7 +149,8 @@ function AdminApp() {
         <h2 className="admin-title">{current.label}{subLabel && <span className="muted"> / {subLabel}</span>}</h2>
         {tab === "dashboard" && <Dashboard d={summary} error={summaryError} go={open} />}
         {tab === "reports" && <Reports view={view || "overview"} />}
-        {tab === "orders" && <Orders key={status} initial={status === "all" ? "" : status} open0={params.get("open")} onChange={reloadSummary} rev={ordersRev} />}
+        {tab === "orders" && <Orders key={status} filter={status} initial={status === "all" ? "" : status} open0={params.get("open")} onChange={reloadSummary} rev={ordersRev}
+          onFilter={(id) => setParams({ tab: "orders", status: id })} />}
         {tab === "products" && <Products />}
         {tab === "messages" && <Messages />}
         {tab === "settings" && <Settings view={view} go={open} />}
@@ -210,7 +211,7 @@ function Dashboard({ d, error, go }) {
 }
 
 /* ---------- Orders ---------- */
-function Orders({ initial, open0, onChange, rev }) {
+function Orders({ filter, initial, open0, onChange, rev, onFilter }) {
   const status = initial;   // chosen in the side panel
   const [q, setQ] = useState("");
   const [search, setSearch] = useState("");
@@ -222,7 +223,10 @@ function Orders({ initial, open0, onChange, rev }) {
 
   return (
     <>
-      <div className="admin-toolbar">
+      <div className="filters admin-filters">
+        <div className="chips" role="group" aria-label="Show orders">
+          {FILTERS.map(([id, label]) => <button key={id} className={"chip" + (filter === id ? " is-active" : "")} aria-pressed={filter === id} onClick={() => onFilter(id)}>{label}</button>)}
+        </div>
         <div className="filter-tools">
           <label className="search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
