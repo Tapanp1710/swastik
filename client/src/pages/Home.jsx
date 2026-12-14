@@ -25,9 +25,9 @@ const POINTS = [
 ];
 
 export default function Home() {
-  const { products, add, toast, openCart, shipping } = useShop();
+  const { products, productsReady, add, toast, openCart, shipping } = useShop();
   const ribbon = RIBBON.map((t) => t ?? (shipping.fee ? `Free delivery from ${formatPrice(shipping.freeAbove)}` : "Free delivery"));
-  const heroPic = (id) => products.find((x) => x.id === id)?.image; // story section photo
+  const heroPic = (id) => productsReady && products.find((x) => x.id === id)?.image; // story section photo (live list only)
   const heroRef = useRef(null), slotRef = useRef(null), flyRef = useRef(null);
   useHeroLogo(heroRef, slotRef, flyRef);
   useShop().contact; // re-render when the shop's WhatsApp number loads
@@ -143,7 +143,13 @@ export default function Home() {
           </div>
 
           <div className="product-grid">
-            {list.map((p, i) => <ProductCard key={p.id} index={i} product={p} onAdd={onAdd} onBuy={onBuy} onView={setViewing} />)}
+            {productsReady
+              ? list.map((p, i) => <ProductCard key={p.id} index={i} product={p} onAdd={onAdd} onBuy={onBuy} onView={setViewing} />)
+              : products.map((p) => (   /* soft placeholders while the live list loads, same size as the cards: no jump */
+                <div key={p.id} className="card card-skeleton" aria-hidden="true">
+                  <div className="card-media" /><div className="card-body"><span /><span /><span /></div>
+                </div>
+              ))}
           </div>
         </div>
       </section>
@@ -151,17 +157,17 @@ export default function Home() {
       <section className="story">
         <div className="container story-grid">
           {heroPic("ariselu") && (
-            <figure className="story-figure" data-reveal="image">
+            <figure className="story-figure">
               <img src={heroPic("ariselu")} alt="Ariselu, a traditional Telugu sweet made with rice flour and jaggery" loading="lazy" />
             </figure>
           )}
           <div className="story-copy">
-            <header data-reveal>
+            <header>
               <h2 className="section-title">Cooked at home, <em>the way it always was.</em></h2>
             </header>
             <ol className="story-steps">
-              {POINTS.map((p, i) => (
-                <li key={p.title} data-reveal style={{ "--i": i }}>
+              {POINTS.map((p) => (
+                <li key={p.title}>
                   <img className="story-lotus" src="/lotus.webp" alt="" aria-hidden="true" />
                   <div>
                     <h3>{p.title}</h3>
@@ -170,7 +176,7 @@ export default function Home() {
                 </li>
               ))}
             </ol>
-            <Link to="/about" className="link-arrow" data-reveal>Read our story</Link>
+            <Link to="/about" className="link-arrow">Read our story</Link>
           </div>
         </div>
       </section>

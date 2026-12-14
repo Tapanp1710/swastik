@@ -328,7 +328,19 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .card-art { width: 74%; }
 .card-art .food-art-wrap, .card-art svg { width: 100%; }
 .food-photo { width: 100%; height: 100%; object-fit: cover; }
-.card-media .food-photo { position: absolute; inset: 0; transition: transform 1.1s var(--ease); }
+.card-media .food-photo { position: absolute; inset: 0; transition: opacity .6s ease, transform 1.1s var(--ease); }
+/* photos fade in once they have loaded (FoodArt adds .is-loaded) instead of popping in */
+.food-photo { opacity: 0; transition: opacity .6s ease; }
+.food-photo.is-loaded { opacity: 1; }
+/* pantry cards rise gently, a short stagger across each row */
+.motion .card[data-reveal] { transform: translateY(16px); transition-duration: .7s, .8s; transition-delay: calc(var(--i, 0) * 70ms); }
+/* placeholders while the live product list loads */
+.card-skeleton { pointer-events: none; }
+.card-skeleton .card-media, .card-skeleton .card-body span { background: linear-gradient(100deg, rgba(255, 255, 255, .25) 30%, rgba(255, 255, 255, .6) 50%, rgba(255, 255, 255, .25) 70%) 0 0 / 300% 100%, rgba(134, 0, 36, .12); animation: shimmer 1.4s linear infinite; }
+.card-skeleton .card-body { display: grid; gap: 10px; padding-top: 18px; }
+.card-skeleton .card-body span { display: block; height: 14px; border-radius: 99px; }
+.card-skeleton .card-body span:nth-child(1) { width: 40%; } .card-skeleton .card-body span:nth-child(2) { width: 70%; height: 22px; } .card-skeleton .card-body span:nth-child(3) { width: 90%; }
+@keyframes shimmer { to { background-position: -150% 0, 0 0; } }
 .card:hover .card-media .food-photo { transform: scale(1.06); }
 .co-thumb .food-photo, .cart-thumb .food-photo { border-radius: 50%; }
 .badge { position: absolute; z-index: 1; left: 50%; bottom: 14px; translate: -50% 0; padding: 5px 12px; border-radius: 3px; background: var(--ivory); color: var(--maroon); font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
@@ -354,7 +366,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .card-actions .btn { min-height: 40px; padding: .55em .95em; font-size: .82rem; }
 
 /* ---------- Story: how it's made ---------- */
-.story { padding: clamp(52px, 7vw, 96px) 0; background: url("/patterns/muggu-soft.webp") center / 640px auto, var(--pink); color: var(--ink); }
+.story { padding: clamp(36px, 4.5vw, 60px) 0; background: url("/patterns/muggu-soft.webp") center / 640px auto, var(--pink); color: var(--ink); }
 .story-grid { display: grid; grid-template-columns: .85fr 1.15fr; gap: clamp(40px, 7vw, 110px); align-items: center; }
 .story-figure { margin: 0; width: 100%; max-width: 440px; justify-self: center; aspect-ratio: 1; overflow: hidden; border-radius: 50%; }
 .story-figure img { width: 100%; height: 100%; object-fit: cover; }
@@ -859,7 +871,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   .hero-ctas { margin-top: min(2em, 4vh); }
   .hero-art { width: min(100%, 500px, calc((100svh - 59px - var(--ph) * .5 - 40px) / 1.2)); margin-bottom: calc(var(--ph) * -.26); }
   .shop { min-height: 100svh; }
-  .story { min-height: 100svh; display: flex; align-items: center; padding-block: calc(var(--header-h) + 12px) 28px; }
+  .story { display: flex; align-items: center; padding-block: clamp(36px, 4.5vw, 60px); }
   .cta { min-height: 0; max-height: 50svh; }
   .story .section-title { font-size: clamp(1.9rem, min(3.4vw, 6vh), 2.8rem); }
   .story-steps { margin: min(32px, 3.4vh) 0 min(28px, 3vh); }
@@ -868,7 +880,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   .story-lotus { width: clamp(32px, 6vh, 52px); }
   .cta h2 { font-size: clamp(1.9rem, min(3.6vw, 6.5vh), 3rem); }
   .story > .container { width: 100%; }
-  .story-figure { max-width: none; width: auto; height: min(calc(100svh - var(--header-h) - 90px), 540px); }
+  .story-figure { max-width: none; width: auto; height: min(calc(100svh - var(--header-h) - 120px), 460px); }
   .story-steps li { padding: min(22px, 2.2vh) 0; }
   .about-intro { min-height: 100svh; padding-block: calc(var(--header-h) + 16px) 28px; }
   .about .page-title { font-size: clamp(2.2rem, min(4.4vw, 7.5vh), 3.8rem); }

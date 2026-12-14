@@ -17,7 +17,7 @@ export default function ProductCard({ product, preferVegan = false, onAdd, onBuy
 
   return (
     // tapping the card (but not its controls) opens the quick view; the photo is the keyboard-reachable button for it
-    <article className="card" data-reveal style={{ "--i": index % 3 }} onClick={(e) => { if (!e.target.closest("button, input, label, a")) onView(product); }}>
+    <article className="card" data-reveal style={{ "--i": index % 4 }} onClick={(e) => { if (!e.target.closest("button, input, label, a")) onView(product); }}>
       <button type="button" className="card-media" data-cat={product.cat} onClick={() => onView(product)} aria-label={`View details: ${product.name}`}>
         {product.badge && <span className="badge">{product.badge}</span>}
         <div className="card-art"><FoodArt product={product} /></div>
