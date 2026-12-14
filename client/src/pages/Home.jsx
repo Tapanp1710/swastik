@@ -197,7 +197,9 @@ function useHeroLogo(heroRef, slotRef, flyRef) {
       if (!s.width) return;
       const ty = t.top - shift; // where the bar's logo sits once the bar is fully in
       fly.style.width = s.width + "px";
-      fly.style.transform = `translate(${lerp(s.left, t.left, e)}px, ${lerp(s.top, ty, e)}px) scale(${lerp(1, t.width / s.width, e)})`;
+      // it rides up with the page but never above the bar's logo line, so it is never cut off at the top of the screen
+      const y = Math.max(ty, lerp(s.top, ty, e));
+      fly.style.transform = `translate(${lerp(s.left, t.left, e)}px, ${y}px) scale(${lerp(1, t.width / s.width, e)})`;
       root.classList.toggle("logo-docked", p >= 1);
     };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
