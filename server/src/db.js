@@ -36,6 +36,7 @@ export function publicOrder(o) {
   };
 }
 
+let memorySerial = 0;
 let cache = { at: 0, data: null };
 const CACHE_MS = 60_000;
 // ponytail: per-instance cache; other serverless instances may show old prices for up to a minute after an edit
@@ -96,7 +97,9 @@ export async function markPaid(id, patch, status = "paid") {
   if (!supabase) {
     const row = memoryOrders.get(id);
     if (!row || !unpaid.includes(row.status)) return null;
-    return Object.assign(row, patch, { status });
+    // same serial numbering as the database trigger in 007_order_serial.sql
+    const serial = "NOR" + new Date().toISOString().slice(2, 4) + String(++memorySerial).padStart(4, "0");
+    return Object.assign(row, patch, { status, order_number: serial });
   }
   const { data, error } = await supabase.from("orders").update({ ...patch, status })
     .eq("id", id).in("status", unpaid).select().maybeSingle();

@@ -22,7 +22,7 @@ export default function Track() {
   const submit = async (e) => {
     e.preventDefault();
     setError(""); setOrder(null);
-    if (!/^NOR-\d{6}-[0-9A-F]{6}$/i.test(form.orderNumber.trim())) return setError("Enter the order number from your confirmation, like NOR-261214-A1B2C3.");
+    if (!/^NOR\d{6,}$/i.test(form.orderNumber.replace(/[\s-]/g, ""))) return setError("Enter the order number from your confirmation, like NOR260001.");
     if (form.phone.replace(/\D/g, "").length < 10) return setError("Enter the 10-digit mobile number used for the order.");
     setBusy(true);
     try { setOrder((await api("/track", { method: "POST", body: form })).order); }
@@ -38,7 +38,7 @@ export default function Track() {
       <div className="co-panel auth-card track-card">
         <h1>Track your order</h1>
         <form onSubmit={submit} noValidate>
-          <label className="field"><span>Order number</span><input {...field("orderNumber")} placeholder="NOR-261214-A1B2C3" autoCapitalize="characters" spellCheck="false" /></label>
+          <label className="field"><span>Order number</span><input {...field("orderNumber")} placeholder="NOR260001" autoCapitalize="characters" spellCheck="false" /></label>
           <label className="field"><span>Mobile number used for the order</span><input {...field("phone")} type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" /></label>
           {error && <p className="form-msg is-error">{error}</p>}
           <button className="btn btn-primary btn-block btn-lg" disabled={busy}>{busy ? "Looking it up…" : "Track order"}</button>

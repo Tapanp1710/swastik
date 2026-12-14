@@ -28,7 +28,7 @@ test("cart items are validated on the server", async () => {
 });
 
 test("tracking an unknown order says not found", async () => {
-  assert.equal((await post("/track", { orderNumber: "NOR-261214-ABCDEF", phone: "9876543210" })).status, 404);
+  assert.equal((await post("/track", { orderNumber: "NOR269999", phone: "9876543210" })).status, 404);
 });
 
 test("Magic Checkout shipping API delivers to every address, whatever the content type", async () => {

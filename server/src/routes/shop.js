@@ -29,9 +29,11 @@ async function shippingRules() {
 }
 const shippingFor = (subtotal, r) => (subtotal >= r.freeAbove ? 0 : r.fee);
 
-function orderNumber() {
+// Temporary reference for a checkout. The serial order number (NOR260001, …) is given by the database when the
+// order is confirmed (supabase/migrations/007_order_serial.sql), so unpaid checkouts don't use one up.
+function checkoutRef() {
   const ymd = new Date().toISOString().slice(2, 10).replace(/-/g, "");
-  return "NOR-" + ymd + "-" + crypto.randomBytes(3).toString("hex").toUpperCase();
+  return "CHK-" + ymd + "-" + crypto.randomBytes(3).toString("hex").toUpperCase();
 }
 
 const hmac = (secret, data) => crypto.createHmac("sha256", secret).update(data).digest("hex");
@@ -116,7 +118,7 @@ router.post("/orders", limit(10, TEN_MIN), async (req, res, next) => {
     }
     if (!razorpay) return bad(res, "Online ordering opens shortly. Please message us on WhatsApp to order.", 503);
     const subtotal = lines.reduce((s, l) => s + l.total, 0);
-    const number = orderNumber();
+    const number = checkoutRef();
     // Razorpay collects name, phone (OTP) and address, and adds the delivery fee from /magic/shipping-info
     const rzp = await razorpay.orders.create({
       amount: subtotal * 100, currency: "INR", receipt: number, notes: { order_number: number },
@@ -209,9 +211,9 @@ router.all("/magic/apply-promotion", (_req, res) => res.status(400).json({ failu
 /* ---------- Track an order: order number + the phone number used (no sign-in needed) ---------- */
 router.post("/track", limit(10, TEN_MIN), async (req, res, next) => {
   try {
-    const number = clean(req.body?.orderNumber, 30).toUpperCase().replace(/\s/g, "");
+    const number = clean(req.body?.orderNumber, 30).toUpperCase().replace(/[\s-]/g, "");
     const phone = last10(req.body?.phone);
-    const order = /^NOR-\d{6}-[0-9A-F]{6}$/.test(number) && phone.length === 10 ? await getOrderByNumber(number) : null;
+    const order = /^NOR\d{6,}$/.test(number) && phone.length === 10 ? await getOrderByNumber(number) : null;
     if (!order || last10(order.phone) !== phone || ["pending", "failed"].includes(order.status)) {
       return bad(res, "We couldn't find an order with that number and phone. Check both and try again, or message us on WhatsApp.", 404);
     }

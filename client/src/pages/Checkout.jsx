@@ -62,7 +62,7 @@ export default function Checkout() {
         order_id: res.payment.orderId,
         name: SITE.brand,
         image: "https://norurey.in/icon-512.png", // logo in the Razorpay window
-        description: "Order " + res.order.orderNumber,
+        description: "Homemade Telugu food",
         one_click_checkout: true,
         show_coupons: false,
         theme: { color: "#F57621", backdrop_color: "rgba(59, 10, 23, 0.6)" },
