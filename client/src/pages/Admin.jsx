@@ -546,6 +546,17 @@ function Settings() {
       </section>
 
       <section className="co-panel">
+        <h2>Delivery charges</h2>
+        <p className="muted small">Added at checkout by Razorpay. Leave a box empty to use the default (₹50, free from ₹1,000). Set the charge to 0 for free delivery on every order.</p>
+        <div className="field-row">
+          <label className="field"><span>Delivery charge (₹)</span><input {...input("shipping_fee")} inputMode="numeric" placeholder="50" /></label>
+          <label className="field"><span>Free delivery on orders from (₹)</span><input {...input("free_shipping_above")} inputMode="numeric" placeholder="1000" /></label>
+        </div>
+        <button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+        {msg.save && <p className="muted small">{msg.save}</p>}
+      </section>
+
+      <section className="co-panel">
         <h2>Contact details on the website</h2>
         <p className="muted small">Shown in the footer, About and policy pages. Leave a field empty to hide it.</p>
         {CONTACT_FIELDS.map(([k, label, ph]) => <label className="field" key={k}><span>{label}</span><input {...input(k)} placeholder={ph} /></label>)}

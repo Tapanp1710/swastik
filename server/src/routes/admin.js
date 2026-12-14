@@ -67,6 +67,11 @@ router.put("/settings", wrap(async (req, res) => {
   if (patch.owner_whatsapp && !/^(91)?[6-9]\d{9}$/.test(patch.owner_whatsapp.replace(/\D/g, ""))) return bad(res, "Owner WhatsApp: a 10-digit Indian mobile number.");
   if (patch.contact_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(patch.contact_email)) return bad(res, "Enter a valid contact email.");
   if (patch.contact_instagram && !/^https:\/\//.test(patch.contact_instagram)) return bad(res, "Instagram: paste the full https:// link.");
+  for (const [k, max, label] of [["shipping_fee", 2000, "Delivery charge"], ["free_shipping_above", 100000, "Free delivery from"]]) {
+    if (patch[k] === undefined) continue;
+    patch[k] = patch[k].replace(/[₹,\s]/g, "");
+    if (patch[k] && !(/^\d+$/.test(patch[k]) && Number(patch[k]) <= max)) return bad(res, `${label}: a whole number of rupees, up to ₹${max.toLocaleString("en-IN")}.`);
+  }
   const s = await saveSettings(patch);
   res.json({ settings: { ...s, callmebot_key: maskKey(s.callmebot_key) } });
 }));

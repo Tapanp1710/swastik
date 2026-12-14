@@ -124,7 +124,7 @@ export async function insertMessage(msg) {
 
 /* ---------- Shop settings (Admin → Settings): WhatsApp alert setup and public contact details ---------- */
 export const SETTING_KEYS = ["owner_whatsapp", "callmebot_key", "contact_phone", "contact_whatsapp", "contact_email",
-  "contact_address", "contact_hours", "contact_instagram"];
+  "contact_address", "contact_hours", "contact_instagram", "shipping_fee", "free_shipping_above"];
 const memorySettings = {};
 let settingsCache = { at: 0, data: null };
 

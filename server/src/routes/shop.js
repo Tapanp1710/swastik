@@ -21,7 +21,13 @@ const razorpay = paymentsLive ? new Razorpay({ key_id: config.razorpay.keyId, ke
 const clean = (v, max = 200) => String(v ?? "").trim().slice(0, max);
 const bad = (res, msg, code = 400) => res.status(code).json({ error: msg });
 const last10 = (p) => String(p || "").replace(/\D/g, "").slice(-10);
-const shippingFor = (subtotal) => (subtotal >= config.shipping.freeAbove ? 0 : config.shipping.fee);
+// Delivery charges: set in Admin → Settings; empty there = the defaults in config (₹50, free from ₹1,000)
+async function shippingRules() {
+  const s = await getSettings();
+  const n = (v, d) => (v !== undefined && v !== "" && Number.isFinite(Number(v)) ? Number(v) : d);
+  return { fee: n(s.shipping_fee, config.shipping.fee), freeAbove: n(s.free_shipping_above, config.shipping.freeAbove) };
+}
+const shippingFor = (subtotal, r) => (subtotal >= r.freeAbove ? 0 : r.fee);
 
 function orderNumber() {
   const ymd = new Date().toISOString().slice(2, 10).replace(/-/g, "");
@@ -82,7 +88,7 @@ router.get("/config", async (_req, res, next) => {
     const s = await getSettings();
     res.set("Cache-Control", "public, max-age=60");
     res.json({
-      shipping: config.shipping,
+      shipping: await shippingRules(),
       payments: { provider: "razorpay", live: paymentsLive },
       ordersOpen: !ordersOffline && paymentsLive,
       contact: Object.fromEntries(CONTACT.map((k) => [k, s["contact_" + k] || ""]))
@@ -180,7 +186,8 @@ router.all("/magic/shipping-info", limit(600, TEN_MIN), express.json({ type: () 
     if (typeof b === "string") try { b = JSON.parse(b); } catch { b = {}; }
     const rzId = clean(b.razorpay_order_id || b.order_id, 40);
     const order = rzId && await getOrderByPaymentOrderId(rzId.startsWith("order_") ? rzId : "order_" + rzId).catch(() => null);
-    const fee = order ? shippingFor(order.subtotal) : config.shipping.fee;
+    const rules = await shippingRules();
+    const fee = order ? shippingFor(order.subtotal, rules) : rules.fee;
     const list = Array.isArray(b.addresses) ? b.addresses : [];
     // only pincodes and countries are logged (no names, phones or emails)
     console.log("[magic] shipping-info", req.method, req.get("content-type"), JSON.stringify(list.map((a) => [a?.zipcode, a?.country])));
@@ -188,7 +195,7 @@ router.all("/magic/shipping-info", limit(600, TEN_MIN), express.json({ type: () 
       id: a?.id ?? "0", zipcode: a?.zipcode ?? "", state_code: a?.state_code ?? "", country: a?.country || "IN",
       shipping_methods: [{
         id: "standard", name: "Standard delivery (3–6 working days)",
-        description: fee ? `Free on orders of ₹${config.shipping.freeAbove} or more` : "Free delivery",
+        description: fee ? `Free on orders of ₹${rules.freeAbove} or more` : "Free delivery",
         serviceable: true, shipping_fee: fee * 100, cod: magicCod, cod_fee: 0
       }]
     }));

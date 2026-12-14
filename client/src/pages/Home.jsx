@@ -3,7 +3,7 @@ import { useParallax } from "../lib/motion.js";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { setMeta, setJsonLd, productTitle, productDesc, productLd, ORIGIN } from "../lib/seo.js";
 import { useShop, buyNow } from "../context/ShopContext.jsx";
-import { waHref } from "../config.js";
+import { waHref, formatPrice } from "../config.js";
 import ProductCard from "../components/ProductCard.jsx";
 import ProductModal from "../components/ProductModal.jsx";
 import FlipWord from "../components/FlipWord.jsx";
@@ -12,7 +12,7 @@ const TELUGU = ["Telugu", "తెలుగు"]; // stable array: FlipWord resta
 const HERO_MAIN = ["laddulu", "ariselu", "nuvvula-laddu", "garjalu"]; // cross-fading centre circle
 
 
-const RIBBON = ["Made by hand in Hyderabad", "No preservatives", "Small fresh batches", "Ghee, jaggery & sesame", "Ships across India", "Free delivery over ₹1,000"];
+const RIBBON = ["Made by hand in Hyderabad", "No preservatives", "Small fresh batches", "Ghee, jaggery & sesame", "Ships across India"];
 
 const POINTS = [
   { title: "Made at home", text: "Everything is made by hand in our kitchen in Hyderabad, in small batches." },
@@ -21,7 +21,8 @@ const POINTS = [
 ];
 
 export default function Home() {
-  const { products, categories, add, toast, openCart } = useShop();
+  const { products, categories, add, toast, openCart, shipping } = useShop();
+  const ribbon = [...RIBBON, shipping.fee ? `Free delivery from ${formatPrice(shipping.freeAbove)}` : "Free delivery"];
   const heroArt = useRef(null);
   useParallax(heroArt, 0.06);
   const heroPic = (id) => products.find((x) => x.id === id)?.image;
@@ -124,7 +125,7 @@ export default function Home() {
         <div className="ribbon-track">
           {[0, 1].map((n) => (
             <ul key={n} aria-hidden={n === 1}>
-              {RIBBON.map((t) => <li key={t}>{t}</li>)}
+              {ribbon.map((t) => <li key={t}>{t}</li>)}
             </ul>
           ))}
         </div>

@@ -73,3 +73,16 @@ test("contact form is rate limited per IP", async () => {
   assert.deepEqual(codes.slice(0, 5), [201, 201, 201, 201, 201]);
   assert.equal(codes[6], 429);
 });
+
+test("delivery charges set in Admin → Settings reach the shop config and Razorpay", async () => {
+  const { saveSettings } = await import("../src/db.js");
+  await saveSettings({ shipping_fee: "30", free_shipping_above: "500" });
+  try {
+    assert.deepEqual((await (await fetch(base + "/config")).json()).shipping, { fee: 30, freeAbove: 500 });
+    const d = await (await post("/magic/shipping-info", { addresses: [{ id: "0", zipcode: "500016", country: "IN" }] })).json();
+    assert.equal(d.addresses[0].shipping_methods[0].shipping_fee, 3000);
+  } finally {
+    await saveSettings({ shipping_fee: "", free_shipping_above: "" }); // back to the defaults
+  }
+  assert.deepEqual((await (await fetch(base + "/config")).json()).shipping, { fee: 50, freeAbove: 1000 });
+});
