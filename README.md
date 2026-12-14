@@ -2,7 +2,7 @@
 
 Storefront for **Norurey: Authentic Telugu Homemade Food**. Homemade Telugu snacks, sweets and podis.
 
-Live at **https://norurey.in** (also norure.vercel.app). Hosted on Vercel (project `norure`), database and photos in Supabase (org *Norurey*, project *Norurey.in*), domain DNS at Hostinger.
+Live at **https://norurey.in**. Hosted on Vercel (project `norurey`), database and photos in Supabase (org *Norurey*, project *Norurey.in*), domain DNS at Hostinger.
 
 - **Frontend:** React 18 + Vite (no animation libraries; CSS only)
 - **Backend:** Node.js + Express (`/api`)
@@ -28,7 +28,7 @@ npm run dev          # API on :4000, site on http://localhost:5173
 Without Supabase it uses `shared/catalogue.json` and keeps orders in memory (local only: on Vercel/Render the API refuses orders until the database key is set). Signing in needs the Supabase keys in `client/.env.local`.
 
 ## Launch checklist (what's left for the owner)
-1. **Database key**: Supabase → Project Settings → API Keys → *Legacy API keys* → `service_role` → Copy. Vercel → project `norure` → Settings → Environment Variables → add `SUPABASE_SERVICE_ROLE_KEY` (Production + Preview, *Sensitive*) → Deployments → Redeploy. Until then the site shows products but says "online ordering opens shortly".
+1. **Database key**: Supabase → Project Settings → API Keys → *Legacy API keys* → `service_role` → Copy. Vercel → project `norurey` → Settings → Environment Variables → add `SUPABASE_SERVICE_ROLE_KEY` (Production + Preview, *Sensitive*) → Deployments → Redeploy. Until then the site shows products but says "online ordering opens shortly".
 2. **Admin sign-in**: open `/login`, enter the admin email, click the link in the email. Only addresses in `ADMIN_EMAILS` (Vercel) get the portal; public sign-ups are switched off in Supabase.
 3. **WhatsApp order alerts**: sign in at `/admin` with an admin number → **Settings** → follow the two steps (one WhatsApp message to CallMeBot, paste the key) → *Send a test alert*.
 4. **Contact details**: Admin → Settings → phone, email, address, hours (shown in the footer, About and policy pages).
