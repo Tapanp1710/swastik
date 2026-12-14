@@ -1,0 +1,12 @@
+{
+  "name": "Norurey — Authentic Telugu Homemade Food",
+  "short_name": "Norurey",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFF2F8",
+  "theme_color": "#F57621",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
