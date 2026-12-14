@@ -41,7 +41,7 @@ export default function About() {
       <section className="about-intro container">
         <div className="about-copy">
           <h1 className="page-title">A family kitchen <em>in Hyderabad.</em></h1>
-          <p className="lead">Norurey is a small family kitchen in Hyderabad, cooking authentic Telugu food at home. We make the snacks, sweets and podis we grew up eating.</p>
+          <p className="lead">Norurey (నోరూరే, Telugu for "mouth-watering") is a small family kitchen in Hyderabad, cooking authentic Telugu food at home. We make the snacks, sweets and podis we grew up eating.</p>
         <p>It started with festival cooking at home: murukulu frying, ariselu cooling on banana leaves, podi ground fresh for the week. Friends and neighbours kept asking for a box, so we started selling them. The recipes and the people making them haven't changed.</p>
         <p>We fry in small batches, use rice flour, sesame, jaggery and ghee from local suppliers, and pack everything airtight the same week it's made.</p>
         </div>

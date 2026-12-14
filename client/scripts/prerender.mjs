@@ -27,7 +27,7 @@ function page(file, { title, description, path, image, body, ld }) {
 
 const home = `<p><a href="/">Norurey — Authentic Telugu Homemade Food</a></p>`;
 const pages = {
-  about: ["About Norurey — Telugu Home Kitchen in Hyderabad | Contact", "Norurey is a family kitchen in Hyderabad making authentic Telugu snacks, sweets and podis by hand. Our story, how we cook, FAQs and how to contact us."],
+  about: ["About Norurey — Telugu Home Kitchen in Hyderabad | Contact", "Norurey (నోరూరే, Telugu for \"mouth-watering\") is a family kitchen in Hyderabad making authentic Telugu snacks, sweets and podis by hand. Our story, how we cook, FAQs and how to contact us."],
   terms: ["Terms & conditions | Norurey", "Terms & conditions for ordering Telugu homemade food from Norurey."],
   privacy: ["Privacy policy | Norurey", "How Norurey collects, stores and protects your data."],
   refunds: ["Cancellation & refund policy | Norurey", "Cancellations, refunds and damaged-item replacements at Norurey."],

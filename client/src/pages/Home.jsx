@@ -96,7 +96,7 @@ export default function Home() {
       <section className="hero" id="top">
         <div className="hero-inner container">
           <div className="hero-copy">
-            <p className="eyebrow">Authentic Telugu · Homemade in Hyderabad</p>
+            <p className="eyebrow">Norurey · నోరూరే · Homemade in Hyderabad</p>
             <h1 className="hero-title">
               <span className="hero-line"><FlipWord words={TELUGU} /> snacks,</span>
               <span className="hero-line">sweets and podis,</span>
