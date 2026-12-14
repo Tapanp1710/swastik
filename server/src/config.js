@@ -44,7 +44,6 @@ export const config = {
 };
 
 export const paymentsLive = Boolean(config.razorpay.keyId && config.razorpay.keySecret);
-// Razorpay Magic Checkout (one-click: Razorpay collects phone with OTP, address and payment). Needs Razorpay to enable it
-// for the account first; then set MAGIC_CHECKOUT=true. MAGIC_COD=true offers cash on delivery (also enabled by Razorpay).
-export const magicCheckout = paymentsLive && env.MAGIC_CHECKOUT === "true";
-export const magicCod = magicCheckout && env.MAGIC_COD === "true";
+// Checkout is Razorpay Magic Checkout (Razorpay collects phone with OTP, address and payment).
+// MAGIC_COD=true offers cash on delivery (switch COD on in Razorpay → Magic Checkout first).
+export const magicCod = paymentsLive && env.MAGIC_COD === "true";

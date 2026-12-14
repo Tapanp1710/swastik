@@ -11,30 +11,24 @@ after(() => server.close());
 const post = (path, body, headers = {}) =>
   fetch(base + path, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
 
-const order = {
-  items: [{ id: "murukulu", w: "250g", qty: 1 }],
-  customer: { name: "Asha", phone: "9876543210", address: "1 MG Road, Ameerpet", pincode: "500001" }
-};
+const order = { items: [{ id: "murukulu", w: "250g", qty: 1 }], notes: "less spicy" };
 
-test("guest checkout: order is placed and can be tracked with its number + phone", async () => {
+test("without Razorpay keys online ordering is closed (shoppers are sent to WhatsApp)", async () => {
   const r = await post("/orders", order, { "X-Forwarded-For": "198.51.100.1" });
-  assert.equal(r.status, 201);
-  const { order: o, payment } = await r.json();
-  assert.equal(payment.mode, "manual"); // no Razorpay keys in tests
-  assert.equal(o.status, "placed");
-  assert.equal(o.total, 180 + 60);      // price and shipping come from the server, not the browser
-
-  const ok = await post("/track", { orderNumber: o.orderNumber.toLowerCase(), phone: "+91 98765 43210" });
-  assert.equal(ok.status, 200);
-  assert.equal((await ok.json()).order.orderNumber, o.orderNumber);
-  assert.equal((await post("/track", { orderNumber: o.orderNumber, phone: "9123456789" })).status, 404);
+  assert.equal(r.status, 503);
+  const c = await (await fetch(base + "/config")).json();
+  assert.equal(c.ordersOpen, false);
+  assert.equal(c.payments.live, false);
 });
 
-test("orders are validated on the server", async () => {
-  const badPhone = { ...order, customer: { ...order.customer, phone: "12345" } };
-  assert.equal((await post("/orders", badPhone, { "X-Forwarded-For": "198.51.100.2" })).status, 400);
+test("cart items are validated on the server", async () => {
   const badItem = { ...order, items: [{ id: "murukulu", w: "999kg", qty: 1 }] };
   assert.equal((await post("/orders", badItem, { "X-Forwarded-For": "198.51.100.2" })).status, 400);
+  assert.equal((await post("/orders", { items: [] }, { "X-Forwarded-For": "198.51.100.2" })).status, 400);
+});
+
+test("tracking an unknown order says not found", async () => {
+  assert.equal((await post("/track", { orderNumber: "NOR-261214-ABCDEF", phone: "9876543210" })).status, 404);
 });
 
 test("Magic Checkout shipping API answers per pincode", async () => {

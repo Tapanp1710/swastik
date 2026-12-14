@@ -26,12 +26,12 @@ export async function api(path, { method = "GET", body, raw } = {}) {
 
 // Razorpay standard checkout, or Magic Checkout (one-click: Razorpay collects phone with OTP + address)
 let rzpPromise = null;
-export function loadRazorpay(magic = false) {
+export function loadRazorpay() { // Razorpay Magic Checkout
   if (window.Razorpay) return Promise.resolve(window.Razorpay);
   if (!rzpPromise) {
     rzpPromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = `https://checkout.razorpay.com/v1/${magic ? "magic-checkout" : "checkout"}.js`;
+      s.src = "https://checkout.razorpay.com/v1/magic-checkout.js";
       s.onload = () => resolve(window.Razorpay);
       s.onerror = () => { rzpPromise = null; reject(new Error("Couldn't load the payment gateway.")); };
       document.body.appendChild(s);

@@ -32,7 +32,7 @@ const PAGES = {
         <ul>
           <li>Prices are in Indian rupees (₹) and include applicable taxes. Prices are checked again when you place the order.</li>
           <li>Delivery is free on orders of {formatPrice(s.freeAbove)} or more; otherwise a delivery charge of {formatPrice(s.fee)} applies, shown before you pay.</li>
-          <li>An order is confirmed once payment is received. If online payment isn't available for your order, we'll confirm it on WhatsApp or phone and share how to pay.</li>
+          <li>An order is confirmed once payment is received through our secure Razorpay checkout.</li>
           <li>We may cancel an order (with a full refund of anything paid) if an item is unavailable, the address can't be served, or the order looks fraudulent.</li>
         </ul>
         <h2>Food information</h2>

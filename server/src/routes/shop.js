@@ -1,17 +1,18 @@
 import { Router } from "express";
 import crypto from "node:crypto";
 import Razorpay from "razorpay";
-import { config, paymentsLive, magicCheckout, magicCod } from "../config.js";
-import { supabase, ordersOffline, getProducts, insertOrder, getOrder, getOrderByNumber, getOrderByPaymentOrderId, markPaid, updateOrder, insertMessage, publicOrder, getSettings } from "../db.js";
+import { config, paymentsLive, magicCod } from "../config.js";
+import { ordersOffline, getProducts, insertOrder, getOrder, getOrderByNumber, getOrderByPaymentOrderId, markPaid, updateOrder, insertMessage, publicOrder, getSettings } from "../db.js";
 import { notifyOrder } from "../notify.js";
 import { limit } from "../limit.js";
 
-/* Guest checkout. The flow:
-   1. POST /orders: prices recomputed here, our order saved as "pending", a Razorpay order created.
-   2. The browser opens Razorpay (standard checkout, or Magic Checkout where Razorpay also collects phone + address).
+/* Guest checkout through Razorpay Magic Checkout. The flow:
+   1. POST /orders: prices recomputed here, our order saved as "pending", a Razorpay order created with the line items.
+   2. The browser opens Magic Checkout: Razorpay collects the phone (OTP), address and payment, and asks
+      /magic/shipping-info for the delivery fee.
    3. POST /payments/verify (and the Razorpay webhook as a backup) ask Razorpay itself whether the order is paid
       (or "placed" for cash on delivery). Only then: status paid/placed → WhatsApp to the owner → admin portal pinged.
-   Without Razorpay keys (until the account is activated) orders are "placed" at once with payment collected by the shop. */
+   Without Razorpay keys online ordering is closed and the site points shoppers to WhatsApp. */
 
 const TEN_MIN = 10 * 60e3;
 const router = Router();
@@ -82,27 +83,18 @@ router.get("/config", async (_req, res, next) => {
     res.set("Cache-Control", "public, max-age=60");
     res.json({
       shipping: config.shipping,
-      payments: { provider: "razorpay", live: paymentsLive, magic: magicCheckout },
-      ordersOpen: !ordersOffline,
+      payments: { provider: "razorpay", live: paymentsLive },
+      ordersOpen: !ordersOffline && paymentsLive,
       contact: Object.fromEntries(CONTACT.map((k) => [k, s["contact_" + k] || ""]))
     });
   } catch (e) { next(e); }
 });
 
-// Orders for this number in the last hour (stops a script from flooding the shop's WhatsApp)
-async function recentOrders(phone) {
-  if (!supabase) return 0;
-  const { count, error } = await supabase.from("orders").select("id", { count: "exact", head: true })
-    .eq("phone", phone).gte("created_at", new Date(Date.now() - 3600e3).toISOString());
-  if (error) throw new Error(error.message);
-  return count;
-}
-
 /* ---------- Create order (guest checkout; prices always recomputed here) ---------- */
 router.post("/orders", limit(10, TEN_MIN), async (req, res, next) => {
   try {
     if (ordersOffline) return bad(res, "Online ordering opens shortly. Please message us on WhatsApp to order.", 503);
-    const { items, customer } = req.body || {};
+    const { items, notes } = req.body || {};
     if (!Array.isArray(items) || items.length === 0 || items.length > 50) return bad(res, "Your cart is empty.");
 
     const products = await getProducts();
@@ -116,61 +108,30 @@ router.post("/orders", limit(10, TEN_MIN), async (req, res, next) => {
       if (vegan && !p.vegan) return bad(res, `${p.name} isn't available in a vegan version.`);
       lines.push({ id: p.id, name: p.name, w: v.w, vegan, qty, unit: v.p, total: v.p * qty, image: p.image }); // vegan: same price
     }
+    if (!razorpay) return bad(res, "Online ordering opens shortly. Please message us on WhatsApp to order.", 503);
     const subtotal = lines.reduce((s, l) => s + l.total, 0);
     const number = orderNumber();
-
-    // Magic Checkout: Razorpay collects name, phone (with OTP) and address, and adds shipping via /magic/shipping-info
-    let c = { name: "", phone: "", email: "", address: "", city: "", pincode: "", notes: clean(customer?.notes, 400) };
-    if (!magicCheckout) {
-      const x = customer || {};
-      c = {
-        name: clean(x.name, 80), phone: clean(x.phone, 20).replace(/[\s-]/g, "").replace(/^(\+91|91)(?=\d{10}$)/, ""),
-        email: clean(x.email, 120), address: clean(x.address, 400), city: clean(x.city, 80), pincode: clean(x.pincode, 6), notes: clean(x.notes, 400)
-      };
-      if (c.name.length < 2) return bad(res, "Please enter your name.");
-      if (!/^[6-9]\d{9}$/.test(c.phone)) return bad(res, "Please enter a valid 10-digit mobile number.");
-      if (c.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) return bad(res, "Please enter a valid email.");
-      if (c.address.length < 8) return bad(res, "Please enter your full delivery address.");
-      if (!/^\d{6}$/.test(c.pincode)) return bad(res, "Please enter a valid 6-digit pincode.");
-      if ((await recentOrders(c.phone)) >= 5) return bad(res, "Several orders were placed with this number in the last hour. Please message us on WhatsApp to order more.", 429);
-    }
-    const shipping = magicCheckout ? 0 : shippingFor(subtotal); // Magic adds shipping at checkout
-    const total = subtotal + shipping;
-
-    let rzp = null;
-    if (razorpay) {
-      rzp = await razorpay.orders.create({
-        amount: total * 100, currency: "INR", receipt: number, notes: { order_number: number },
-        ...(magicCheckout && {
-          line_items_total: subtotal * 100,
-          line_items: lines.map((l) => ({
-            sku: l.id, variant_id: `${l.id}-${l.w}${l.vegan ? "-vegan" : ""}`, name: `${l.name} ${l.w}${l.vegan ? " (vegan)" : ""}`,
-            description: `${l.name}, ${l.w} pack`, price: l.unit * 100, offer_price: l.unit * 100, quantity: l.qty,
-            image_url: l.image || undefined, product_url: `https://norurey.in/products/${l.id}`
-          }))
-        })
-      });
-    }
+    // Razorpay collects name, phone (OTP) and address, and adds the delivery fee from /magic/shipping-info
+    const rzp = await razorpay.orders.create({
+      amount: subtotal * 100, currency: "INR", receipt: number, notes: { order_number: number },
+      line_items_total: subtotal * 100,
+      line_items: lines.map((l) => ({
+        sku: l.id, variant_id: `${l.id}-${l.w}${l.vegan ? "-vegan" : ""}`, name: `${l.name} ${l.w}${l.vegan ? " (vegan)" : ""}`,
+        description: `${l.name}, ${l.w} pack`, price: l.unit * 100, offer_price: l.unit * 100, quantity: l.qty,
+        image_url: l.image || undefined, product_url: `https://norurey.in/products/${l.id}`
+      }))
+    });
 
     const order = await insertOrder({
-      order_number: number, customer_name: c.name || "(Razorpay checkout)", phone: c.phone, email: c.email || null,
-      address: c.address, city: c.city || null, pincode: c.pincode, notes: c.notes || null,
-      items: lines.map(({ image, ...l }) => l), subtotal, shipping, total, currency: "INR",
-      // no gateway yet: the order is placed now and the shop collects payment (UPI / on delivery)
-      status: razorpay ? "pending" : "placed",
-      payment_provider: razorpay ? "razorpay" : "manual", payment_order_id: rzp?.id || null
+      order_number: number, customer_name: "(Razorpay checkout)", phone: "", email: null,
+      address: "", city: null, pincode: "", notes: clean(notes, 400) || null,
+      items: lines.map(({ image, ...l }) => l), subtotal, shipping: 0, total: subtotal, currency: "INR",
+      status: "pending", payment_provider: "razorpay", payment_order_id: rzp.id
     });
-    if (!razorpay) {
-      const via = await notifyOrder(order);
-      await updateOrder(order.id, { notified_via: via }).catch((e) => console.error("[notify] save", e.message));
-    }
 
     res.status(201).json({
       order: publicOrder(order),
-      payment: razorpay
-        ? { mode: magicCheckout ? "magic" : "razorpay", keyId: config.razorpay.keyId, orderId: rzp.id, amount: total * 100, currency: "INR",
-            prefill: magicCheckout ? {} : { name: c.name, contact: "+91" + c.phone, email: c.email || undefined } }
-        : { mode: "manual" }
+      payment: { keyId: config.razorpay.keyId, orderId: rzp.id, amount: subtotal * 100, currency: "INR" }
     });
   } catch (e) { next(e); }
 });

@@ -46,19 +46,18 @@ Server env (Vercel): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (secret, server
 ## Checkout, order flow and admin sign-in
 Customers don't need accounts (guest checkout, like most Indian D2C shops).
 1. `POST /api/orders` recomputes prices, saves the order as `pending` and creates a Razorpay order.
-2. The browser opens Razorpay. Standard Checkout: our form collects name, phone and address. **Magic Checkout** (`MAGIC_CHECKOUT=true`): Razorpay collects the phone (verified by OTP), address and payment.
+2. The browser opens Razorpay **Magic Checkout**: Razorpay collects the phone (verified by OTP), address and payment. Without Razorpay keys online ordering is closed and the checkout points shoppers to WhatsApp.
 3. `/api/payments/verify` (and the Razorpay webhook as a backup) ask **Razorpay itself** for the order status: `paid`, or `placed` for cash on delivery. Only then is the order confirmed, the owner gets the WhatsApp alert and the admin portal updates instantly.
-Without Razorpay keys, orders are placed straight away with payment collected by the shop (UPI / on delivery).
 
-Customers track orders at `/track` with the order number and phone. Limits: 10 orders per 10 minutes per connection, 5 per hour per phone.
+Customers track orders at `/track` with the order number and phone. Limit: 10 checkouts per 10 minutes per connection.
 
 **Admin sign-in** is an emailed one-time link (Supabase's built-in email, which delivers to the Supabase org's team members, so the admin email must be a team member or a custom SMTP must be set up). Public sign-ups are off; admins are created in Supabase → Authentication → Users → Invite. Phone sign-in is switched off (the `send_sms_hook` function only replies "not available").
 
-## Razorpay Magic Checkout (ready, switched off)
+## Razorpay Magic Checkout
 1. Get the Razorpay account activated (KYC + website), add `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` in Vercel.
 2. Webhook: `https://norurey.in/api/payments/webhook`, events `payment.captured`, `order.paid`, `order.placed`.
-3. Ask your Razorpay contact to enable Magic Checkout (and COD if wanted). Dashboard → Magic Checkout → Platform Setup → **Custom E-Commerce Platform**; Shipping Setup → **API** → `https://norurey.in/api/magic/shipping-info`. Coupons are off; if the dashboard asks for coupon URLs use `https://norurey.in/api/magic/promotions` and `https://norurey.in/api/magic/apply-promotion`.
-4. Set `MAGIC_CHECKOUT=true` (and `MAGIC_COD=true` for cash on delivery) in Vercel and redeploy. The checkout page then skips the address form.
+3. Dashboard → Magic Checkout → Try Magic Checkout → Platform Setup → **Custom E-Commerce Platform**; Shipping Setup → **API** → `https://norurey.in/api/magic/shipping-info`. Coupons are off; if the dashboard asks for coupon URLs use `https://norurey.in/api/magic/promotions` and `https://norurey.in/api/magic/apply-promotion`.
+4. For cash on delivery, switch COD on in Razorpay → Magic Checkout, then set `MAGIC_COD=true` in Vercel and redeploy.
 
 Admin portal (`/admin`):
 - **Dashboard**: new orders waiting to ship, today / 7-day / 30-day / all-time orders and sales, latest orders, messages, setup checklist. New orders appear instantly: the server sends a Supabase Realtime ping (no order data) the moment an order is confirmed, and the portal reloads through the admin API. The browser tab shows "(n) New orders" and a chime plays.
@@ -68,10 +67,10 @@ Admin portal (`/admin`):
 - **Settings**: WhatsApp alert number and CallMeBot key (with a test button), contact details shown on the site.
 
 ## Connect payments (Razorpay)
-Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in `server/.env`. Also add a webhook in the Razorpay dashboard: URL `https://<your-site>/api/payments/webhook`, events `payment.captured` and `order.paid`. Put its secret in `RAZORPAY_WEBHOOK_SECRET`. It marks orders paid even when the shopper closes the tab before returning. The server creates the Razorpay order, the checkout opens Razorpay, and the server verifies the signature before marking the order `paid`. Demo payments switch off automatically once keys are set.
+Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in `server/.env`. Also add a webhook in the Razorpay dashboard: URL `https://<your-site>/api/payments/webhook`, events `payment.captured`, `order.paid` and `order.placed`. Put its secret in `RAZORPAY_WEBHOOK_SECRET`. It confirms orders even when the shopper closes the tab before returning. The server creates the Razorpay order, the checkout opens Magic Checkout, and the server verifies the signature before marking the order `paid`.
 
 ## New-order alerts (WhatsApp, then email)
-Every new order (placed without the gateway, or paid through Razorpay) is sent to the owner's WhatsApp. Channels are tried in order and the first that works wins; the channel used is saved on the order (`notified_via`).
+Every new order (paid, or cash on delivery, through Razorpay) is sent to the owner's WhatsApp. Channels are tried in order and the first that works wins; the channel used is saved on the order (`notified_via`).
 
 1. **CallMeBot** (free, personal; set up in Admin → Settings). The owner's number defaults to the first `ADMIN_PHONES` entry.
 2. **WhatsApp Cloud API** (official, optional): `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` and an approved Utility template `new_order` with body `New order {{1}} for {{2}} / Customer: {{3}} / Items: {{4}} / Deliver to: {{5}}`. Tried first when set.
@@ -86,10 +85,10 @@ Tests: `npm test -w server`.
 - To rank for broader searches ("Telugu snacks online", "homemade ariselu"): create a free Google Business Profile for the kitchen, link the site from Instagram/WhatsApp Business, and ask happy customers for Google reviews.
 
 ## Security
-- Ordering needs an OTP sign-in; orders use the verified number; prices are recomputed on the server.
-- Admin API checks the signed-in number against `ADMIN_PHONES` on every request.
+- Razorpay verifies the customer's phone by OTP; prices are recomputed on the server; orders are confirmed only after Razorpay says they are paid.
+- Admin API checks the signed-in email against `ADMIN_EMAILS` on every request.
 - Orders, messages and settings are server-only (RLS on, no policies, browser roles revoked); the service key never reaches the browser.
-- Per-IP rate limits on the contact form, order creation and payment checks, plus 5 orders/hour per account.
+- Per-IP rate limits on the contact form, order creation and payment checks.
 - Content-Security-Policy, HSTS, no framing, `nosniff`. `npm audit`: 0 known vulnerabilities (Dec 2026).
 
 ## Customise

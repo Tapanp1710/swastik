@@ -17,7 +17,7 @@ export function ShopProvider({ children }) {
   const [products, setProducts] = useState(catalogue.products);
   const [shipping, setShipping] = useState(SITE.shipping);
   const [contact, setContact] = useState(SITE.contact);  // set in Admin → Settings
-  const [shopConfig, setShopConfig] = useState({ ordersOpen: true, paymentsLive: false, magic: false });
+  const [shopConfig, setShopConfig] = useState({ ordersOpen: true, paymentsLive: false });
   const [items, setItems] = useState(readCart);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
@@ -35,7 +35,7 @@ export function ShopProvider({ children }) {
         Object.assign(SITE.contact, c); // waHref/telHref read SITE.contact
         setContact({ ...SITE.contact });
       }
-      setShopConfig({ ordersOpen: d.ordersOpen !== false, paymentsLive: !!d.payments?.live, magic: !!d.payments?.magic });
+      setShopConfig({ ordersOpen: d.ordersOpen !== false, paymentsLive: !!d.payments?.live });
     }).catch(() => {});
     return () => { alive = false; };
   }, []);
