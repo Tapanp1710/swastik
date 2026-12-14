@@ -72,6 +72,7 @@ export default function Home() {
         <div className="hero-inner container">
           {/* logo in a Deccan arch frame, with Hyderabad illustrations (decorative) */}
           <div className="hero-art">
+            <img className="hero-ill hero-ill-golconda" src="/illustrations/golconda-fort.webp" alt="" aria-hidden="true" width="420" height="312" />
             <div className="hero-frame">
               <div className="hero-logo-slot" ref={slotRef}>
                 <img src="/logo-lg.webp" alt={SITE.brand} width="633" height="480" fetchpriority="high" />
@@ -94,6 +95,11 @@ export default function Home() {
             </div>
           </div>
         </div>
+        {/* more Hyderabad around the edges; which ones show depends on the screen size (styles.css) */}
+        <img className="hero-ill hero-ill-tomb" src="/illustrations/qutb-shahi-tomb.webp" alt="" aria-hidden="true" width="300" height="269" />
+        <img className="hero-ill hero-ill-palace" src="/illustrations/chowmahalla-palace.webp" alt="" aria-hidden="true" width="360" height="265" />
+        <img className="hero-ill hero-ill-pearls" src="/illustrations/pearls.webp" alt="" aria-hidden="true" width="300" height="243" />
+        <img className="hero-ill hero-ill-woman" src="/illustrations/woman-with-food.webp" alt="" aria-hidden="true" width="360" height="339" />
       </section>
 
       {/* the big logo that flies into the header as you scroll (see useHeroLogo) */}

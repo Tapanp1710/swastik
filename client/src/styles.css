@@ -205,7 +205,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 /* big logo on the left; on scroll a fixed copy (.hero-fly) shrinks into the top bar (Home.jsx useHeroLogo) */
 /* left: the logo in a Deccan arch frame (burgundy and marigold borders, hot-pink inner line, marigold at the peak),
    with Charminar and Irani chai illustrations at its feet */
-.hero-art { position: relative; justify-self: center; width: min(100%, 470px); padding: 0 0 6%; }
+.hero-art { position: relative; isolation: isolate; justify-self: center; width: min(100%, 470px); padding: 0 0 6%; }
 .hero-frame {
   position: relative; display: grid; place-items: center; aspect-ratio: 4 / 4.5; padding: 16% 9% 12%;
   border-radius: 50% 50% 22px 22px / 32% 32% 22px 22px;
@@ -220,6 +220,25 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .hero-ill { position: absolute; z-index: 1; height: auto; pointer-events: none; filter: drop-shadow(0 12px 14px rgba(74, 2, 24, .3)); animation: rise 1s .5s var(--ease) both; }
 .hero-ill-charminar { left: -24%; bottom: 0; width: 48%; }
 .hero-ill-chai { right: -20%; bottom: 2%; width: 44%; animation-delay: .65s; }
+.hero-ill-golconda { z-index: -1; left: -34%; top: 4%; width: 62%; animation-delay: .35s; }   /* behind the frame */
+.hero-ill-tomb, .hero-ill-palace, .hero-ill-pearls, .hero-ill-woman { display: none; animation-delay: .8s; }
+@media (max-width: 767px) {   /* phones: small tomb and palace beside the arch top, the woman at the bottom right */
+  .hero-ill-tomb { display: block; left: 2%; top: 14px; width: 74px; }
+  .hero-ill-palace { display: block; right: 2%; top: 18px; width: 86px; }
+  .hero-ill-woman { display: block; right: 1%; bottom: 14px; width: 118px; }
+}
+@media (min-width: 768px) and (max-width: 1199px) {   /* tablets */
+  .hero-ill-tomb { display: block; left: 3%; top: 3%; width: 120px; }
+  .hero-ill-palace { display: block; right: 3%; top: 3%; width: 150px; }
+  .hero-ill-woman { display: block; right: 2%; bottom: 16px; width: 180px; }
+}
+@media (min-width: 1200px) {   /* desktop: tomb between the columns, palace top right, pearls and the woman at the bottom right */
+  .hero-ill-tomb { display: block; left: 45%; top: 2.5%; width: clamp(100px, 8.5vw, 140px); }
+  .hero-ill-palace { display: block; right: 2.5%; top: 5%; width: clamp(140px, 12vw, 200px); }
+  .hero-ill-pearls { display: block; right: 17%; bottom: 14px; width: clamp(110px, 9vw, 150px); animation-delay: .9s; }
+  .hero-ill-woman { display: block; right: 1.5%; bottom: 16px; width: clamp(150px, 14vw, 230px); animation-delay: .95s; }
+}
+@media (max-width: 767px) { .hero-ill-golconda { display: none; } }
 .hero-logo-slot img, .hero-fly img { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 18px rgba(59, 10, 23, .25)); }
 .hero-fly { display: none; }
 .hero-mode .hero-fly { display: block; position: fixed; top: 0; left: 0; z-index: 101; transform-origin: 0 0; will-change: transform; }
