@@ -223,19 +223,20 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .hero-inner { position: relative; z-index: 1; }
 .hero-scene { position: absolute; left: 0; right: 0; bottom: 0; height: var(--ph); z-index: 2; pointer-events: none; }
 .hero-scene img {
-  position: absolute; bottom: 4px; left: var(--x); translate: -50% 0; width: auto; height: calc(var(--ph) * var(--k, .7));
+  position: absolute; bottom: calc(var(--ph) * -.1); left: var(--x); translate: -50% 0; width: auto; height: calc(var(--ph) * var(--k, .7));
   filter: drop-shadow(0 10px 14px rgba(74, 2, 24, .35)); animation: rise 1s var(--d, .5s) var(--ease) both;
 }
-.scene-golconda-fort      { --x: 41%; --k: .66; --d: .3s; }
-.scene-charminar          { --x: 22%; --k: 1;   --d: .35s; }
-.scene-qutb-shahi-tomb    { --x: 59%; --k: .64; --d: .4s; }
-.scene-chowmahalla-palace { --x: 84%; --k: .62; --d: .45s; }
-.scene-bangle-seller, .scene-irani-chai, .scene-pearls, .scene-woman-with-food, .scene-deccan-man { z-index: 1; bottom: -10px; }
-.scene-bangle-seller      { --x: 8%;  --k: .74; --d: .55s; }
-.scene-irani-chai         { --x: 33%; --k: .46; --d: .6s; }
-.scene-pearls             { --x: 50%; --k: .44; --d: .65s; }
-.scene-woman-with-food    { --x: 71%; --k: .74; --d: .7s; }
-.scene-deccan-man         { --x: 94%; --k: .72; --d: .75s; }
+.scene-golconda-fort      { --x: 41%; --k: .78; --d: .3s; }
+.scene-charminar          { --x: 21%; --k: 1.12; --d: .35s; }
+.scene-qutb-shahi-tomb    { --x: 59%; --k: .76; --d: .4s; }
+.scene-chowmahalla-palace { --x: 83%; --k: .76; --d: .45s; }
+/* the front row sinks lower and runs off the left and right edges of the window, as if the street carries on */
+.scene-bangle-seller, .scene-irani-chai, .scene-pearls, .scene-woman-with-food, .scene-deccan-man { z-index: 1; bottom: calc(var(--ph) * -.2); }
+.scene-bangle-seller      { --x: 3%;  --k: .98; --d: .55s; }
+.scene-irani-chai         { --x: 32%; --k: .62; --d: .6s; }
+.scene-pearls             { --x: 50%; --k: .6;  --d: .65s; }
+.scene-woman-with-food    { --x: 70%; --k: .96; --d: .7s; }
+.scene-deccan-man         { --x: 98%; --k: .98; --d: .75s; }
 .hero-logo-slot img, .hero-fly img { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 18px rgba(59, 10, 23, .25)); }
 .hero-fly { display: none; }
 .hero-mode .hero-fly { display: block; position: fixed; top: 0; left: 0; z-index: 101; transform-origin: 0 0; will-change: transform; }
@@ -686,13 +687,13 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   .hero { --ph: 128px; padding-top: calc(var(--header-h) + 28px); padding-bottom: calc(var(--ph) + 16px); }
   /* phones: a smaller scene of seven (Golconda and the pearls left out) */
   .scene-golconda-fort, .scene-pearls { display: none; }
-  .scene-charminar          { --x: 17%; }
-  .scene-qutb-shahi-tomb    { --x: 52%; --k: .7; }
-  .scene-chowmahalla-palace { --x: 85%; --k: .66; }
-  .scene-bangle-seller      { --x: 7%;  --k: .78; }
-  .scene-irani-chai         { --x: 36%; --k: .5; }
-  .scene-woman-with-food    { --x: 66%; --k: .8; }
-  .scene-deccan-man         { --x: 95%; --k: .78; }
+  .scene-charminar          { --x: 18%; --k: 1.15; }
+  .scene-qutb-shahi-tomb    { --x: 52%; --k: .82; }
+  .scene-chowmahalla-palace { --x: 84%; --k: .8; }
+  .scene-bangle-seller      { --x: 2%;  --k: 1; }
+  .scene-irani-chai         { --x: 36%; --k: .64; }
+  .scene-woman-with-food    { --x: 67%; --k: 1; }
+  .scene-deccan-man         { --x: 99%; --k: 1; }
   .hero-title { font-size: clamp(2.2rem, 11vw, 3.2rem); }
   .hero-ctas { gap: 14px 22px; }
   .hero-art { width: min(58%, 240px); margin-top: 22px; }
