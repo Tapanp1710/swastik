@@ -20,6 +20,8 @@ export async function api(path, { method = "GET", body, raw } = {}) {
   }
   let data = {};
   try { data = await res.json(); } catch { /* empty body */ }
+  // a sign-in that Supabase has ended (signed out elsewhere, expired): forget it here so the admin page shows the sign-in form
+  if (res.status === 401 && token) await supabase.auth.signOut({ scope: "local" }).catch(() => {});
   if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
   return data;
 }
