@@ -183,8 +183,8 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 @keyframes settle { from { transform: scale(1.15); } }
 
 /* ---------- Hero ---------- */
-.hero { position: relative; padding-top: calc(var(--header-h) + clamp(24px, 4vw, 56px)); padding-bottom: clamp(56px, 7vw, 96px); overflow: hidden; background: url("/patterns/muggu.webp") center / 640px auto, var(--orange); }
-.hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 18px; pointer-events: none;
+.hero { position: relative; padding-top: calc(var(--header-h) + clamp(24px, 4vw, 56px)); padding-bottom: calc(var(--ph) * .8); overflow: hidden; background: url("/patterns/muggu.webp") center / 640px auto, var(--orange); }
+.hero::after { content: ""; position: absolute; z-index: 3; left: 0; right: 0; bottom: -1px; height: 18px; pointer-events: none;
   background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='18'><path d='M0 18V10C3 10 5 4 10 4C15 4 17 10 20 10C23 10 25 4 30 4C35 4 37 10 40 10V18Z' fill='%23860024'/></svg>") bottom left / 40px 18px repeat-x; }
 .hero .eyebrow, .hero .eyebrow::before { color: var(--maroon-deep); }
 .hero .eyebrow::before { background: var(--magenta); height: 2px; }
@@ -217,28 +217,25 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .hero-frame::before { content: ""; position: absolute; inset: 12px; border-radius: inherit; border: 2px solid var(--magenta); pointer-events: none; }
 .hero-frame::after { content: ""; position: absolute; left: 50%; top: -34px; width: 56px; height: 56px; translate: -50% 0; background: url("/marigold.webp") center / contain no-repeat; filter: drop-shadow(0 4px 6px rgba(74, 2, 24, .35)); }
 .hero-logo-slot { width: 100%; }
-.hero-ill { position: absolute; z-index: 1; height: auto; pointer-events: none; filter: drop-shadow(0 12px 14px rgba(74, 2, 24, .3)); animation: rise 1s .5s var(--ease) both; }
-.hero-ill-charminar { left: -24%; bottom: 0; width: 48%; }
-.hero-ill-chai { right: -20%; bottom: 2%; width: 44%; animation-delay: .65s; }
-.hero-ill-golconda { z-index: -1; left: -34%; top: 4%; width: 62%; animation-delay: .35s; }   /* behind the frame */
-.hero-ill-tomb, .hero-ill-palace, .hero-ill-pearls, .hero-ill-woman { display: none; animation-delay: .8s; }
-@media (max-width: 767px) {   /* phones: small tomb and palace beside the arch top, the woman at the bottom right */
-  .hero-ill-tomb { display: block; left: 2%; top: 14px; width: 74px; }
-  .hero-ill-palace { display: block; right: 2%; top: 18px; width: 86px; }
-  .hero-ill-woman { display: block; right: 1%; bottom: 14px; width: 118px; }
+/* bottom: a Hyderabad street scene. --ph is its height; each picture is placed by its centre (--x) and sized as a
+   share of that height (--k). Landmarks stand behind, people and food overlap in front, all on the scalloped strip. */
+.hero { --ph: clamp(160px, 34vh, 340px); }
+.hero-inner { position: relative; z-index: 1; }
+.hero-scene { position: absolute; left: 0; right: 0; bottom: 0; height: var(--ph); z-index: 2; pointer-events: none; }
+.hero-scene img {
+  position: absolute; bottom: 4px; left: var(--x); translate: -50% 0; width: auto; height: calc(var(--ph) * var(--k, .7));
+  filter: drop-shadow(0 10px 14px rgba(74, 2, 24, .35)); animation: rise 1s var(--d, .5s) var(--ease) both;
 }
-@media (min-width: 768px) and (max-width: 1199px) {   /* tablets */
-  .hero-ill-tomb { display: block; left: 3%; top: 3%; width: 120px; }
-  .hero-ill-palace { display: block; right: 3%; top: 3%; width: 150px; }
-  .hero-ill-woman { display: block; right: 2%; bottom: 16px; width: 180px; }
-}
-@media (min-width: 1200px) {   /* desktop: tomb between the columns, palace top right, pearls and the woman at the bottom right */
-  .hero-ill-tomb { display: block; left: 45%; top: 2.5%; width: clamp(100px, 8.5vw, 140px); }
-  .hero-ill-palace { display: block; right: 2.5%; top: 5%; width: clamp(140px, 12vw, 200px); }
-  .hero-ill-pearls { display: block; right: 17%; bottom: 14px; width: clamp(110px, 9vw, 150px); animation-delay: .9s; }
-  .hero-ill-woman { display: block; right: 1.5%; bottom: 16px; width: clamp(150px, 14vw, 230px); animation-delay: .95s; }
-}
-@media (max-width: 767px) { .hero-ill-golconda { display: none; } }
+.scene-golconda-fort      { --x: 41%; --k: .66; --d: .3s; }
+.scene-charminar          { --x: 22%; --k: 1;   --d: .35s; }
+.scene-qutb-shahi-tomb    { --x: 59%; --k: .64; --d: .4s; }
+.scene-chowmahalla-palace { --x: 84%; --k: .62; --d: .45s; }
+.scene-bangle-seller, .scene-irani-chai, .scene-pearls, .scene-woman-with-food, .scene-deccan-man { z-index: 1; bottom: -10px; }
+.scene-bangle-seller      { --x: 8%;  --k: .74; --d: .55s; }
+.scene-irani-chai         { --x: 33%; --k: .46; --d: .6s; }
+.scene-pearls             { --x: 50%; --k: .44; --d: .65s; }
+.scene-woman-with-food    { --x: 71%; --k: .74; --d: .7s; }
+.scene-deccan-man         { --x: 94%; --k: .72; --d: .75s; }
 .hero-logo-slot img, .hero-fly img { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 18px rgba(59, 10, 23, .25)); }
 .hero-fly { display: none; }
 .hero-mode .hero-fly { display: block; position: fixed; top: 0; left: 0; z-index: 101; transform-origin: 0 0; will-change: transform; }
@@ -653,6 +650,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   .stat-grid { grid-template-columns: 1fr 1fr; }
   .order-detail { grid-template-columns: 1fr; gap: 0; }
   .hero-inner { grid-template-columns: 1fr; }
+  .hero { --ph: 200px; padding-bottom: calc(var(--ph) + 20px); }  /* one column: keep the whole scene below the buttons */
   .hero-art { width: min(54%, 330px); margin-top: 26px; }
   .story-grid, .about-intro { grid-template-columns: 1fr; }
   .story-figure, .about-figure { max-width: 420px; width: 80%; margin-inline: auto; }
@@ -685,7 +683,16 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   .header-actions { margin-left: auto; }
   .site-header .icon-btn { width: 40px; height: 40px; }
 
-  .hero { padding-top: calc(var(--header-h) + 28px); padding-bottom: 56px; }
+  .hero { --ph: 128px; padding-top: calc(var(--header-h) + 28px); padding-bottom: calc(var(--ph) + 16px); }
+  /* phones: a smaller scene of seven (Golconda and the pearls left out) */
+  .scene-golconda-fort, .scene-pearls { display: none; }
+  .scene-charminar          { --x: 17%; }
+  .scene-qutb-shahi-tomb    { --x: 52%; --k: .7; }
+  .scene-chowmahalla-palace { --x: 85%; --k: .66; }
+  .scene-bangle-seller      { --x: 7%;  --k: .78; }
+  .scene-irani-chai         { --x: 36%; --k: .5; }
+  .scene-woman-with-food    { --x: 66%; --k: .8; }
+  .scene-deccan-man         { --x: 95%; --k: .78; }
   .hero-title { font-size: clamp(2.2rem, 11vw, 3.2rem); }
   .hero-ctas { gap: 14px 22px; }
   .hero-art { width: min(58%, 240px); margin-top: 22px; }
@@ -747,13 +754,13 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 /* ---------- Desktop: each section fills the window ---------- */
 @media (min-width: 900px) and (min-height: 520px) {
   /* hero + ribbon make exactly one screen (ribbon is 59px) */
-  .hero { height: calc(100svh - 59px); min-height: 0; display: flex; align-items: center; padding-top: var(--header-h); padding-bottom: 18px; }
+  .hero { height: calc(100svh - 59px); min-height: 0; display: flex; align-items: center; padding-top: var(--header-h); padding-bottom: calc(var(--ph) * .74); }
   .hero-inner { width: 100%; }
   .eyebrow { margin-bottom: min(26px, 3vh); }
-  .hero-title { font-size: clamp(2.4rem, min(5.4vw, 9vh), 5.4rem); }
+  .hero-title { font-size: clamp(2.2rem, min(4.8vw, 7.4vh), 4.8rem); }
   .hero-lead { font-size: clamp(1rem, 2.2vh, 1.22rem); }
   .hero-ctas { margin-top: min(2em, 4vh); }
-  .hero-art { width: min(100%, 470px, calc((100svh - 150px) / 1.22)); }
+  .hero-art { width: min(100%, 440px, calc((100svh - 59px - var(--ph) * .74 - 56px) / 1.2)); }
   .shop { min-height: 100svh; }
   .story { min-height: 100svh; display: flex; align-items: center; padding-block: calc(var(--header-h) + 12px) 28px; }
   .cta { min-height: 0; max-height: 50svh; }

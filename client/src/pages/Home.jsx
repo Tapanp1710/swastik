@@ -10,6 +10,12 @@ import FlipWord from "../components/FlipWord.jsx";
 const TELUGU = ["తెలుగు", "Telugu"]; // stable array: FlipWord restarts its timer when this changes
 
 
+// back row first (landmarks), then the front row (people and food); positions and sizes are in styles.css (.hero-scene)
+const SCENE = [
+  ["golconda-fort", 384, 285], ["charminar", 384, 350], ["qutb-shahi-tomb", 384, 344], ["chowmahalla-palace", 384, 283],
+  ["bangle-seller", 384, 343], ["irani-chai", 384, 271], ["pearls", 384, 311], ["woman-with-food", 384, 362], ["deccan-man", 384, 364]
+];
+
 const RIBBON = ["Made with love, jaggery & sesame", "Ships across India", null /* free delivery, from the shop settings */, "Made by hand in Hyderabad", "No preservatives"];
 
 const POINTS = [
@@ -70,16 +76,13 @@ export default function Home() {
     <div className="home">
       <section className="hero" id="top" ref={heroRef}>
         <div className="hero-inner container">
-          {/* logo in a Deccan arch frame, with Hyderabad illustrations (decorative) */}
+          {/* logo in a Deccan arch frame */}
           <div className="hero-art">
-            <img className="hero-ill hero-ill-golconda" src="/illustrations/golconda-fort.webp" alt="" aria-hidden="true" width="420" height="312" />
             <div className="hero-frame">
               <div className="hero-logo-slot" ref={slotRef}>
                 <img src="/logo-lg.webp" alt={SITE.brand} width="633" height="480" fetchpriority="high" />
               </div>
             </div>
-            <img className="hero-ill hero-ill-charminar" src="/illustrations/charminar.webp" alt="" aria-hidden="true" width="420" height="383" />
-            <img className="hero-ill hero-ill-chai" src="/illustrations/irani-chai.webp" alt="" aria-hidden="true" width="360" height="254" />
           </div>
           <div className="hero-copy">
             <p className="eyebrow">Norurey · నోరూరే · Homemade in Hyderabad</p>
@@ -95,11 +98,10 @@ export default function Home() {
             </div>
           </div>
         </div>
-        {/* more Hyderabad around the edges; which ones show depends on the screen size (styles.css) */}
-        <img className="hero-ill hero-ill-tomb" src="/illustrations/qutb-shahi-tomb.webp" alt="" aria-hidden="true" width="300" height="269" />
-        <img className="hero-ill hero-ill-palace" src="/illustrations/chowmahalla-palace.webp" alt="" aria-hidden="true" width="360" height="265" />
-        <img className="hero-ill hero-ill-pearls" src="/illustrations/pearls.webp" alt="" aria-hidden="true" width="300" height="243" />
-        <img className="hero-ill hero-ill-woman" src="/illustrations/woman-with-food.webp" alt="" aria-hidden="true" width="360" height="339" />
+        {/* a Hyderabad street scene along the bottom: landmarks behind, people and food in front (decorative) */}
+        <div className="hero-scene" aria-hidden="true">
+          {SCENE.map(([name, w, h]) => <img key={name} className={"scene-" + name} src={`/illustrations/${name}.webp`} alt="" width={w} height={h} />)}
+        </div>
       </section>
 
       {/* the big logo that flies into the header as you scroll (see useHeroLogo) */}
