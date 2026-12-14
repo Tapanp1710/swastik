@@ -23,24 +23,3 @@ export function useReveal() {
     return () => { io.disconnect(); mo.disconnect(); root.classList.remove("motion"); };
   }, []);
 }
-
-/* Gentle parallax: sets --py (px) on the element from its position in the viewport. Direct DOM writes in
-   requestAnimationFrame, so scrolling doesn't re-render React. */
-export function useParallax(ref, strength = 0.08) {
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || reduced()) return;
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const r = el.getBoundingClientRect();
-      const offset = (r.top + r.height / 2 - window.innerHeight / 2) * -strength;
-      el.style.setProperty("--py", offset.toFixed(1) + "px");
-    };
-    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); cancelAnimationFrame(frame); };
-  }, [ref, strength]);
-}

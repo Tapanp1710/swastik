@@ -1,15 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParallax } from "../lib/motion.js";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { setMeta, setJsonLd, productTitle, productDesc, productLd, ORIGIN } from "../lib/seo.js";
 import { useShop, buyNow } from "../context/ShopContext.jsx";
-import { waHref, formatPrice } from "../config.js";
+import { waHref, formatPrice, SITE } from "../config.js";
 import ProductCard from "../components/ProductCard.jsx";
 import ProductModal from "../components/ProductModal.jsx";
 import FlipWord from "../components/FlipWord.jsx";
 
 const TELUGU = ["Telugu", "తెలుగు"]; // stable array: FlipWord restarts its timer when this changes
-const HERO_MAIN = ["laddulu", "ariselu", "nuvvula-laddu", "garjalu"]; // cross-fading centre circle
 
 
 const RIBBON = ["Made by hand in Hyderabad", "No preservatives", "Small fresh batches", "Ghee, jaggery & sesame", "Ships across India"];
@@ -23,17 +21,9 @@ const POINTS = [
 export default function Home() {
   const { products, add, toast, openCart, shipping } = useShop();
   const ribbon = [...RIBBON, shipping.fee ? `Free delivery from ${formatPrice(shipping.freeAbove)}` : "Free delivery"];
-  const heroArt = useRef(null);
-  useParallax(heroArt, 0.06);
-  const heroPic = (id) => products.find((x) => x.id === id)?.image;
-  // centre circle slowly cross-fades through the sweets
-  const mainPics = HERO_MAIN.map(heroPic).filter(Boolean);
-  const [slide, setSlide] = useState(0);
-  useEffect(() => {
-    if (mainPics.length < 2 || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => setSlide((n) => (n + 1) % mainPics.length), 4500);
-    return () => clearInterval(t);
-  }, [mainPics.length]);
+  const heroPic = (id) => products.find((x) => x.id === id)?.image; // story section photo
+  const heroRef = useRef(null), slotRef = useRef(null), flyRef = useRef(null);
+  useHeroLogo(heroRef, slotRef, flyRef);
   useShop().contact; // re-render when the shop's WhatsApp number loads
   const navigate = useNavigate();
 
@@ -78,8 +68,11 @@ export default function Home() {
 
   return (
     <div className="home">
-      <section className="hero" id="top">
+      <section className="hero" id="top" ref={heroRef}>
         <div className="hero-inner container">
+          <div className="hero-logo-slot" ref={slotRef}>
+            <img src="/logo-lg.webp" alt={SITE.brand} width="633" height="480" fetchpriority="high" />
+          </div>
           <div className="hero-copy">
             <p className="eyebrow">Norurey · నోరూరే · Homemade in Hyderabad</p>
             <h1 className="hero-title">
@@ -93,17 +86,13 @@ export default function Home() {
               {waHref() && <a href={waHref("Hi Norurey!")} className="link-arrow" target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>}
             </div>
           </div>
-          <div className="hero-visual" ref={heroArt} aria-hidden="true">
-            <span className="hero-ring" />
-            <figure className="hero-main">
-              {mainPics.map((src, i) => <img key={src} src={src} alt="" className={i === slide ? "is-on" : ""} fetchpriority={i === 0 ? "high" : undefined} />)}
-            </figure>
-            {heroPic("murukulu") && <figure className="hero-orb hero-orb-a"><img src={heroPic("murukulu")} alt="" /></figure>}
-            {heroPic("sakinalu") && <figure className="hero-orb hero-orb-b"><img src={heroPic("sakinalu")} alt="" /></figure>}
-            <img className="hero-stamp" src="/logo.webp" alt="" width="211" height="160" />
-          </div>
         </div>
       </section>
+
+      {/* the big logo that flies into the header as you scroll (see useHeroLogo) */}
+      <Link to="/" className="hero-fly" ref={flyRef} aria-hidden="true" tabIndex={-1}>
+        <img src="/logo-lg.webp" alt="" width="633" height="480" />
+      </Link>
 
       {/* ribbon: the promises, scrolling (listed twice so the loop is seamless; the copy is hidden from screen readers) */}
       <div className="ribbon" aria-label="Why Norurey">
@@ -180,4 +169,45 @@ export default function Home() {
       )}
     </div>
   );
+}
+
+/* Home hero: no top bar at first, a big logo on the left. Scrolling down shrinks the logo and flies it into its place
+   in the top bar while the bar slides in. Direct DOM writes in requestAnimationFrame (no React re-renders while
+   scrolling). With reduced motion (or no JS) the hero just shows the big logo and the bar stays as on other pages. */
+function useHeroLogo(heroRef, slotRef, flyRef) {
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const root = document.documentElement, header = document.querySelector(".site-header");
+    const hero = heroRef.current, slot = slotRef.current, fly = flyRef.current;
+    if (!header || !hero || !slot || !fly) return;
+    root.classList.add("hero-mode");
+    const clamp = (v) => Math.min(1, Math.max(0, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const p = clamp(window.scrollY / Math.max(160, hero.offsetHeight * 0.55)); // 0 at the top, 1 once docked
+      const e = p * p * (3 - 2 * p);                                                 // smoothstep
+      const hp = clamp((p - 0.45) / 0.55);                                           // the bar slides in during the second half
+      const shift = (hp - 1) * (header.offsetHeight + 8);
+      header.style.top = shift + "px";
+      header.style.opacity = hp;
+      header.style.visibility = hp > 0 ? "" : "hidden";
+      const s = slot.getBoundingClientRect(), t = header.querySelector(".brand-logo").getBoundingClientRect();
+      if (!s.width) return;
+      const ty = t.top - shift; // where the bar's logo sits once the bar is fully in
+      fly.style.width = s.width + "px";
+      fly.style.transform = `translate(${lerp(s.left, t.left, e)}px, ${lerp(s.top, ty, e)}px) scale(${lerp(1, t.width / s.width, e)})`;
+      root.classList.toggle("logo-docked", p >= 1);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); cancelAnimationFrame(frame);
+      root.classList.remove("hero-mode", "logo-docked");
+      Object.assign(header.style, { top: "", opacity: "", visibility: "" });
+    };
+  }, [heroRef, slotRef, flyRef]);
 }
