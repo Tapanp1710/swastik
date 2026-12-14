@@ -6,10 +6,10 @@ const BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
 // body: JSON; raw: a Blob sent as-is with its own type (photo uploads)
 export async function api(path, { method = "GET", body, raw } = {}) {
-  let res;
+  let res, token;
   try {
     // signed in: send the Supabase access token (getSession refreshes it when it has expired)
-    const token = supabase && (await supabase.auth.getSession()).data.session?.access_token;
+    token = supabase && (await supabase.auth.getSession()).data.session?.access_token;
     res = await fetch(BASE + "/api" + path, {
       method,
       headers: { ...(body && { "Content-Type": "application/json" }), ...(raw && { "Content-Type": raw.type }), ...(token && { Authorization: "Bearer " + token }) },
