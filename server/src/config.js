@@ -19,9 +19,10 @@ export const config = {
   // Admins sign in with an emailed link; only these addresses get the admin portal.
   adminEmails: list(env.ADMIN_EMAILS).map((e) => e.toLowerCase()),
   razorpay: {
-    keyId: env.RAZORPAY_KEY_ID || "",
-    keySecret: env.RAZORPAY_KEY_SECRET || "",
-    webhookSecret: env.RAZORPAY_WEBHOOK_SECRET || ""
+    // trimmed: a space or line break pasted along with a key makes Razorpay reject it
+    keyId: (env.RAZORPAY_KEY_ID || "").trim(),
+    keySecret: (env.RAZORPAY_KEY_SECRET || "").trim(),
+    webhookSecret: (env.RAZORPAY_WEBHOOK_SECRET || "").trim()
   },
   whatsapp: {
     token: env.WHATSAPP_TOKEN || "",
