@@ -221,8 +221,6 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
    corner, two marigold garlands (each ending in a lotus) hanging from the top. Behind the content, clear of the text. */
 .hero-sides { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .side-arch { position: absolute; right: -9%; top: 11%; height: 54%; width: auto; transform: scaleX(-1); filter: drop-shadow(0 16px 20px rgba(74, 2, 24, .4)); animation: rise 1s .3s var(--ease) both; }
-/* sugarcane stands behind the logo frame, its stalks and leaves peeking out on the frame's right */
-.hero-cane { position: absolute; z-index: -1; right: -17%; bottom: 10%; height: 88%; width: auto; filter: drop-shadow(0 12px 14px rgba(74, 2, 24, .3)); animation: rise 1s .2s var(--ease) both; }
 .side-muggu { position: absolute; right: -38px; top: -34px; width: 140px; height: auto; opacity: .9; }
 .garland {
   position: absolute; top: -4px; width: 30px; translate: -50% 0;
@@ -232,6 +230,9 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .garland::after { content: ""; position: absolute; left: 50%; bottom: -24px; width: 34px; height: 26px; translate: -50% 0; background: url("/lotus.webp") center / contain no-repeat; }
 .garland.g3 { left: 92.6%; height: 34%; animation-delay: .3s; }
 .garland.g4 { left: 97%; height: 52%; }
+@media (min-width: 900px) and (max-width: 1199px) {   /* small laptops: two columns leave no room on the right for the window */
+  .side-arch, .side-muggu, .garland.g3 { display: none; }
+}
 @media (max-width: 899px) {   /* tablets: content is one column, so the side pieces stay beside the logo frame */
   .side-arch { top: 80px; height: 300px; right: -60px; }
   .garland.g4 { height: 340px; }
@@ -239,7 +240,6 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 }
 @media (max-width: 767px) {   /* phones: one garland and the corner muggu */
   .side-arch, .garland.g3 { display: none; }
-  .hero-cane { right: -20%; }
   .garland { width: 22px; background-size: 22px 22px; }
   .garland::after { width: 26px; height: 20px; bottom: -18px; }
   .garland.g4 { left: 94%; height: 242px; }
@@ -255,17 +255,15 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   position: absolute; bottom: calc(var(--ph) * -.1); left: var(--x); translate: -50% 0; width: auto; height: calc(var(--ph) * var(--k, .7));
   filter: drop-shadow(0 10px 14px rgba(74, 2, 24, .35)); animation: rise 1s var(--d, .5s) var(--ease) both;
 }
-.scene-golconda-fort      { --x: 36%; --k: .78; --d: .3s; }
-.scene-buddha-hussain-sagar { --x: 50%; --k: .92; --d: .32s; }
+.scene-golconda-fort      { --x: 41%; --k: .78; --d: .3s; }
 .scene-charminar          { --x: 21%; --k: 1.12; --d: .35s; }
-.scene-qutb-shahi-tomb    { --x: 63%; --k: .76; --d: .4s; }
+.scene-qutb-shahi-tomb    { --x: 59%; --k: .76; --d: .4s; }
 .scene-chowmahalla-palace { --x: 83%; --k: .76; --d: .45s; }
 /* the front row sinks lower and runs off the left and right edges of the window, as if the street carries on */
-.scene-bangle-seller, .scene-irani-chai, .scene-pearls, .scene-bathukamma, .scene-woman-with-food, .scene-deccan-man { z-index: 1; bottom: calc(var(--ph) * -.2); }
+.scene-bangle-seller, .scene-irani-chai, .scene-pearls, .scene-woman-with-food, .scene-deccan-man { z-index: 1; bottom: calc(var(--ph) * -.2); }
 .scene-bangle-seller      { --x: 3%;  --k: .98; --d: .55s; }
-.scene-irani-chai         { --x: 30%; --k: .62; --d: .6s; }
-.scene-pearls             { --x: 43%; --k: .58; --d: .65s; }
-.scene-bathukamma         { --x: 57%; --k: .62; --d: .68s; }
+.scene-irani-chai         { --x: 32%; --k: .62; --d: .6s; }
+.scene-pearls             { --x: 50%; --k: .6;  --d: .65s; }
 .scene-woman-with-food    { --x: 70%; --k: .96; --d: .7s; }
 .scene-deccan-man         { --x: 98%; --k: .98; --d: .75s; }
 .hero-logo-slot img, .hero-fly img { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 18px rgba(59, 10, 23, .25)); }
@@ -717,8 +715,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 
   .hero { --ph: 128px; padding-top: calc(var(--header-h) + 28px); padding-bottom: calc(var(--ph) + 16px); }
   /* phones: a smaller scene of seven (Golconda and the pearls left out) */
-  .scene-golconda-fort, .scene-pearls, .scene-qutb-shahi-tomb, .scene-bathukamma { display: none; }
-  .scene-buddha-hussain-sagar { --x: 51%; --k: 1.1; }
+  .scene-golconda-fort, .scene-pearls { display: none; }
   .scene-charminar          { --x: 18%; --k: 1.15; }
   .scene-qutb-shahi-tomb    { --x: 52%; --k: .82; }
   .scene-chowmahalla-palace { --x: 84%; --k: .8; }
