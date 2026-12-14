@@ -1,0 +1,5 @@
+Fonts in this folder (unmodified, converted to WOFF for the web) are licensed under the SIL Open Font License 1.1
+(https://openfontlicense.org):
+- Adumu: Copyright (c) 2017, Kyle Hathcoat, with Reserved Font Name "Adumu".
+- Glacial Indifference: Copyright (c) 2015, Alfredo Marco Pradil, with Reserved Font Name "Glacial Indifference".
+Ravi Prakash (Telugu) is loaded from Google Fonts (also SIL OFL 1.1).

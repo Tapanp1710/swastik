@@ -65,7 +65,7 @@ export default function Checkout() {
         description: "Homemade Telugu food",
         one_click_checkout: true,
         show_coupons: false,
-        theme: { color: "#F57621", backdrop_color: "rgba(59, 10, 23, 0.6)" },
+        theme: { color: "#F77622", backdrop_color: "rgba(59, 10, 23, 0.6)" },
         handler: async (resp) => {
           try {
             const v = await api("/payments/verify", { method: "POST", body: { orderId: res.order.id, ...resp } });
@@ -92,7 +92,7 @@ export default function Checkout() {
         {closeX}
         <div className="success-card co-panel">
           <svg className="tick" viewBox="0 0 52 52" aria-hidden="true">
-            <circle cx="26" cy="26" r="24" fill="#F57621" />
+            <circle cx="26" cy="26" r="24" fill="#F77622" />
             <path className="tick-path" d="M15 27l7 7 15-16" fill="none" stroke="#FFF7EF" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="60" />
           </svg>
           <h1>Thank you, {done.customerName.split(" ")[0]}!</h1>

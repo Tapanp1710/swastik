@@ -91,6 +91,11 @@ Tests: `npm test -w server`.
 - Per-IP rate limits on the contact form, order creation and payment checks.
 - Content-Security-Policy, HSTS, no framing, `nosniff`. `npm audit`: 0 known vulnerabilities (Dec 2026).
 
+## Brand (from "Norurey brand kit.pdf")
+- Colours (CSS variables in `client/src/styles.css`): Blush Pink #FFD0E5, Hot Pink #EF0065, Deep Burgundy #860024, Tangerine Orange #F77622, Marigold Yellow #FFC702, Olive Gold #C8B740, Deep Olive Green #454411.
+- Fonts: Adumu (English headings) and Glacial Indifference (text), self-hosted in `client/public/fonts` (SIL OFL); Ravi Prakash (Telugu) from Google Fonts.
+- Logos: wide badge `logo.webp` / `logo-lg.webp` / `logo.png`; short "నో" logo for the tab and app icons (`favicon*`, `icon-*`, `apple-touch-icon.png`) and the Razorpay checkout; `og-image.png` is the badge on marigold. Patterns: `patterns/muggu*.webp`, `patterns/flowers.webp`; flowers `lotus.webp`, `marigold.webp`.
+
 ## Customise
 - Contact details, WhatsApp number: Admin → Settings
 - Shipping rules: `FREE_SHIPPING_ABOVE`, `SHIPPING_FEE` in `server/.env`

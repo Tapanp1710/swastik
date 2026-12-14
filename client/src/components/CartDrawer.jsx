@@ -8,10 +8,10 @@ import FoodArt from "./FoodArt.jsx";
 export function EmptyJar() {
   return (
     <svg viewBox="0 0 80 100" aria-hidden="true">
-      <rect x="22" y="8" width="36" height="12" rx="3" fill="#C8094E" />
-      <path d="M18 24h44c4 0 6 3 6 7v56c0 5-4 9-9 9H21c-5 0-9-4-9-9V31c0-4 2-7 6-7z" fill="#FFF7EF" stroke="#F57621" strokeWidth="2" />
-      <rect x="12" y="46" width="56" height="24" rx="3" fill="#F57621" />
-      <text x="40" y="62" textAnchor="middle" fontSize="9" fontWeight="700" fill="#FFCFE5">Norurey</text>
+      <rect x="22" y="8" width="36" height="12" rx="3" fill="#EF0065" />
+      <path d="M18 24h44c4 0 6 3 6 7v56c0 5-4 9-9 9H21c-5 0-9-4-9-9V31c0-4 2-7 6-7z" fill="#FFF7EF" stroke="#F77622" strokeWidth="2" />
+      <rect x="12" y="46" width="56" height="24" rx="3" fill="#F77622" />
+      <text x="40" y="62" textAnchor="middle" fontSize="9" fontWeight="700" fill="#FFD0E5">Norurey</text>
     </svg>
   );
 }
