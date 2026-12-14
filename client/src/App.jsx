@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { useEffect } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useReveal } from "./lib/motion.js";
 import { ShopProvider } from "./context/ShopContext.jsx";
 import { ScrollProvider } from "./context/ScrollContext.jsx";
@@ -14,8 +15,27 @@ import Track from "./pages/Track.jsx";
 import Admin from "./pages/Admin.jsx";
 import Policy from "./pages/Policy.jsx";
 
+// Shortcut for the shop owner: typing 81720 anywhere (outside form fields) opens the admin portal.
+// Not a security measure: the admin portal still asks for the admin sign-in.
+const ADMIN_CODE = "81720";
+function useAdminShortcut() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    let typed = "";
+    const onKey = (e) => {
+      const t = e.target;
+      if (e.ctrlKey || e.metaKey || e.altKey || t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      typed = (typed + e.key).slice(-ADMIN_CODE.length);
+      if (typed === ADMIN_CODE) { typed = ""; navigate("/admin"); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navigate]);
+}
+
 export default function App() {
   useReveal();
+  useAdminShortcut();
   const { pathname } = useLocation();
   // product pop-ups (/products/x) stay on the home page; other routes fade in
   const page = pathname.startsWith("/products/") ? "/" : pathname;
