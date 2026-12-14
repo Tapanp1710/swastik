@@ -15,21 +15,35 @@ import Track from "./pages/Track.jsx";
 import Admin from "./pages/Admin.jsx";
 import Policy from "./pages/Policy.jsx";
 
-// Shortcut for the shop owner: typing 81720 anywhere (outside form fields) opens the admin portal.
+// Shortcut for the shop owner: typing 81720 anywhere (outside form fields) opens the admin portal; on phones (no
+// keyboard) tapping the header logo 5 times within 3 seconds does the same.
 // Not a security measure: the admin portal still asks for the admin sign-in.
 const ADMIN_CODE = "81720";
+const TAPS = 5, TAP_WINDOW = 3000;
 function useAdminShortcut() {
   const navigate = useNavigate();
   useEffect(() => {
-    let typed = "";
+    let typed = "", taps = [];
     const onKey = (e) => {
       const t = e.target;
       if (e.ctrlKey || e.metaKey || e.altKey || t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
       typed = (typed + e.key).slice(-ADMIN_CODE.length);
       if (typed === ADMIN_CODE) { typed = ""; navigate("/admin"); }
     };
+    // A single tap on the logo still goes home, after a short pause so quick repeat taps can stay on the page and count.
+    let home = 0;
+    const onClick = (e) => {
+      if (!e.target.closest?.(".site-header .brand, .hero-fly") || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();                                                // the logo's own link waits (see below)
+      const now = Date.now();
+      taps = [...taps.filter((t) => now - t < TAP_WINDOW), now];
+      clearTimeout(home);
+      if (taps.length >= TAPS) { taps = []; navigate("/admin"); return; }
+      home = setTimeout(() => { navigate("/"); window.scrollTo(0, 0); }, 450);
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.addEventListener("click", onClick, true);   // capture: runs before the logo's own link to the home page
+    return () => { clearTimeout(home); window.removeEventListener("keydown", onKey); document.removeEventListener("click", onClick, true); };
   }, [navigate]);
 }
 
