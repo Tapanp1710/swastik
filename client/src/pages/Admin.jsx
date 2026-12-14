@@ -72,7 +72,7 @@ function AdminApp() {
   const [ordersRev, setOrdersRev] = useState(0);
   useEffect(() => {
     if (!supabase) return;
-    const ch = supabase.channel("norure-admin")
+    const ch = supabase.channel("norurey-admin")
       .on("broadcast", { event: "order" }, () => { reloadSummary(); setOrdersRev((n) => n + 1); })
       .subscribe();
     return () => { supabase.removeChannel(ch); };
@@ -272,7 +272,7 @@ function exportCsv(orders) {
   const rows = orders.map((o) => cols.map((c) => cell(c === "items" ? items(o) : o[c])).join(","));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["﻿" + [cols.join(","), ...rows].join("\n")], { type: "text/csv" }));
-  a.download = `norure-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `norurey-orders-${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
 }

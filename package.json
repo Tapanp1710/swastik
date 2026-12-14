@@ -1,9 +1,9 @@
 {
-  "name": "norure",
+  "name": "norurey",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "NORURE — React storefront + Node.js API + Supabase",
+  "description": "Norurey — React storefront + Node.js API + Supabase",
   "workspaces": [
     "client",
     "server"

@@ -61,7 +61,7 @@ export const notifyChannels = async () => (await channels()).filter(([, on]) => 
 
 // Tells any open admin portal "a new order is in" (Supabase Realtime broadcast). No order data is sent:
 // the portal reloads it through the signed-in admin API.
-export const ADMIN_CHANNEL = "norure-admin";
+export const ADMIN_CHANNEL = "norurey-admin";
 async function pingAdmins() {
   const { url, serviceKey, anonKey } = config.supabase;
   const key = serviceKey || anonKey;
