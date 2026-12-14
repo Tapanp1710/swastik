@@ -1,4 +1,4 @@
-import { Router } from "express";
+import express, { Router } from "express";
 import crypto from "node:crypto";
 import Razorpay from "razorpay";
 import { config, paymentsLive, magicCod } from "../config.js";
@@ -173,24 +173,25 @@ router.post("/payments/webhook", async (req, res, next) => {
 
 /* ---------- Magic Checkout: Razorpay asks us for delivery options for the customer's pincode ----------
    Configured in Razorpay Dashboard → Magic Checkout → Shipping Setup → API → https://norurey.in/api/magic/shipping-info */
-router.all("/magic/shipping-info", limit(120, TEN_MIN), async (req, res, next) => {
+// We deliver everywhere, so every address is serviceable. Accepts the body whatever content type Razorpay sends.
+router.all("/magic/shipping-info", limit(600, TEN_MIN), express.json({ type: () => true, limit: "64kb" }), async (req, res, next) => {
   try {
-    const b = req.body || {};
-    const rzId = clean(b.razorpay_order_id, 40);
-    const order = rzId && await getOrderByPaymentOrderId(rzId.startsWith("order_") ? rzId : "order_" + rzId);
+    let b = req.body || {};
+    if (typeof b === "string") try { b = JSON.parse(b); } catch { b = {}; }
+    const rzId = clean(b.razorpay_order_id || b.order_id, 40);
+    const order = rzId && await getOrderByPaymentOrderId(rzId.startsWith("order_") ? rzId : "order_" + rzId).catch(() => null);
     const fee = order ? shippingFor(order.subtotal) : config.shipping.fee;
-    const addresses = (Array.isArray(b.addresses) ? b.addresses : []).slice(0, 20).map((a) => {
-      const zipcode = clean(a?.zipcode, 10), country = clean(a?.country, 2) || "IN";
-      const serviceable = country === "IN" && /^[1-9]\d{5}$/.test(zipcode);
-      return {
-        id: clean(a?.id, 40), zipcode, country,
-        shipping_methods: [{
-          id: "standard", name: "Standard delivery (3–6 working days)",
-          description: fee ? `Free on orders of ₹${config.shipping.freeAbove} or more` : "Free delivery",
-          serviceable, shipping_fee: fee * 100, cod: serviceable && magicCod, cod_fee: 0
-        }]
-      };
-    });
+    const list = Array.isArray(b.addresses) ? b.addresses : [];
+    // only pincodes and countries are logged (no names, phones or emails)
+    console.log("[magic] shipping-info", req.method, req.get("content-type"), JSON.stringify(list.map((a) => [a?.zipcode, a?.country])));
+    const addresses = list.slice(0, 20).map((a) => ({
+      id: a?.id ?? "0", zipcode: a?.zipcode ?? "", state_code: a?.state_code ?? "", country: a?.country || "IN",
+      shipping_methods: [{
+        id: "standard", name: "Standard delivery (3–6 working days)",
+        description: fee ? `Free on orders of ₹${config.shipping.freeAbove} or more` : "Free delivery",
+        serviceable: true, shipping_fee: fee * 100, cod: magicCod, cod_fee: 0
+      }]
+    }));
     res.json({ addresses });
   } catch (e) { next(e); }
 });

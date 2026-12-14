@@ -31,11 +31,13 @@ test("tracking an unknown order says not found", async () => {
   assert.equal((await post("/track", { orderNumber: "NOR-261214-ABCDEF", phone: "9876543210" })).status, 404);
 });
 
-test("Magic Checkout shipping API answers per pincode", async () => {
-  const d = await (await post("/magic/shipping-info", { razorpay_order_id: "x", addresses: [{ id: "0", zipcode: "500016", country: "IN" }, { id: "1", zipcode: "12", country: "IN" }] })).json();
-  assert.equal(d.addresses[0].shipping_methods[0].serviceable, true);
+test("Magic Checkout shipping API delivers to every address, whatever the content type", async () => {
+  const body = { razorpay_order_id: "x", addresses: [{ id: "0", zipcode: "500016", country: "in" }, { id: "1", zipcode: 110001, country: "IN" }] };
+  const d = await (await post("/magic/shipping-info", body)).json();
+  assert.deepEqual(d.addresses.map((a) => a.shipping_methods[0].serviceable), [true, true]);
   assert.equal(d.addresses[0].shipping_methods[0].shipping_fee, 6000); // paise
-  assert.equal(d.addresses[1].shipping_methods[0].serviceable, false);
+  const t = await (await fetch(base + "/magic/shipping-info", { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(body) })).json();
+  assert.equal(t.addresses.length, 2);
 });
 
 test("the old demo payment endpoint is gone", async () => {
