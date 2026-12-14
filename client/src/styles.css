@@ -132,10 +132,18 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .site-header {
   position: fixed; inset: 0 0 auto; z-index: 100; height: var(--header-h);
   display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 var(--gutter);
-  background: rgba(255, 242, 248, .94); backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px);
-  border-bottom: 3px solid var(--orange); transition: box-shadow .3s, background .3s;
+  border-bottom: 3px solid var(--orange); transition: box-shadow .3s;
 }
-.site-header.is-scrolled { box-shadow: var(--shadow); background: rgba(255, 242, 248, .97); }
+/* translucent frosted glass. On a pseudo-element, not the header itself: a backdrop-filter on the header would trap
+   the phone menu (position: fixed) inside it */
+.site-header::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: rgba(255, 242, 248, .55); backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px);
+  transition: background .3s;
+}
+.site-header.is-scrolled { box-shadow: 0 10px 30px -22px rgba(59, 10, 23, .45); }
+.site-header.is-scrolled::before { background: rgba(255, 242, 248, .68); }
+.site-header.menu-open::before { background: var(--ivory); }
 .brand { display: inline-flex; align-items: center; gap: 12px; line-height: 1.15; }
 .brand-logo { display: block; height: 44px; width: auto; transition: transform .4s var(--ease); }
 .brand:hover .brand-logo { transform: rotate(-4deg) scale(1.04); }
@@ -638,9 +646,11 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   .menu-open .nav a:nth-child(3) { transition-delay: .12s; }
   .menu-open .nav a:nth-child(4) { transition-delay: .18s; }
   .menu-btn { display: flex; }
+  /* phones: menu left, logo centred, cart right */
+  .brand { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  .menu-btn { position: absolute; left: calc(var(--gutter) - 12px); top: 50%; transform: translateY(-50%); }
+  .header-actions { margin-left: auto; }
   .site-header .icon-btn { width: 40px; height: 40px; }
-  /* no blur on phones: backdrop-filter would make the header the containing block of the full-screen menu */
-  .site-header { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--ivory); }
 
   .hero { padding-top: calc(var(--header-h) + 28px); padding-bottom: 56px; }
   .hero-title { font-size: clamp(2.2rem, 11vw, 3.2rem); }
