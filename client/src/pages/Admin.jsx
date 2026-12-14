@@ -526,6 +526,7 @@ function Settings() {
   };
 
   return (
+    <>
     <form className="settings-grid" onSubmit={save}>
       <section className="co-panel">
         <h2>WhatsApp alerts for new orders</h2>
@@ -551,6 +552,38 @@ function Settings() {
         <button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
         {msg.save && <p className="muted small">{msg.save}</p>}
       </section>
+    </form>
+    <AdminPassword />
+    </>
+  );
+}
+
+/* Password for the admin sign-in (Supabase Auth stores it hashed; it never reaches our server or database tables). */
+function AdminPassword() {
+  const [pw, setPw] = useState({ a: "", b: "" });
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const save = async (e) => {
+    e.preventDefault();
+    if (pw.a.length < 8) return setMsg("Use at least 8 characters.");
+    if (pw.a !== pw.b) return setMsg("The two passwords don't match.");
+    setBusy(true); setMsg("");
+    const { error } = await supabase.auth.updateUser({ password: pw.a });
+    setBusy(false);
+    if (error) return setMsg(/different|same/i.test(error.message) ? "That's already your password." : error.message);
+    setPw({ a: "", b: "" });
+    setMsg("Password saved. Next time, sign in with your email and this password.");
+  };
+  return (
+    <form className="co-panel settings-pw" onSubmit={save}>
+      <h2>Admin password</h2>
+      <p className="muted small">Sign in at norurey.in/login with your admin email and this password. Forgot it? The sign-in page can still email you a one-time link.</p>
+      <div className="field-row">
+        <label className="field"><span>New password</span><input type="password" autoComplete="new-password" value={pw.a} onChange={(e) => setPw((x) => ({ ...x, a: e.target.value }))} /></label>
+        <label className="field"><span>Repeat new password</span><input type="password" autoComplete="new-password" value={pw.b} onChange={(e) => setPw((x) => ({ ...x, b: e.target.value }))} /></label>
+      </div>
+      <button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Save password"}</button>
+      {msg && <p className="muted small">{msg}</p>}
     </form>
   );
 }

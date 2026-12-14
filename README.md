@@ -51,7 +51,7 @@ Customers don't need accounts (guest checkout, like most Indian D2C shops).
 
 Customers track orders at `/track` with the order number and phone. Limit: 10 checkouts per 10 minutes per connection.
 
-**Admin sign-in** is an emailed one-time link (Supabase's built-in email, which delivers to the Supabase org's team members, so the admin email must be a team member or a custom SMTP must be set up). Public sign-ups are off; admins are created in Supabase → Authentication → Users → Invite. Phone sign-in is switched off (the `send_sms_hook` function only replies "not available").
+**Admin sign-in** is email + password (the password is set in Admin → Settings → Admin password and stored hashed by Supabase Auth). "Forgot password?" falls back to an emailed one-time link (Supabase's built-in email, which delivers to the Supabase org's team members, so the admin email must be a team member or a custom SMTP must be set up). Public sign-ups are off; admins are created in Supabase → Authentication → Users → Invite. Phone sign-in is switched off (the `send_sms_hook` function only replies "not available").
 
 ## Razorpay Magic Checkout
 1. Get the Razorpay account activated (KYC + website), add `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` in Vercel.
