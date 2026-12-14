@@ -41,7 +41,7 @@ export default function FlipWord({ words }) {
 
   return (
     <span className="flip-word" aria-label={words[0]} role="text">
-      <span aria-hidden="true">{text}</span>
+      <span aria-hidden="true" data-script={/[ఀ-౿]/.test(text) ? "te" : undefined}>{text}</span>
       <span className={"caret" + (typing ? " is-on" : "")} aria-hidden="true" />
     </span>
   );

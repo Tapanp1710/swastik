@@ -7,10 +7,10 @@ import ProductCard from "../components/ProductCard.jsx";
 import ProductModal from "../components/ProductModal.jsx";
 import FlipWord from "../components/FlipWord.jsx";
 
-const TELUGU = ["Telugu", "తెలుగు"]; // stable array: FlipWord restarts its timer when this changes
+const TELUGU = ["తెలుగు", "Telugu"]; // stable array: FlipWord restarts its timer when this changes
 
 
-const RIBBON = ["Made by hand in Hyderabad", "No preservatives", "Small fresh batches", "Ghee, jaggery & sesame", "Ships across India"];
+const RIBBON = ["Made with love, jaggery & sesame", "Ships across India", null /* free delivery, from the shop settings */, "Made by hand in Hyderabad", "No preservatives"];
 
 const POINTS = [
   { title: "Made at home", text: "Everything is made by hand in our kitchen in Hyderabad, in small batches." },
@@ -20,7 +20,7 @@ const POINTS = [
 
 export default function Home() {
   const { products, add, toast, openCart, shipping } = useShop();
-  const ribbon = [...RIBBON, shipping.fee ? `Free delivery from ${formatPrice(shipping.freeAbove)}` : "Free delivery"];
+  const ribbon = RIBBON.map((t) => t ?? (shipping.fee ? `Free delivery from ${formatPrice(shipping.freeAbove)}` : "Free delivery"));
   const heroPic = (id) => products.find((x) => x.id === id)?.image; // story section photo
   const heroRef = useRef(null), slotRef = useRef(null), flyRef = useRef(null);
   useHeroLogo(heroRef, slotRef, flyRef);
@@ -70,8 +70,15 @@ export default function Home() {
     <div className="home">
       <section className="hero" id="top" ref={heroRef}>
         <div className="hero-inner container">
-          <div className="hero-logo-slot" ref={slotRef}>
-            <img src="/logo-lg.webp" alt={SITE.brand} width="633" height="480" fetchpriority="high" />
+          {/* logo in a Deccan arch frame, with Hyderabad illustrations (decorative) */}
+          <div className="hero-art">
+            <div className="hero-frame">
+              <div className="hero-logo-slot" ref={slotRef}>
+                <img src="/logo-lg.webp" alt={SITE.brand} width="633" height="480" fetchpriority="high" />
+              </div>
+            </div>
+            <img className="hero-ill hero-ill-charminar" src="/illustrations/charminar.webp" alt="" aria-hidden="true" width="420" height="383" />
+            <img className="hero-ill hero-ill-chai" src="/illustrations/irani-chai.webp" alt="" aria-hidden="true" width="360" height="254" />
           </div>
           <div className="hero-copy">
             <p className="eyebrow">Norurey · నోరూరే · Homemade in Hyderabad</p>
