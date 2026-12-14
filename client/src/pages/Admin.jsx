@@ -8,9 +8,16 @@ import { fmtDate } from "./Account.jsx";
 import { supabase } from "../lib/supabase.js";
 import Reports from "./AdminReports.jsx";
 
-const TABS = [["dashboard", "Dashboard"], ["reports", "Reports"], ["orders", "Orders"], ["products", "Products"], ["messages", "Messages"], ["settings", "Settings"]];
+const REPORT_VIEWS = [["overview", "Overview"], ["products", "Products"], ["cities", "Cities"], ["packs", "Pack sizes"], ["status", "Order status"], ["table", "All numbers"]];
+const SETTINGS_ROWS = [
+  ["alerts", "New-order alerts", "Where your new-order WhatsApp alerts go (free CallMeBot setup)"],
+  ["whatsapp", "WhatsApp Business messages", "Order updates to customers, message templates and a test sender"],
+  ["delivery", "Delivery charges", "The delivery fee and the free-delivery amount"],
+  ["contact", "Contact details", "Phone, WhatsApp, email, address and hours shown on the website"],
+  ["password", "Admin password", "Change the password you sign in with"]
+];
 const STATUS = { placed: "New · payment pending", paid: "Paid · to ship", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", pending: "Awaiting online payment", failed: "Payment failed" };
-const FILTERS = [["new", "New / to ship"], ["shipped", "Shipped"], ["delivered", "Delivered"], ["cancelled", "Cancelled"], ["unpaid", "Unpaid online"], ["", "All"]];
+const FILTERS = [["new", "New / to ship"], ["shipped", "Shipped"], ["delivered", "Delivered"], ["cancelled", "Cancelled"], ["unpaid", "Unpaid online"], ["all", "All orders"]];
 const CHANNEL = { whatsapp: "WhatsApp", "whatsapp-callmebot": "WhatsApp (CallMeBot)", email: "Email", none: "nothing (no alert channel worked)" };
 const PAYMENT = (o) => (o.payment_provider === "manual" ? "Pay by UPI / on delivery (collect payment)"
   : o.payment_provider === "demo" ? "TEST order, no money taken" : `Razorpay ${o.payment_id || "(not paid yet)"}`);
@@ -91,24 +98,62 @@ function AdminApp() {
     return () => { document.title = "Norurey"; };
   }, [newCount]);
 
+  const view = params.get("view") || "";
+  const status = params.get("status") || "new";
+  const nav = [
+    { id: "dashboard", label: "Dashboard", icon: "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z" },
+    { id: "reports", label: "Reports", icon: "M4 20V10M10 20V4M16 20v-7M22 20H2", sub: REPORT_VIEWS, key: "view", def: "overview" },
+    { id: "orders", label: "Orders", icon: "M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10", badge: newCount, sub: FILTERS, key: "status", def: "new" },
+    { id: "products", label: "Products", icon: "M20 12l-8 8-9-9V3h8l9 9zM7.5 7.5h.01" },
+    { id: "messages", label: "Messages", icon: "M4 5h16v11H8l-4 4z", badge: summary?.unreadMessages },
+    { id: "settings", label: "Settings", icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.3 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.3 2.5h4l.3-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4z", sub: SETTINGS_ROWS, key: "view" }
+  ];
+  const current = nav.find((x) => x.id === tab) || nav[0];
+  const subLabel = current.sub?.find(([id]) => id === (current.key === "status" ? status : view))?.[1];
+  const [menuOpen, setMenuOpen] = useState(false);
+  const open = (t, extra) => { setMenuOpen(false); go(t, extra); window.scrollTo(0, 0); };
+
   return (
-    <div className="admin container">
-      <div className="admin-head">
-        <h1 className="section-title">Admin <button className="link-btn admin-signout" onClick={() => supabase.auth.signOut()}>Sign out</button></h1>
-        <nav className="chips admin-tabs" aria-label="Admin sections">
-          {TABS.map(([id, label]) => (
-            <button key={id} className={"chip" + (tab === id ? " is-active" : "")} aria-current={tab === id} onClick={() => go(id)}>
-              {label}{id === "orders" && newCount > 0 && <span className="tab-badge">{newCount}</span>}
-            </button>
+    <div className="admin container admin-layout">
+      {/* side panel: sections, and under the open section its options */}
+      <aside className={"admin-side" + (menuOpen ? " is-open" : "")}>
+        <div className="admin-side-head">
+          <h1>Admin</h1>
+          <button className="admin-menu-btn" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>
+            {current.label}{subLabel ? ` · ${subLabel}` : ""} <span aria-hidden="true">▾</span>
+          </button>
+        </div>
+        <nav className="admin-nav" aria-label="Admin sections">
+          {nav.map((x) => (
+            <div key={x.id} className={"admin-nav-group" + (tab === x.id ? " is-current" : "")}>
+              <button className="admin-nav-item" aria-current={tab === x.id && !(x.sub && (x.key === "status" ? true : view)) ? "page" : undefined} onClick={() => open(x.id, x.def ? { [x.key]: x.def } : undefined)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d={x.icon} /></svg>
+                <span>{x.label}</span>
+                {x.badge > 0 && <span className="tab-badge">{x.badge}</span>}
+              </button>
+              {tab === x.id && x.sub && (
+                <div className="admin-nav-sub">
+                  {x.sub.map(([id, label]) => {
+                    const on = (x.key === "status" ? status : view) === id;
+                    return <button key={id} className={"admin-nav-subitem" + (on ? " is-active" : "")} aria-current={on ? "page" : undefined} onClick={() => open(x.id, { [x.key]: id })}>{label}</button>;
+                  })}
+                </div>
+              )}
+            </div>
           ))}
         </nav>
-      </div>
-      {tab === "dashboard" && <Dashboard d={summary} error={summaryError} go={go} />}
-      {tab === "reports" && <Reports />}
-      {tab === "orders" && <Orders key={params.get("status")} initial={params.get("status") ?? "new"} open0={params.get("open")} onChange={reloadSummary} rev={ordersRev} />}
-      {tab === "products" && <Products />}
-      {tab === "messages" && <Messages />}
-      {tab === "settings" && <Settings />}
+        <button className="link-btn admin-signout" onClick={() => supabase.auth.signOut()}>Sign out</button>
+      </aside>
+
+      <section className="admin-main">
+        <h2 className="admin-title">{current.label}{subLabel && <span className="muted"> / {subLabel}</span>}</h2>
+        {tab === "dashboard" && <Dashboard d={summary} error={summaryError} go={open} />}
+        {tab === "reports" && <Reports view={view || "overview"} />}
+        {tab === "orders" && <Orders key={status} initial={status === "all" ? "" : status} open0={params.get("open")} onChange={reloadSummary} rev={ordersRev} />}
+        {tab === "products" && <Products />}
+        {tab === "messages" && <Messages />}
+        {tab === "settings" && <Settings view={view} go={open} />}
+      </section>
     </div>
   );
 }
@@ -120,7 +165,7 @@ function Dashboard({ d, error, go }) {
   const s = d.setup;
   const checks = [
     [true, "Database connected"],
-    [s.alerts.length > 0, s.alerts.length ? "New-order WhatsApp alerts: " + s.alerts.map((a) => CHANNEL[a]).join(", then ") : "WhatsApp alerts are not set up yet: open Settings (takes 1 minute)", !s.alerts.length && "settings"],
+    [s.alerts.length > 0, s.alerts.length ? "New-order WhatsApp alerts: " + s.alerts.map((a) => CHANNEL[a]).join(", then ") : "WhatsApp alerts are not set up yet: open Settings (takes 1 minute)", !s.alerts.length && ["settings", { view: "alerts" }]],
     [s.payments === "razorpay", s.payments === "razorpay" ? "Razorpay online payments are live" : "Online payments not connected yet: customers place orders and you collect payment by UPI or on delivery"],
     ...(s.payments === "razorpay" ? [[s.webhook, s.webhook ? "Razorpay webhook is set" : "Razorpay webhook not set: an order can stay unpaid if the shopper closes the tab after paying"]] : [])
   ];
@@ -133,7 +178,7 @@ function Dashboard({ d, error, go }) {
         <div className="stat"><span>Today</span><strong>{n(d.today.orders)}</strong><small>{formatPrice(d.today.revenue)}</small></div>
         <div className="stat"><span>Last 7 days</span><strong>{n(d.week.orders)}</strong><small>{formatPrice(d.week.revenue)}</small></div>
         <div className="stat"><span>Last 30 days</span><strong>{n(d.last30.orders)}</strong><small>{formatPrice(d.last30.revenue)}</small></div>
-        <button className="stat is-link" onClick={() => go("orders", { status: "" })}><span>All time</span><strong>{n(d.allTime)}</strong><small>since the shop opened</small></button>
+        <button className="stat is-link" onClick={() => go("orders", { status: "all" })}><span>All time</span><strong>{n(d.allTime)}</strong><small>since the shop opened</small></button>
         <button className="stat is-link" onClick={() => go("messages")}><span>Messages</span><strong>{d.unreadMessages}</strong><small>not handled yet</small></button>
       </div>
 
@@ -142,7 +187,7 @@ function Dashboard({ d, error, go }) {
         {d.latest.length === 0 && <p className="muted">No orders yet. They'll appear here (and on your WhatsApp) the moment they're placed.</p>}
         <div className="latest-list">
           {d.latest.map((o) => (
-            <button key={o.id} className="latest-row" onClick={() => go("orders", { status: "", open: o.id })}>
+            <button key={o.id} className="latest-row" onClick={() => go("orders", { status: "all", open: o.id })}>
               <span><strong>{o.order_number}</strong><small className="muted">{fmtDate(o.created_at)}</small></span>
               <span>{o.customer_name}<small className="muted">{o.city || o.pincode}</small></span>
               <strong>{formatPrice(o.total)}</strong>
@@ -156,7 +201,7 @@ function Dashboard({ d, error, go }) {
         <h2>Setup</h2>
         <ul className="setup-list">
           {checks.map(([ok, text, link]) => (
-            <li key={text} className={ok ? "is-ok" : "is-warn"}>{text}{link && <> · <button className="link-btn" onClick={() => go(link)}>Open</button></>}</li>
+            <li key={text} className={ok ? "is-ok" : "is-warn"}>{text}{link && <> · <button className="link-btn" onClick={() => go(...link)}>Open</button></>}</li>
           ))}
         </ul>
       </section>
@@ -166,7 +211,7 @@ function Dashboard({ d, error, go }) {
 
 /* ---------- Orders ---------- */
 function Orders({ initial, open0, onChange, rev }) {
-  const [status, setStatus] = useState(initial);
+  const status = initial;   // chosen in the side panel
   const [q, setQ] = useState("");
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(open0 || null);
@@ -177,10 +222,7 @@ function Orders({ initial, open0, onChange, rev }) {
 
   return (
     <>
-      <div className="filters admin-filters">
-        <div className="chips">
-          {FILTERS.map(([id, label]) => <button key={id} className={"chip" + (status === id ? " is-active" : "")} onClick={() => setStatus(id)}>{label}</button>)}
-        </div>
+      <div className="admin-toolbar">
         <div className="filter-tools">
           <label className="search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
@@ -531,12 +573,13 @@ const CONTACT_FIELDS = [
   ["contact_hours", "Hours", "Mon – Sat · 9 AM – 8 PM"], ["contact_instagram", "Instagram link", "https://instagram.com/…"]
 ];
 
-function Settings() {
+function Settings({ view, go }) {
   const [d, error] = useLoad("/admin/settings");
   const [f, setF] = useState(null);
   const [msg, setMsg] = useState({ alert: "", save: "" });
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (d && !f) setF(d.settings); }, [d, f]);
+  useEffect(() => { setMsg({ alert: "", save: "" }); }, [view]);
   if (!f) return <Loading error={error} data={d} />;
   const input = (k) => ({ value: f[k] || "", onChange: (e) => setF((x) => ({ ...x, [k]: e.target.value })) });
 
@@ -558,49 +601,76 @@ function Settings() {
       setMsg((m) => ({ ...m, alert: r.via === "none" ? "No alert went out. Check the number and the CallMeBot key." : `Sent via ${CHANNEL[r.via]}. Check your WhatsApp.` }));
     } catch (err) { setMsg((m) => ({ ...m, alert: err.message })); }
   };
+  const saveBtn = <><button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Save"}</button>{msg.save && <p className="muted small">{msg.save}</p>}</>;
 
+  // what each row shows on the right, so the list doubles as a status overview
+  const filled = CONTACT_FIELDS.filter(([k]) => f[k]).length;
+  const state = {
+    alerts: f.callmebot_key ? "Set up" : "Not set up",
+    whatsapp: d.whatsapp?.ready ? "Connected" : "Not connected",
+    delivery: `₹${f.shipping_fee || 50}, free from ₹${Number(f.free_shipping_above || 1000).toLocaleString("en-IN")}`,
+    contact: `${filled} of ${CONTACT_FIELDS.length} filled`,
+    password: ""
+  };
+
+  if (!view) return (
+    <ul className="settings-rows">
+      {SETTINGS_ROWS.map(([id, title, text]) => (
+        <li key={id}>
+          <button onClick={() => go("settings", { view: id })}>
+            <span><strong>{title}</strong><small className="muted">{text}</small></span>
+            {state[id] && <span className="settings-state">{state[id]}</span>}
+            <span className="settings-chevron" aria-hidden="true">›</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+
+  const back = <button className="link-btn settings-back" onClick={() => go("settings")}>‹ All settings</button>;
   return (
-    <>
-    <form className="settings-grid" onSubmit={save}>
-      <section className="co-panel">
-        <h2>WhatsApp alerts for new orders</h2>
-        <p className="muted small">Every new order is sent to this WhatsApp number with the items, total, name, phone and address.</p>
-        <label className="field"><span>Your WhatsApp number</span><input {...input("owner_whatsapp")} inputMode="tel" placeholder={d.defaultOwner ? "+" + d.defaultOwner + " (admin number)" : "98765 43210"} /></label>
-        <ol className="steps">
-          <li>On the phone with that WhatsApp, tap{" "}
-            <a href={`https://wa.me/${CALLMEBOT_NUMBER}?text=${encodeURIComponent("I allow callmebot to send me messages")}`} target="_blank" rel="noopener noreferrer">this link</a>{" "}
-            and press send. (It messages CallMeBot, a free alert service: <a href="https://www.callmebot.com/blog/free-api-whatsapp-messages/" target="_blank" rel="noopener noreferrer">how it works</a>.)</li>
-          <li>Within a minute you get a reply with your <strong>API key</strong>. Paste it here:</li>
-        </ol>
-        <label className="field"><span>CallMeBot API key</span><input {...input("callmebot_key")} inputMode="numeric" autoComplete="off" placeholder="123456" /></label>
-        <div className="hero-ctas">
-          <button type="button" className="btn btn-primary" onClick={testAlert} disabled={busy}>Save and send a test alert</button>
-        </div>
-        {msg.alert && <p className="muted small">{msg.alert}</p>}
-      </section>
-
-      <section className="co-panel">
-        <h2>Delivery charges</h2>
-        <p className="muted small">Added at checkout by Razorpay. Leave a box empty to use the default (₹50, free from ₹1,000). Set the charge to 0 for free delivery on every order.</p>
-        <div className="field-row">
-          <label className="field"><span>Delivery charge (₹)</span><input {...input("shipping_fee")} inputMode="numeric" placeholder="50" /></label>
-          <label className="field"><span>Free delivery on orders from (₹)</span><input {...input("free_shipping_above")} inputMode="numeric" placeholder="1000" /></label>
-        </div>
-        <button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
-        {msg.save && <p className="muted small">{msg.save}</p>}
-      </section>
-
-      <section className="co-panel">
-        <h2>Contact details on the website</h2>
-        <p className="muted small">Shown in the footer, About and policy pages. Leave a field empty to hide it.</p>
-        {CONTACT_FIELDS.map(([k, label, ph]) => <label className="field" key={k}><span>{label}</span><input {...input(k)} placeholder={ph} /></label>)}
-        <button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
-        {msg.save && <p className="muted small">{msg.save}</p>}
-      </section>
-    </form>
-    <WhatsAppBusiness wa={d.whatsapp} />
-    <AdminPassword />
-    </>
+    <div className="settings-page">
+      {back}
+      {view === "alerts" && (
+        <section className="co-panel">
+          <h2>WhatsApp alerts for new orders</h2>
+          <p className="muted small">Every new order is sent to this WhatsApp number with the items, total, name, phone and address.</p>
+          <label className="field"><span>Your WhatsApp number</span><input {...input("owner_whatsapp")} inputMode="tel" placeholder={d.defaultOwner ? "+" + d.defaultOwner + " (admin number)" : "98765 43210"} /></label>
+          <ol className="steps">
+            <li>On the phone with that WhatsApp, tap{" "}
+              <a href={`https://wa.me/${CALLMEBOT_NUMBER}?text=${encodeURIComponent("I allow callmebot to send me messages")}`} target="_blank" rel="noopener noreferrer">this link</a>{" "}
+              and press send. (It messages CallMeBot, a free alert service: <a href="https://www.callmebot.com/blog/free-api-whatsapp-messages/" target="_blank" rel="noopener noreferrer">how it works</a>.)</li>
+            <li>Within a minute you get a reply with your <strong>API key</strong>. Paste it here:</li>
+          </ol>
+          <label className="field"><span>CallMeBot API key</span><input {...input("callmebot_key")} inputMode="numeric" autoComplete="off" placeholder="123456" /></label>
+          <div className="hero-ctas">
+            <button type="button" className="btn btn-primary" onClick={testAlert} disabled={busy}>Save and send a test alert</button>
+          </div>
+          {msg.alert && <p className="muted small">{msg.alert}</p>}
+        </section>
+      )}
+      {view === "delivery" && (
+        <form className="co-panel" onSubmit={save}>
+          <h2>Delivery charges</h2>
+          <p className="muted small">Added at checkout by Razorpay. Leave a box empty to use the default (₹50, free from ₹1,000). Set the charge to 0 for free delivery on every order.</p>
+          <div className="field-row">
+            <label className="field"><span>Delivery charge (₹)</span><input {...input("shipping_fee")} inputMode="numeric" placeholder="50" /></label>
+            <label className="field"><span>Free delivery on orders from (₹)</span><input {...input("free_shipping_above")} inputMode="numeric" placeholder="1000" /></label>
+          </div>
+          {saveBtn}
+        </form>
+      )}
+      {view === "contact" && (
+        <form className="co-panel" onSubmit={save}>
+          <h2>Contact details on the website</h2>
+          <p className="muted small">Shown in the footer, About and policy pages. Leave a field empty to hide it.</p>
+          {CONTACT_FIELDS.map(([k, label, ph]) => <label className="field" key={k}><span>{label}</span><input {...input(k)} placeholder={ph} /></label>)}
+          {saveBtn}
+        </form>
+      )}
+      {view === "whatsapp" && <WhatsAppBusiness wa={d.whatsapp} />}
+      {view === "password" && <AdminPassword />}
+    </div>
   );
 }
 

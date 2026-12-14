@@ -24,7 +24,7 @@ const bucketLabel = (key, bucket, long = false) => {
 
 const dayLabel = (key, bucket) => bucketLabel(key, "day") + (bucket === "day" ? "" : " " + key.slice(0, 4));   // years shown on long ranges
 
-export default function Reports() {
+export default function Reports({ view = "overview" }) {
   const [days, setDays] = useState(30);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -49,41 +49,56 @@ export default function Reports() {
       {error && <p className="form-msg is-error">{error}</p>}
       {!data ? <p className="muted">{error ? "" : "Loading reports…"}</p> : (
         <div className={"reports-body" + (busy ? " is-busy" : "")}>
-          <Kpis t={data.totals} p={data.previous} days={days} />
+          {view === "overview" && <Kpis t={data.totals} p={data.previous} days={days} />}
           <div className="report-grid">
-            <Card title="Revenue" sub={`by ${data.range.bucket}, ${dayLabel(data.range.from, data.range.bucket)} to ${dayLabel(data.range.to, data.range.bucket)}`} wide>
-              <TimeChart kind="column" points={data.series} get={(p) => p.revenue} fmt={formatPrice} axis={compact} bucket={data.range.bucket}
-                extra={(p) => plural(p.orders, "order")} />
-            </Card>
-            <Card title="Orders" sub={`by ${data.range.bucket}`} wide>
-              <TimeChart kind="line" points={data.series} get={(p) => p.orders} fmt={(v) => plural(v, "order")} axis={(v) => String(v)} bucket={data.range.bucket}
-                extra={(p) => formatPrice(p.revenue)} integer />
-            </Card>
-            <Card title="Best-selling products" sub="by revenue">
-              <BarList rows={data.products} value={(r) => r.revenue} fmt={formatPrice} sub={(r) => plural(r.qty, "pack")} />
-            </Card>
-            <Card title="Sales by city" sub="by revenue">
-              <BarList rows={data.cities} value={(r) => r.revenue} fmt={formatPrice} sub={(r) => plural(r.orders, "order")} />
-            </Card>
-            <Card title="Pack sizes" sub="packs sold">
-              <BarList rows={data.packs} value={(r) => r.qty} fmt={(v) => plural(v, "pack")} sub={(r) => formatPrice(r.revenue)} />
-            </Card>
-            <Card title="Orders by status" sub="including cancelled">
-              <BarList rows={Object.entries(data.statuses).map(([k, v]) => ({ key: STATUS[k] || k, n: v }))} value={(r) => r.n} fmt={(v) => plural(v, "order")} />
-              <Meter label="Vegan packs" part={data.vegan.qty} whole={data.vegan.of} />
-            </Card>
+            {view === "overview" && (<>
+              <Card title="Revenue" sub={`by ${data.range.bucket}, ${dayLabel(data.range.from, data.range.bucket)} to ${dayLabel(data.range.to, data.range.bucket)}`} wide>
+                <TimeChart kind="column" points={data.series} get={(p) => p.revenue} fmt={formatPrice} axis={compact} bucket={data.range.bucket}
+                  extra={(p) => plural(p.orders, "order")} />
+              </Card>
+              <Card title="Orders" sub={`by ${data.range.bucket}`} wide>
+                <TimeChart kind="line" points={data.series} get={(p) => p.orders} fmt={(v) => plural(v, "order")} axis={(v) => String(v)} bucket={data.range.bucket}
+                  extra={(p) => formatPrice(p.revenue)} integer />
+              </Card>
+            </>)}
+            {view === "products" && (
+              <Card title="Best-selling products" sub="by revenue" wide>
+                <BarList rows={data.products} value={(r) => r.revenue} fmt={formatPrice} sub={(r) => plural(r.qty, "pack")} />
+              </Card>
+            )}
+            {view === "cities" && (
+              <Card title="Sales by city" sub="by revenue" wide>
+                <BarList rows={data.cities} value={(r) => r.revenue} fmt={formatPrice} sub={(r) => plural(r.orders, "order")} />
+              </Card>
+            )}
+            {view === "packs" && (<>
+              <Card title="Pack sizes" sub="packs sold">
+                <BarList rows={data.packs} value={(r) => r.qty} fmt={(v) => plural(v, "pack")} sub={(r) => formatPrice(r.revenue)} />
+              </Card>
+              <Card title="Vegan" sub="share of packs ordered vegan">
+                <Meter label="Vegan packs" part={data.vegan.qty} whole={data.vegan.of} />
+              </Card>
+            </>)}
+            {view === "status" && (
+              <Card title="Orders by status" sub="including cancelled" wide>
+                <BarList rows={Object.entries(data.statuses).map(([k, v]) => ({ key: STATUS[k] || k, n: v }))} value={(r) => r.n} fmt={(v) => plural(v, "order")} />
+              </Card>
+            )}
           </div>
-          <details className="report-table">
-            <summary>See every number ({data.series.length} {data.range.bucket}s)</summary>
-            <table>
-              <thead><tr><th scope="col">{data.range.bucket === "day" ? "Day" : data.range.bucket === "week" ? "Week" : "Month"}</th><th scope="col">Orders</th><th scope="col">Revenue</th><th scope="col">Average order</th></tr></thead>
-              <tbody>
-                {[...data.series].reverse().map((p) => (
-                  <tr key={p.key}><th scope="row">{bucketLabel(p.key, data.range.bucket, true)}</th><td>{p.orders}</td><td>{formatPrice(p.revenue)}</td><td>{p.orders ? formatPrice(Math.round(p.revenue / p.orders)) : "–"}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </details>
+          {view === "table" && (
+            <section className="co-panel report-table">
+              <h2>All numbers</h2>
+              <p className="muted small">{data.series.length} {data.range.bucket}s, newest first</p>
+              <table>
+                <thead><tr><th scope="col">{data.range.bucket === "day" ? "Day" : data.range.bucket === "week" ? "Week" : "Month"}</th><th scope="col">Orders</th><th scope="col">Revenue</th><th scope="col">Average order</th></tr></thead>
+                <tbody>
+                  {[...data.series].reverse().map((p) => (
+                    <tr key={p.key}><th scope="row">{bucketLabel(p.key, data.range.bucket, true)}</th><td>{p.orders}</td><td>{formatPrice(p.revenue)}</td><td>{p.orders ? formatPrice(Math.round(p.revenue / p.orders)) : "–"}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          )}
         </div>
       )}
     </div>
