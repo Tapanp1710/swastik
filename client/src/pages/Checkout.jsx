@@ -100,7 +100,7 @@ export default function Checkout() {
             ))}
             <div className="row total"><span>{done.payment === "razorpay-cod" ? "Total to pay" : "Total paid"}</span><strong>{formatPrice(done.total)}</strong></div>
           </div>
-          <p className="muted small">Save your order number. Track it any time on <Link to={"/track?order=" + done.orderNumber}>Track order</Link> with the order number and your phone number.</p>
+          <p className="muted small">Save your order number. We'll message you on WhatsApp when your order ships.</p>
           <div className="hero-ctas center">
             <Link to="/#shop" className="btn btn-primary">Continue shopping</Link>
             {waHref() && <a className="btn btn-outline" href={waHref(msg)} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>}
@@ -173,7 +173,7 @@ export default function Checkout() {
           <div className="row total"><span>Total</span><strong>{formatPrice(t.total)}</strong></div>
           {error && <p className="form-msg is-error">{error}</p>}
           <button className="btn btn-primary btn-block btn-lg" disabled={busy}>
-            {busy ? "Processing…" : <>🔒 Continue to secure checkout</>}
+            {busy ? "Processing…" : <><svg viewBox="0 0 24 24" aria-hidden="true" style={{ fill: "currentColor", stroke: "none" }}><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z" /></svg>Continue to secure checkout</>}
           </button>
           <p className="muted small center">Secure payment by Razorpay · Prices verified at checkout</p>
         </aside>

@@ -8,7 +8,7 @@ export const SITE = {
   tagline: "Authentic Telugu Homemade Food",
   domain: "norurey.in",
   currencySymbol: "₹",
-  shipping: { freeAbove: 999, fee: 60 }, // display defaults; the server's values are authoritative
+  shipping: { freeAbove: 1000, fee: 50 }, // display defaults; the server's values are authoritative
   contact: { phone: "", whatsapp: "", email: "", address: "Hyderabad, Telangana, India", hours: "", instagram: "" }
 };
 

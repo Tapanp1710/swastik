@@ -27,7 +27,7 @@ const PAGES = {
         <h2>Who we are</h2>
         <p>{SITE.brand} is a small home kitchen in Hyderabad, Telangana, making Telugu snacks, sweets and podis in small batches. {SITE.brand} is run by <strong>Kolanu Nithin Reddy</strong>.</p>
         <h2>Ordering</h2>
-        <p>You don't need an account. You give your name, mobile number and delivery address at checkout (or in Razorpay's secure checkout window, which may verify your mobile number with a one-time code). After ordering you get an order number; use it with your mobile number on <em>Track order</em> to see the status.</p>
+        <p>You don't need an account. Razorpay's secure checkout window asks for your name, mobile number (verified with a one-time code) and delivery address. After ordering you get an order number.</p>
         <h2>Orders and prices</h2>
         <ul>
           <li>Prices are in Indian rupees (₹) and include applicable taxes. Prices are checked again when you place the order.</li>
@@ -51,7 +51,7 @@ const PAGES = {
         <p>We collect only what we need to deliver your order, and we never sell your data.</p>
         <h2>What we collect</h2>
         <ul>
-          <li><strong>Mobile number</strong>: to contact you about your order (on WhatsApp or by phone) and to let you track it.</li>
+          <li><strong>Mobile number</strong>: to contact you about your order (on WhatsApp or by phone).</li>
           <li><strong>Name, delivery address, pincode and optional email</strong>: to deliver your order and send a receipt.</li>
           <li><strong>Order details</strong>: what you bought, amounts and order status.</li>
           <li><strong>Messages</strong> you send through the contact form.</li>
@@ -93,7 +93,7 @@ const PAGES = {
           <li>We deliver <strong>across India</strong> by courier.</li>
           <li>Orders are cooked and packed within <strong>1–2 days</strong>, then delivered in <strong>3–6 working days</strong> depending on your pincode.</li>
           <li>Delivery is <strong>free on orders of {formatPrice(s.freeAbove)} or more</strong>; below that it is {formatPrice(s.fee)} per order.</li>
-          <li>When your order ships we add the courier and tracking number to <em>Track order</em> and message you on WhatsApp.</li>
+          <li>When your order ships we message you on WhatsApp with the courier and tracking number.</li>
           <li>Please give a complete address and a reachable mobile number. If a parcel comes back because the address was wrong or nobody was available, re-delivery is charged at cost.</li>
         </ul>
         <p>Delays caused by couriers, weather or holidays are rare but possible; we'll keep you posted.</p>

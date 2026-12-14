@@ -12,7 +12,7 @@ const TELUGU = ["Telugu", "తెలుగు"]; // stable array: FlipWord resta
 const HERO_MAIN = ["laddulu", "ariselu", "nuvvula-laddu", "garjalu"]; // cross-fading centre circle
 
 
-const RIBBON = ["Made by hand in Hyderabad", "No preservatives", "Small fresh batches", "Ghee, jaggery & sesame", "Ships across India", "Free delivery over ₹999"];
+const RIBBON = ["Made by hand in Hyderabad", "No preservatives", "Small fresh batches", "Ghee, jaggery & sesame", "Ships across India", "Free delivery over ₹1,000"];
 
 const POINTS = [
   { title: "Made at home", text: "Everything is made by hand in our kitchen in Hyderabad, in small batches." },
@@ -104,7 +104,7 @@ export default function Home() {
             <p className="lead hero-lead">Murukulu, sakinalu, laddus and fresh podis, made by hand in small batches and shipped across India.</p>
             <div className="hero-ctas">
               <Link to="/#shop" className="btn btn-primary btn-lg">Shop now</Link>
-              <Link to="/about" className="link-arrow">Our story</Link>
+              {waHref() && <a href={waHref("Hi Norurey!")} className="link-arrow" target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>}
             </div>
           </div>
           <div className="hero-visual" ref={heroArt} aria-hidden="true">

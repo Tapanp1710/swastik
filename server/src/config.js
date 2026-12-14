@@ -39,8 +39,8 @@ export const config = {
     emailFrom: env.EMAIL_FROM || "Norurey Orders <onboarding@resend.dev>"
   },
   shipping: {
-    freeAbove: Number(env.FREE_SHIPPING_ABOVE) || 999,
-    fee: Number(env.SHIPPING_FEE) || 60
+    freeAbove: Number(env.FREE_SHIPPING_ABOVE) || 1000,
+    fee: Number(env.SHIPPING_FEE) || 50
   }
 };
 

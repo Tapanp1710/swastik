@@ -54,7 +54,7 @@ export default function Login() {
           </>
         ) : (
           <form onSubmit={send} noValidate>
-            <p className="muted">For the shop owner. Enter your admin email and we'll send you a one-time sign-in link. (Customers don't need an account: <a href="/track">track an order here</a>.)</p>
+            <p className="muted">For the shop owner. Enter your admin email and we'll send you a one-time sign-in link.</p>
             <label className="field">
               <span>Admin email</span>
               <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" inputMode="email" autoFocus aria-invalid={!!error} />
