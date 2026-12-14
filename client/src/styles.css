@@ -991,6 +991,9 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .product-grid .te { margin: 0; line-height: 1.35; }
 .product-grid .card h3 { font-size: clamp(1.05rem, 1.4vw, 1.25rem); line-height: 1.15; margin: 0 0 8px; }
 .product-grid .desc { display: none; }
+@media (min-width: 1024px) {   /* laptops and desktops: a two-line description under the name */
+  .product-grid .desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: -2px 0 10px; font-size: .85rem; line-height: 1.45; }
+}
 .product-grid .variants { flex-wrap: nowrap; gap: 6px; margin: 0 0 8px; }
 .product-grid .variant { flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0 4px; }
 .product-grid .vegan-pick { min-height: 32px; margin: -4px 0 6px; }
