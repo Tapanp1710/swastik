@@ -119,6 +119,24 @@ export async function updateOrder(id, patch) {
   return data;
 }
 
+// WhatsApp log on an order (orders.wa_log): add an entry / update the entry with this WhatsApp message id
+export async function appendWaLog(id, entry) {
+  const order = await getOrder(id);
+  if (!order) return null;
+  return updateOrder(id, { wa_log: [...(order.wa_log || []), entry] });
+}
+export async function setWaStatus(messageId, status, error) {
+  const rank = { sent: 1, delivered: 2, read: 3, failed: 4 };   // statuses can arrive out of order: never step back
+  const bump = (log) => log.map((e) => (e.id === messageId && (rank[status] || 0) > (rank[e.status] || 0) ? { ...e, status, ...(error && { error }) } : e));
+  if (!supabase) {
+    for (const o of memoryOrders.values()) if ((o.wa_log || []).some((e) => e.id === messageId)) o.wa_log = bump(o.wa_log);
+    return;
+  }
+  const { data, error: err } = await supabase.from("orders").select("id,wa_log").contains("wa_log", [{ id: messageId }]).limit(1);
+  if (err) throw new Error(err.message);
+  if (data[0]) await updateOrder(data[0].id, { wa_log: bump(data[0].wa_log) });
+}
+
 export async function insertMessage(msg) {
   if (!supabase) { memoryMessages.push({ ...msg, created_at: new Date().toISOString() }); return; }
   const { error } = await supabase.from("contact_messages").insert(msg);

@@ -198,16 +198,44 @@ function Orders({ initial, open0, onChange, rev }) {
   );
 }
 
+/* WhatsApp messages sent to the customer about this order, with delivery receipts from the WhatsApp webhook */
+const WA_EVENT = { confirmed: "Order confirmed", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled" };
+const WA_STATUS = { sent: "sent", delivered: "delivered ✓✓", read: "read ✓✓", failed: "failed", skipped: "not sent" };
+function WaLog({ log }) {
+  if (!log?.length) return null;
+  return (
+    <>
+      <h3>WhatsApp to customer</h3>
+      <ul className="wa-log">
+        {log.map((e, i) => (
+          <li key={i} className={"is-" + e.status}>
+            <span>{WA_EVENT[e.event] || e.event}</span>
+            <span>{WA_STATUS[e.status] || e.status}{e.error ? `: ${e.error}` : ""}</span>
+            <small className="muted">{fmtDate(e.at)}</small>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 function AdminOrder({ o, open, toggle, onSaved }) {
   const initial = { status: o.status, tracking: o.tracking || "", admin_note: o.admin_note || "" };
   const [f, setF] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [notify, setNotify] = useState(true);   // WhatsApp the customer when the status changes to shipped / delivered / cancelled
   const dirty = Object.keys(f).some((k) => f[k] !== initial[k]);
+  const willMessage = f.status !== o.status && ["shipped", "delivered", "cancelled"].includes(f.status);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
   const save = async () => {
     setBusy(true); setMsg("");
-    try { onSaved((await api("/admin/orders/" + o.id, { method: "PATCH", body: f })).order); setMsg("Saved."); }
+    try {
+      const saved = (await api("/admin/orders/" + o.id, { method: "PATCH", body: { ...f, notify } })).order;
+      onSaved(saved);
+      const last = willMessage && notify ? (saved.wa_log || []).at(-1) : null;
+      setMsg(!last ? "Saved." : last.status === "sent" ? "Saved, and the customer was sent a WhatsApp update." : `Saved. WhatsApp update not sent: ${last.error}.`);
+    }
     catch (e) { setMsg(e.message); }
     setBusy(false);
   };
@@ -245,6 +273,7 @@ function AdminOrder({ o, open, toggle, onSaved }) {
             </p>
             {o.notes && <p className="vegan-note">Customer note: {o.notes}</p>}
             {o.notified_via && <p className="muted small">Shop alerted via {CHANNEL[o.notified_via] || o.notified_via}.</p>}
+            <WaLog log={o.wa_log} />
           </div>
           <div>
             <label className="field"><span>Status</span>
@@ -252,6 +281,9 @@ function AdminOrder({ o, open, toggle, onSaved }) {
             </label>
             <label className="field"><span>Courier and tracking number</span><input value={f.tracking} onChange={set("tracking")} placeholder="DTDC D12345678" /></label>
             <label className="field"><span>Private note</span><textarea rows={2} value={f.admin_note} onChange={set("admin_note")} /></label>
+            {willMessage && (
+              <label className="vegan-pick"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> Send the customer a WhatsApp update{f.status === "shipped" && !f.tracking ? " (add the tracking number first)" : ""}</label>
+            )}
             <div className="hero-ctas">
               <button className="btn btn-primary" disabled={!dirty || busy} onClick={save}>{busy ? "Saving…" : "Save"}</button>
               <a className="btn btn-outline" href={`https://wa.me/91${o.phone}?text=${encodeURIComponent(waText)}`} target="_blank" rel="noopener noreferrer">WhatsApp customer</a>
@@ -566,8 +598,65 @@ function Settings() {
         {msg.save && <p className="muted small">{msg.save}</p>}
       </section>
     </form>
+    <WhatsAppBusiness wa={d.whatsapp} />
     <AdminPassword />
     </>
+  );
+}
+
+/* WhatsApp Business (Cloud API): connection status, the message templates to submit to Meta, and a test sender.
+   The connection itself (token, phone number id, webhook secrets) lives in Vercel's environment variables. */
+const WA_KEY = { owner: "New-order alert to you", confirmed: "Order confirmed", shipped: "Order shipped", delivered: "Order delivered", cancelled: "Order cancelled" };
+function WhatsAppBusiness({ wa }) {
+  const [to, setTo] = useState("");
+  const [event, setEvent] = useState("confirmed");
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState("");
+  const [copied, setCopied] = useState("");
+  if (!wa) return null;
+  const copy = async (key, text) => { try { await navigator.clipboard.writeText(text); setCopied(key); setTimeout(() => setCopied(""), 1500); } catch { /* clipboard blocked */ } };
+  const test = async (e) => {
+    e.preventDefault(); setBusy(true); setResult("");
+    try {
+      const r = await api("/admin/whatsapp-test", { method: "POST", body: { to, event } });
+      setResult(r.status === "sent" ? "Sent. Check that phone's WhatsApp." : `Not sent: ${r.error}`);
+    } catch (err) { setResult(err.message); }
+    setBusy(false);
+  };
+  const row = (ok, text) => <li className={ok ? "is-ok" : "is-warn"}>{text}</li>;
+  return (
+    <section className="co-panel settings-pw wa-business">
+      <h2>WhatsApp Business messages</h2>
+      <p className="muted small">Customers get WhatsApp messages when their order is confirmed, shipped, delivered or cancelled, and you get every new order. Replies from customers appear in Messages.</p>
+      <ul className="setup-list">
+        {row(wa.ready, wa.ready ? "Connected to WhatsApp Business" : "Not connected yet: add WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID in Vercel")}
+        {row(wa.webhook, wa.webhook ? "Delivery receipts and replies are connected" : "Receipts and replies: add WHATSAPP_VERIFY_TOKEN and WHATSAPP_APP_SECRET in Vercel")}
+      </ul>
+      <p className="small">Webhook address for Meta: <code>https://norurey.in/api/whatsapp/webhook</code> (subscribe to <code>messages</code>)</p>
+      <h3>Message templates to create in WhatsApp Manager</h3>
+      <p className="muted small">Category: Utility · Language: English ({wa.lang}). Use these exact names and texts; the {"{{1}}"}, {"{{2}}"}… parts are filled in for each order.</p>
+      <ul className="wa-templates">
+        {wa.templates.map((t) => (
+          <li key={t.key}>
+            <div className="wa-tpl-head"><strong>{WA_KEY[t.key] || t.key}</strong><span className="muted small">to {t.to}</span>
+              <button type="button" className="link-btn" onClick={() => copy(t.key, t.body)}>{copied === t.key ? "Copied" : "Copy text"}</button></div>
+            <code className="wa-tpl-name">{t.name}</code>
+            <pre>{t.body}</pre>
+          </li>
+        ))}
+      </ul>
+      <form className="wa-test" onSubmit={test}>
+        <h3>Send a test message</h3>
+        <div className="field-row">
+          <label className="field"><span>WhatsApp number</span><input value={to} onChange={(e) => setTo(e.target.value)} inputMode="tel" placeholder="98765 43210" /></label>
+          <label className="field"><span>Message</span>
+            <select value={event} onChange={(e) => setEvent(e.target.value)}>{Object.keys(WA_KEY).filter((k) => k !== "owner").map((k) => <option key={k} value={k}>{WA_KEY[k]}</option>)}</select>
+          </label>
+        </div>
+        <button className="btn btn-primary" disabled={busy || !wa.ready}>{busy ? "Sending…" : "Send test"}</button>
+        {result && <p className="muted small">{result}</p>}
+      </form>
+    </section>
   );
 }
 

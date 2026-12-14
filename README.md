@@ -73,8 +73,20 @@ Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in `server/.env`. Also add a web
 Every new order (paid, or cash on delivery, through Razorpay) is sent to the owner's WhatsApp. Channels are tried in order and the first that works wins; the channel used is saved on the order (`notified_via`).
 
 1. **CallMeBot** (free, personal; set up in Admin → Settings). The owner's number defaults to the first `ADMIN_PHONES` entry.
-2. **WhatsApp Cloud API** (official, optional): `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` and an approved Utility template `new_order` with body `New order {{1}} for {{2}} / Customer: {{3}} / Items: {{4}} / Deliver to: {{5}}`. Tried first when set.
+2. **WhatsApp Cloud API** (official): `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` and the approved template `norurey_new_order` (see *WhatsApp messages to customers* below). Tried first when set.
 3. **Email** via Resend (optional): `RESEND_API_KEY`, `OWNER_EMAIL`.
+
+## WhatsApp messages to customers (WhatsApp Business Cloud API)
+Built in `server/src/whatsapp.js`: the customer gets a WhatsApp message when the order is **confirmed** (paid, or cash on delivery), and when the admin sets it to **shipped** (with the courier and tracking number), **delivered** or **cancelled** (the admin can untick "Send the customer a WhatsApp update"). The shop owner gets every new order (`norurey_new_order`, then CallMeBot, then email as fallbacks). Every message is logged on the order (`orders.wa_log`, migration 008) and shown in Admin → Orders; the webhook updates it to delivered/read and puts customer replies in Admin → Messages. Admin → Settings → *WhatsApp Business messages* shows the status, the exact template texts (with copy buttons) and a test sender.
+
+To connect (needs the business's Facebook account; about an hour plus Meta's template review):
+1. business.facebook.com → create/choose the business → **WhatsApp Manager** → add the WhatsApp number (it must not be in use on the normal WhatsApp app; verify it by SMS/call). Moving to another number later = add the new number here and change `WHATSAPP_PHONE_NUMBER_ID` in Vercel.
+2. **Message templates** → create the five templates shown in Admin → Settings (category *Utility*, language *English*, exact names and texts). Wait for "Approved".
+3. developers.facebook.com → the app linked to WhatsApp → **WhatsApp → API Setup**: copy the *Phone number ID*. Business Settings → **System users** → add one (Admin) → assign the app and the WhatsApp account → *Generate token* with `whatsapp_business_messaging` and `whatsapp_business_management`, no expiry.
+4. Vercel → project `norurey` → Environment Variables: `WHATSAPP_TOKEN` (Sensitive), `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN` (any word you choose), `WHATSAPP_APP_SECRET` (App settings → Basic → App secret, Sensitive). Redeploy.
+5. Meta app → **WhatsApp → Configuration → Webhook**: callback `https://norurey.in/api/whatsapp/webhook`, verify token = your `WHATSAPP_VERIFY_TOKEN`; subscribe to **messages**.
+6. Admin → Settings → *Send a test message* to your own number.
+Template names can be changed with `WHATSAPP_TEMPLATE` (owner) and `WHATSAPP_TPL_CONFIRMED/SHIPPED/DELIVERED/CANCELLED` if Meta needs different names.
 
 Tests: `npm test -w server`.
 

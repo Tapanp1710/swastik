@@ -2,8 +2,9 @@ import express, { Router } from "express";
 import crypto from "node:crypto";
 import Razorpay from "razorpay";
 import { config, paymentsLive, magicCod } from "../config.js";
-import { ordersOffline, getProducts, insertOrder, getOrder, getOrderByNumber, getOrderByPaymentOrderId, markPaid, updateOrder, insertMessage, publicOrder, getSettings } from "../db.js";
+import { ordersOffline, getProducts, insertOrder, getOrder, getOrderByNumber, getOrderByPaymentOrderId, markPaid, updateOrder, insertMessage, publicOrder, getSettings, setWaStatus } from "../db.js";
 import { notifyOrder } from "../notify.js";
+import { messageCustomer, verifyWebhook, signatureOk, readWebhook } from "../whatsapp.js";
 import { limit } from "../limit.js";
 
 /* Guest checkout through Razorpay Magic Checkout. The flow:
@@ -43,8 +44,8 @@ const sameHex = (a, b) => typeof b === "string" && a.length === b.length && cryp
 async function confirm(order, patch, status = "paid") {
   const row = await markPaid(order.id, patch, status);
   if (!row) return getOrder(order.id); // already confirmed by the other path (browser or webhook)
-  const via = await notifyOrder(row);
-  return (await updateOrder(row.id, { notified_via: via }).catch((e) => { console.error("[notify] save", e.message); })) || row;
+  const [via, wa] = await Promise.all([notifyOrder(row), messageCustomer(row, "confirmed")]);   // the shop owner and the customer, together
+  return (await updateOrder(row.id, { notified_via: via, wa_log: [...(row.wa_log || []), wa] }).catch((e) => { console.error("[notify] save", e.message); })) || row;
 }
 
 // Asks Razorpay for the truth about an order. Copies the customer's details for Magic Checkout orders.
@@ -207,6 +208,25 @@ router.all("/magic/shipping-info", limit(600, TEN_MIN), express.json({ type: () 
 // Coupons are switched off (show_coupons: false); these answer politely if Razorpay calls them anyway.
 router.all("/magic/promotions", (_req, res) => res.json({ promotions: [] }));
 router.all("/magic/apply-promotion", (_req, res) => res.status(400).json({ failure_code: "INVALID_PROMOTION", failure_reason: "Coupons aren't available right now." }));
+
+/* ---------- WhatsApp webhook (Meta → WhatsApp → Configuration → Webhook: this URL + WHATSAPP_VERIFY_TOKEN;
+   subscribe to "messages"). Delivery/read receipts update the order's WhatsApp log; customer replies go to Admin → Messages. */
+router.get("/whatsapp/webhook", (req, res) => {
+  const challenge = verifyWebhook(req.query);
+  return challenge === null ? res.sendStatus(403) : res.type("text/plain").send(challenge);
+});
+router.post("/whatsapp/webhook", limit(600, TEN_MIN), async (req, res, next) => {
+  try {
+    if (!signatureOk(req.rawBody, req.get("x-hub-signature-256"))) return res.sendStatus(401);
+    const { statuses, messages } = readWebhook(req.body);
+    for (const s of statuses) await setWaStatus(s.id, s.status, s.error).catch((e) => console.error("[whatsapp] status", e.message));
+    for (const m of messages) {
+      await insertMessage({ name: clean(m.name, 80) || "WhatsApp customer", phone: clean(m.from, 20), email: null, message: clean("WhatsApp: " + m.text, 2000) })
+        .catch((e) => console.error("[whatsapp] message", e.message));
+    }
+    res.sendStatus(200);
+  } catch (e) { next(e); }
+});
 
 /* ---------- Track an order: order number + the phone number used (no sign-in needed) ---------- */
 router.post("/track", limit(10, TEN_MIN), async (req, res, next) => {

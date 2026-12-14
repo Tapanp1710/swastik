@@ -25,10 +25,12 @@ export const config = {
     webhookSecret: (env.RAZORPAY_WEBHOOK_SECRET || "").trim()
   },
   whatsapp: {
-    token: env.WHATSAPP_TOKEN || "",
-    phoneId: env.WHATSAPP_PHONE_NUMBER_ID || "",
-    template: env.WHATSAPP_TEMPLATE || "new_order",
+    token: (env.WHATSAPP_TOKEN || "").trim(),
+    phoneId: (env.WHATSAPP_PHONE_NUMBER_ID || "").trim(),
+    template: env.WHATSAPP_TEMPLATE || "norurey_new_order",   // the shop owner's new-order alert
     lang: env.WHATSAPP_TEMPLATE_LANG || "en",
+    verifyToken: (env.WHATSAPP_VERIFY_TOKEN || "").trim(),   // webhook: the word you also type in Meta
+    appSecret: (env.WHATSAPP_APP_SECRET || "").trim(),       // webhook: signs what Meta sends
     callmebotKey: env.CALLMEBOT_API_KEY || ""
   },
   notify: {

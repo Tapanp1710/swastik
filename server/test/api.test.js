@@ -109,3 +109,8 @@ test("admin reports: totals, previous period, daily buckets, products, cities an
   assert.equal(r.cities[0].key, "Hyderabad");
   assert.deepEqual(r.vegan, { qty: 1, of: 4 });
 });
+
+test("WhatsApp webhook refuses unsigned posts and a wrong verify token", async () => {
+  assert.equal((await post("/whatsapp/webhook", { entry: [] }, { "X-Forwarded-For": "198.51.100.9" })).status, 401);
+  assert.equal((await fetch(base + "/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=nope&hub.challenge=1")).status, 403);
+});

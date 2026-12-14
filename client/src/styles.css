@@ -743,6 +743,19 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
 .settings-grid h2 { margin-bottom: 6px; }
 .settings-pw { margin-top: 20px; max-width: 720px; }
+.wa-business code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .85em; background: var(--ivory); padding: 1px 6px; border-radius: 4px; word-break: break-all; }
+.wa-templates { list-style: none; padding: 0; margin: 8px 0 18px; display: grid; gap: 10px; }
+.wa-templates li { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.wa-tpl-head { display: flex; align-items: baseline; gap: 10px; }
+.wa-tpl-head .link-btn { margin-left: auto; }
+.wa-tpl-name { display: inline-block; margin: 4px 0; }
+.wa-templates pre { margin: 4px 0 0; white-space: pre-wrap; font: inherit; font-size: .88rem; color: var(--ink-2); }
+.wa-test h3 { margin-top: 4px; }
+.wa-log { list-style: none; padding: 0; margin: 4px 0 10px; display: grid; gap: 4px; font-size: .86rem; }
+.wa-log li { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; }
+.wa-log li small { grid-column: 1 / -1; }
+.wa-log li.is-failed span:last-of-type, .wa-log li.is-skipped span:last-of-type { color: #B42318; }
+.wa-log li.is-delivered span:last-of-type, .wa-log li.is-read span:last-of-type { color: #006300; }
 .settings-pw h2 { margin-bottom: 6px; }
 .steps { padding-left: 1.2em; display: grid; gap: 8px; margin: 12px 0; font-size: .93rem; }
 .steps a { text-decoration: underline; color: var(--maroon); }

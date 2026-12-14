@@ -1,7 +1,8 @@
 /* Admin portal API. Mounted behind requireAdmin; needs Supabase (sign-in does too). */
 import express, { Router } from "express";
 import crypto from "node:crypto";
-import { supabase, clearProductCache, fromRow, getSettings, saveSettings, SETTING_KEYS } from "../db.js";
+import { supabase, clearProductCache, fromRow, getSettings, saveSettings, SETTING_KEYS, appendWaLog } from "../db.js";
+import { TEMPLATES, OWNER_TEMPLATE, whatsappReady, messageCustomer, toWhatsAppNumber } from "../whatsapp.js";
 import { config, paymentsLive } from "../config.js";
 import { notifyChannels, notifyOrder } from "../notify.js";
 
@@ -131,7 +132,24 @@ router.get("/reports", wrap(async (req, res) => {
 const maskKey = (k) => (k ? "•••• " + k.slice(-3) : "");
 router.get("/settings", wrap(async (_req, res) => {
   const s = await getSettings();
-  res.json({ settings: { ...s, callmebot_key: maskKey(s.callmebot_key) }, defaultOwner: config.notify.whatsappTo });
+  const wa = config.whatsapp;
+  res.json({
+    settings: { ...s, callmebot_key: maskKey(s.callmebot_key) }, defaultOwner: config.notify.whatsappTo,
+    // WhatsApp Business (Cloud API) status, with the template texts to submit in WhatsApp Manager. No secrets.
+    whatsapp: {
+      ready: whatsappReady(), token: Boolean(wa.token), phoneId: Boolean(wa.phoneId), webhook: Boolean(wa.verifyToken && wa.appSecret), lang: wa.lang,
+      templates: [{ key: "owner", name: OWNER_TEMPLATE.name, body: OWNER_TEMPLATE.body, to: "you" },
+        ...Object.entries(TEMPLATES).map(([key, t]) => ({ key, name: t.name, body: t.body, to: "customer" }))]
+    }
+  });
+}));
+// Sends one customer template to a number of the admin's choosing, with sample order details.
+router.post("/whatsapp-test", wrap(async (req, res) => {
+  const to = toWhatsAppNumber(req.body?.to), event = TEMPLATES[req.body?.event] ? req.body.event : "confirmed";
+  if (!to) return bad(res, "Enter a 10-digit Indian mobile number.");
+  const sample = { order_number: "NOR260000", customer_name: "Test Customer", phone: to, total: 480, payment_provider: "razorpay",
+    tracking: "DTDC D12345678", items: [{ name: "Murukulu", w: "250g", qty: 2 }, { name: "Laddulu", w: "250g", qty: 1 }] };
+  res.json(await messageCustomer(sample, event));
 }));
 
 router.put("/settings", wrap(async (req, res) => {
@@ -179,7 +197,13 @@ router.patch("/orders/:id", wrap(async (req, res) => {
   }
   if (b.tracking !== undefined) patch.tracking = clean(b.tracking, 200) || null;
   if (b.admin_note !== undefined) patch.admin_note = clean(b.admin_note, 1000) || null;
-  const order = await q(supabase.from("orders").update(patch).eq("id", clean(req.params.id, 64)).select().single());
+  const id = clean(req.params.id, 64);
+  const before = await q(supabase.from("orders").select("status").eq("id", id).single());
+  let order = await q(supabase.from("orders").update(patch).eq("id", id).select().single());
+  // status changed to shipped / delivered / cancelled: WhatsApp the customer (unless the admin unticked it)
+  if (patch.status && patch.status !== before.status && ["shipped", "delivered", "cancelled"].includes(patch.status) && b.notify !== false) {
+    order = (await appendWaLog(id, await messageCustomer(order, patch.status))) || order;
+  }
   res.json({ order });
 }));
 
