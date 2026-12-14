@@ -6,8 +6,9 @@ import { api } from "../lib/api.js";
 import { formatPrice, telHref } from "../config.js";
 import { fmtDate } from "./Account.jsx";
 import { supabase } from "../lib/supabase.js";
+import Reports from "./AdminReports.jsx";
 
-const TABS = [["dashboard", "Dashboard"], ["orders", "Orders"], ["products", "Products"], ["messages", "Messages"], ["settings", "Settings"]];
+const TABS = [["dashboard", "Dashboard"], ["reports", "Reports"], ["orders", "Orders"], ["products", "Products"], ["messages", "Messages"], ["settings", "Settings"]];
 const STATUS = { placed: "New · payment pending", paid: "Paid · to ship", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", pending: "Awaiting online payment", failed: "Payment failed" };
 const FILTERS = [["new", "New / to ship"], ["shipped", "Shipped"], ["delivered", "Delivered"], ["cancelled", "Cancelled"], ["unpaid", "Unpaid online"], ["", "All"]];
 const CHANNEL = { whatsapp: "WhatsApp", "whatsapp-callmebot": "WhatsApp (CallMeBot)", email: "Email", none: "nothing (no alert channel worked)" };
@@ -103,6 +104,7 @@ function AdminApp() {
         </nav>
       </div>
       {tab === "dashboard" && <Dashboard d={summary} error={summaryError} go={go} />}
+      {tab === "reports" && <Reports />}
       {tab === "orders" && <Orders key={params.get("status")} initial={params.get("status") ?? "new"} open0={params.get("open")} onChange={reloadSummary} rev={ordersRev} />}
       {tab === "products" && <Products />}
       {tab === "messages" && <Messages />}

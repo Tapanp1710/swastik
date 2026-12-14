@@ -53,6 +53,80 @@ router.get("/summary", wrap(async (_req, res) => {
   });
 }));
 
+/* ---------- Reports: sales and order history for the charts in Admin → Reports ----------
+   ?days=7|30|90|365, or 0 for all time. Real orders only (placed, paid, shipped, delivered); cancelled orders are
+   counted separately. Days and weeks follow Indian time. Each total is compared with the period just before. */
+const IST = 5.5 * 3600e3, DAY = 864e5;
+const istDay = (iso) => new Date(new Date(iso).getTime() + IST).toISOString().slice(0, 10);   // "2026-12-15"
+function bucketKey(day, bucket) {
+  if (bucket === "day") return day;
+  if (bucket === "month") return day.slice(0, 7) + "-01";
+  const d = new Date(day + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));   // Monday of that week
+  return d.toISOString().slice(0, 10);
+}
+function bucketsBetween(fromDay, toDay, bucket) {
+  const keys = [], d = new Date(bucketKey(fromDay, bucket) + "T00:00:00Z"), end = new Date(toDay + "T00:00:00Z");
+  while (d <= end) {
+    keys.push(d.toISOString().slice(0, 10));
+    if (bucket === "day") d.setUTCDate(d.getUTCDate() + 1);
+    else if (bucket === "week") d.setUTCDate(d.getUTCDate() + 7);
+    else d.setUTCMonth(d.getUTCMonth() + 1);
+  }
+  return keys;
+}
+export function buildReport(rows, days, now = Date.now()) {
+  const sold = rows.filter((o) => SOLD.includes(o.status));
+  const toDay = istDay(new Date(now).toISOString());
+  const firstDay = rows.length ? rows.map((o) => istDay(o.created_at)).sort()[0] : toDay;
+  const fromDay = days ? istDay(new Date(now - (days - 1) * DAY).toISOString()) : firstDay;
+  const prevFrom = days ? istDay(new Date(now - (2 * days - 1) * DAY).toISOString()) : null;
+  const span = days || Math.round((new Date(toDay) - new Date(fromDay)) / DAY) + 1;
+  const bucket = span <= 31 ? "day" : span <= 120 ? "week" : "month";
+  const inRange = (o) => istDay(o.created_at) >= fromDay;
+  const cur = sold.filter(inRange), prev = days ? sold.filter((o) => { const d = istDay(o.created_at); return d >= prevFrom && d < fromDay; }) : null;
+  const totals = (list) => {
+    const revenue = list.reduce((t, o) => t + o.total, 0), items = list.reduce((t, o) => t + (o.items || []).reduce((u, l) => u + l.qty, 0), 0);
+    return { revenue, orders: list.length, aov: list.length ? Math.round(revenue / list.length) : 0, items };
+  };
+  const series = new Map(bucketsBetween(fromDay, toDay, bucket).map((k) => [k, { key: k, revenue: 0, orders: 0 }]));
+  const add = (map, key, fields) => { const r = map.get(key) || map.set(key, { key, revenue: 0, orders: 0, qty: 0 }).get(key); for (const f in fields) r[f] += fields[f]; };
+  const products = new Map(), packs = new Map(), cities = new Map();
+  let veganQty = 0, allQty = 0;
+  for (const o of cur) {
+    const b = series.get(bucketKey(istDay(o.created_at), bucket)); if (b) { b.revenue += o.total; b.orders += 1; }
+    add(cities, (o.city || "").trim() || "Not given", { revenue: o.total, orders: 1 });
+    for (const l of o.items || []) {
+      add(products, l.name, { revenue: l.total, qty: l.qty });
+      add(packs, l.w, { revenue: l.total, qty: l.qty });
+      allQty += l.qty; if (l.vegan) veganQty += l.qty;
+    }
+  }
+  const ranked = (map, by) => [...map.values()].sort((a, b) => b[by] - a[by]);
+  const statuses = {};
+  for (const o of rows) if (inRange(o)) statuses[o.status] = (statuses[o.status] || 0) + 1;
+  return {
+    range: { days, from: fromDay, to: toDay, bucket },
+    totals: totals(cur), previous: prev && totals(prev),
+    series: [...series.values()],
+    products: ranked(products, "revenue"), packs: ranked(packs, "qty"), cities: ranked(cities, "revenue"),
+    statuses, vegan: { qty: veganQty, of: allQty }
+  };
+}
+router.get("/reports", wrap(async (req, res) => {
+  const days = [0, 7, 30, 90, 365].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
+  const since = days ? new Date(Date.now() - (2 * days) * DAY).toISOString() : null;    // two periods: this one and the one before
+  const rows = [];
+  for (let from = 0; ; from += 1000) {
+    let query = supabase.from("orders").select("created_at,status,total,items,city").in("status", [...SOLD, "cancelled"])
+      .order("created_at", { ascending: true }).range(from, from + 999);
+    if (since) query = query.gte("created_at", since);
+    const page = await q(query);
+    rows.push(...page);
+    if (page.length < 1000) break;
+  }
+  res.json(buildReport(rows, days));
+}));
+
 /* ---------- Settings: WhatsApp alerts + contact details shown on the site ---------- */
 const maskKey = (k) => (k ? "•••• " + k.slice(-3) : "");
 router.get("/settings", wrap(async (_req, res) => {

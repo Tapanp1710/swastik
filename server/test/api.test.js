@@ -86,3 +86,26 @@ test("delivery charges set in Admin → Settings reach the shop config and Razor
   }
   assert.deepEqual((await (await fetch(base + "/config")).json()).shipping, { fee: 50, freeAbove: 1000 });
 });
+
+test("admin reports: totals, previous period, daily buckets, products, cities and statuses", async () => {
+  const { buildReport } = await import("../src/routes/admin.js");
+  const now = Date.parse("2026-12-15T06:30:00Z");               // 12:00 in India
+  const at = (daysAgo) => new Date(now - daysAgo * 864e5).toISOString();
+  const item = (name, w, qty, total, vegan = false) => ({ name, w, qty, total, vegan });
+  const rows = [
+    { created_at: at(0), status: "paid", total: 500, city: "Hyderabad", items: [item("Murukulu", "250g", 2, 360), item("Laddulu", "250g", 1, 140, true)] },
+    { created_at: at(1), status: "delivered", total: 300, city: "Pune", items: [item("Laddulu", "500g", 1, 300)] },
+    { created_at: at(2), status: "cancelled", total: 999, city: "Hyderabad", items: [item("Murukulu", "1kg", 1, 999)] },
+    { created_at: at(10), status: "shipped", total: 200, city: "Hyderabad", items: [item("Murukulu", "250g", 1, 200)] }     // the week before
+  ];
+  const r = buildReport(rows, 7, now);
+  assert.deepEqual(r.totals, { revenue: 800, orders: 2, aov: 400, items: 4 });
+  assert.deepEqual(r.previous, { revenue: 200, orders: 1, aov: 200, items: 1 });
+  assert.equal(r.range.bucket, "day");
+  assert.equal(r.series.length, 7);
+  assert.equal(r.series.at(-1).revenue, 500);
+  assert.deepEqual(r.products.map((p) => [p.key, p.revenue, p.qty]), [["Laddulu", 440, 2], ["Murukulu", 360, 2]]);   // ranked by revenue
+  assert.deepEqual(r.statuses, { paid: 1, delivered: 1, cancelled: 1 });
+  assert.equal(r.cities[0].key, "Hyderabad");
+  assert.deepEqual(r.vegan, { qty: 1, of: 4 });
+});
