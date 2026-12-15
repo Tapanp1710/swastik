@@ -33,7 +33,7 @@ function useAdminShortcut() {
     // A single tap on the logo still goes home, after a short pause so quick repeat taps can stay on the page and count.
     let home = 0;
     const onClick = (e) => {
-      if (!e.target.closest?.(".site-header .brand, .hero-fly") || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      if (!e.target.closest?.(".site-header .brand, .hero-fly, .hero-logo-slot") || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();                                                // the logo's own link waits (see below)
       const now = Date.now();
       taps = [...taps.filter((t) => now - t < TAP_WINDOW), now];

@@ -229,25 +229,27 @@ function useHeroLogo(heroRef, slotRef, flyRef) {
     const hero = heroRef.current, slot = slotRef.current, fly = flyRef.current;
     if (!header || !hero || !slot || !fly) return;
     root.classList.add("hero-mode");
+    const oneColumn = window.matchMedia("(max-width: 899px)");   // same breakpoint as .hero-inner in styles.css
     const clamp = (v) => Math.min(1, Math.max(0, v));
     const lerp = (a, b, t) => a + (b - a) * t;
     let frame = 0;
     const update = () => {
       frame = 0;
-      const p = clamp(window.scrollY / Math.max(160, hero.offsetHeight * 0.55)); // 0 at the top, 1 once docked
-      const e = p * p * (3 - 2 * p);                                                 // smoothstep
-      const hp = clamp((p - 0.45) / 0.55);                                           // the bar slides in during the second half
-      const shift = (hp - 1) * (header.offsetHeight + 8);
-      header.style.top = shift + "px";
-      header.style.opacity = hp;
-      header.style.visibility = hp > 0 ? "" : "hidden";
       const s = slot.getBoundingClientRect(), t = header.querySelector(".brand-logo").getBoundingClientRect();
       if (!s.width) return;
-      const ty = t.top - shift; // where the bar's logo sits once the bar is fully in
+      const ty = t.top - header.getBoundingClientRect().top; // where the bar's logo sits once the bar is fully in
+      // 0 = in its frame, 1 = docked. One column (logo under the text): it only starts once the frame reaches the top, so it never crosses the text
+      const p = clamp(oneColumn.matches ? (ty - s.top) / s.height : window.scrollY / Math.max(160, hero.offsetHeight * 0.55));
+      const e = p * p * (3 - 2 * p);                                                 // smoothstep
+      const hp = clamp((p - 0.45) / 0.55);                                           // the bar slides in during the second half
+      header.style.top = (hp - 1) * (header.offsetHeight + 8) + "px";
+      header.style.opacity = hp;
+      header.style.visibility = hp > 0 ? "" : "hidden";
       fly.style.width = s.width + "px";
       // it rides up with the page but never above the bar's logo line, so it is never cut off at the top of the screen
       const y = Math.max(ty, lerp(s.top, ty, e));
       fly.style.transform = `translate(${lerp(s.left, t.left, e)}px, ${y}px) scale(${lerp(1, t.width / s.width, e)})`;
+      root.classList.toggle("logo-flying", p > 0);   // at rest the real logo shows in its frame, so late layout shifts can't misplace it
       root.classList.toggle("logo-docked", p >= 1);
     };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
@@ -256,7 +258,7 @@ function useHeroLogo(heroRef, slotRef, flyRef) {
     window.addEventListener("resize", onScroll);
     return () => {
       window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); cancelAnimationFrame(frame);
-      root.classList.remove("hero-mode", "logo-docked");
+      root.classList.remove("hero-mode", "logo-flying", "logo-docked");
       Object.assign(header.style, { top: "", opacity: "", visibility: "" });
     };
   }, [heroRef, slotRef, flyRef]);
