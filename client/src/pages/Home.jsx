@@ -9,13 +9,6 @@ import FlipWord from "../components/FlipWord.jsx";
 
 const TELUGU = ["తెలుగు", "Telugu"]; // stable array: FlipWord restarts its timer when this changes
 
-
-// back row first (landmarks), then the front row (people and food); positions and sizes are in styles.css (.hero-scene)
-const SCENE = [
-  ["golconda-fort", 384, 285], ["charminar", 384, 350], ["qutb-shahi-tomb", 384, 344], ["chowmahalla-palace", 384, 283],
-  ["bangle-seller", 384, 343], ["irani-chai", 384, 271], ["pearls", 384, 311], ["woman-with-food", 384, 362], ["deccan-man", 384, 364]
-];
-
 const RIBBON = ["Made with love, jaggery & sesame", "Ships across India", null /* free delivery, from the shop settings */, "Made by hand in Hyderabad", "No preservatives"];
 
 const POINTS = [
@@ -98,15 +91,9 @@ export default function Home() {
             </div>
           </div>
         </div>
-        {/* right side only: a Deccan floral window, brand muggu and hanging marigold garlands (decorative) */}
+        {/* right side only: hanging marigold garlands (decorative) */}
         <div className="hero-sides" aria-hidden="true">
-          <img className="side-muggu" src="/illustrations/muggu.webp" alt="" width="226" height="240" />
-          <img className="side-arch" src="/illustrations/floral-arch.webp" alt="" width="384" height="425" />
-          <span className="garland g3" /><span className="garland g4" />
-        </div>
-        {/* a Hyderabad street scene along the bottom: landmarks behind, people and food in front (decorative) */}
-        <div className="hero-scene" aria-hidden="true">
-          {SCENE.map(([name, w, h]) => <img key={name} className={"scene-" + name} src={`/illustrations/${name}.webp`} alt="" width={w} height={h} />)}
+          <span className="garland g1" /><span className="garland g2" /><span className="garland g3" /><span className="garland g4" />
         </div>
       </section>
 

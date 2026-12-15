@@ -183,7 +183,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 @keyframes settle { from { transform: scale(1.15); } }
 
 /* ---------- Hero ---------- */
-.hero { position: relative; padding-top: calc(var(--header-h) + clamp(24px, 4vw, 56px)); padding-bottom: calc(var(--ph) * .8); overflow: hidden; background: url("/patterns/muggu.webp") center / 640px auto, var(--orange); }
+.hero { position: relative; padding-top: calc(var(--header-h) + clamp(24px, 4vw, 56px)); padding-bottom: clamp(48px, 5vw, 72px); overflow: hidden; background: url("/patterns/muggu.webp") center / 640px auto, var(--orange); }
 .hero::after { content: ""; position: absolute; z-index: 3; left: 0; right: 0; bottom: -1px; height: 18px; pointer-events: none;
   background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='18'><path d='M0 18V10C3 10 5 4 10 4C15 4 17 10 20 10C23 10 25 4 30 4C35 4 37 10 40 10V18Z' fill='%23860024'/></svg>") bottom left / 40px 18px repeat-x; }
 .hero .eyebrow, .hero .eyebrow::before { color: var(--maroon-deep); }
@@ -203,8 +203,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .hero-ctas.center { justify-content: center; }
 /* composition: arched photo (a temple doorway) with an orange arch behind, a round photo, the badge as a stamp */
 /* big logo on the left; on scroll a fixed copy (.hero-fly) shrinks into the top bar (Home.jsx useHeroLogo) */
-/* left: the logo in a Deccan arch frame (burgundy and marigold borders, hot-pink inner line, marigold at the peak),
-   with Charminar and Irani chai illustrations at its feet */
+/* left: the logo in a Deccan arch frame (burgundy and marigold borders, hot-pink inner line) */
 .hero-art { position: relative; isolation: isolate; justify-self: center; width: min(100%, 470px); padding: 0 0 6%; }
 .hero-frame {
   position: relative; display: grid; place-items: center; aspect-ratio: 4 / 4.5; padding: 14% 6% 10%;
@@ -215,57 +214,47 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   animation: pop-in 1.1s .1s var(--ease) both;
 }
 .hero-frame::before { content: ""; position: absolute; inset: 12px; border-radius: inherit; border: 2px solid var(--magenta); pointer-events: none; }
-.hero-frame::after { content: ""; position: absolute; left: 50%; top: -34px; width: 56px; height: 56px; translate: -50% 0; background: url("/marigold.webp") center / contain no-repeat; filter: drop-shadow(0 4px 6px rgba(74, 2, 24, .35)); }
 .hero-logo-slot { width: 100%; }
-/* right side only: a Deccan floral window that runs off the right edge, brand muggu in the
-   corner, two marigold garlands (each ending in a lotus) hanging from the top. Behind the content, clear of the text. */
+/* right side only: marigold garlands (each ending in a lotus) hanging from the top, behind the content */
 .hero-sides { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-.side-arch { position: absolute; right: -9%; top: 11%; height: 54%; width: auto; transform: scaleX(-1); filter: drop-shadow(0 16px 20px rgba(74, 2, 24, .4)); animation: rise 1s .3s var(--ease) both; }
-.side-muggu { position: absolute; right: -38px; top: -34px; width: 140px; height: auto; opacity: .9; }
 .garland {
-  position: absolute; top: -4px; width: 30px; translate: -50% 0;
+  --gap: 52px; --edge: 28px;   /* --n: place in the row, counted from the right edge */
+  position: absolute; top: -4px; right: calc(var(--edge) + var(--n) * var(--gap)); width: 30px;
   background: url("/marigold.webp") center top / 30px 30px; background-repeat: no-repeat round;   /* whole flowers only */
   filter: drop-shadow(0 4px 5px rgba(74, 2, 24, .3)); animation: rise 1s .2s var(--ease) both;
 }
 .garland::after { content: ""; position: absolute; left: 50%; bottom: -24px; width: 34px; height: 26px; translate: -50% 0; background: url("/lotus.webp") center / contain no-repeat; }
-.garland.g3 { left: 92.6%; height: 34%; animation-delay: .3s; }
-.garland.g4 { left: 97%; height: 52%; }
-@media (min-width: 900px) and (max-width: 1199px) {   /* small laptops: two columns leave no room on the right for the window */
-  .side-arch, .side-muggu, .garland.g3 { display: none; }
+.garland.g1 { --n: 0; height: 62%; }
+.garland.g2 { --n: 1; height: 40%; animation-delay: .3s; }
+.garland.g3 { --n: 2; height: 25%; animation-delay: .4s; }
+.garland.g4 { --n: 3; height: 13%; animation-delay: .5s; }
+@media (min-width: 900px) and (max-width: 1399px) {   /* laptops: the headline reaches further right, so the inner lines end above it */
+  .garland { --gap: 38px; --edge: 10px; }
+  .garland.g2 { height: 30%; }
+  .garland.g3 { height: 20%; }
+  .garland.g4 { height: 10%; }
 }
-@media (max-width: 899px) {   /* tablets: content is one column, so the side pieces stay beside the logo frame */
-  .side-arch { top: 80px; height: 300px; right: -60px; }
-  .garland.g4 { height: 340px; }
-  .garland.g3 { height: 220px; }
+@media (min-width: 900px) and (max-width: 1279px) {
+  .garland.g2 { height: 14%; }
+  .garland.g3 { height: 9%; }
+  .garland.g4 { height: 5%; }
 }
-@media (max-width: 767px) {   /* phones: one garland and the corner muggu */
-  .side-arch, .garland.g3 { display: none; }
-  .garland { width: 22px; background-size: 22px 22px; }
-  .garland::after { width: 26px; height: 20px; bottom: -18px; }
-  .garland.g4 { left: 94%; height: 242px; }
-  .side-muggu { width: 74px; top: -20px; right: -22px; }
+@media (max-width: 899px) {   /* tablets: content is one column, so the garlands stay beside the logo frame */
+  .garland { --gap: 42px; --edge: 14px; }
+  .garland.g1 { height: 340px; }
+  .garland.g2 { height: 240px; }
+  .garland.g3 { height: 160px; }
+  .garland.g4 { height: 90px; }
 }
-
-/* bottom: a Hyderabad street scene. --ph is its height; each picture is placed by its centre (--x) and sized as a
-   share of that height (--k). Landmarks stand behind, people and food overlap in front, all on the scalloped strip. */
-.hero { --ph: clamp(160px, 34vh, 340px); }
+@media (max-width: 767px) {   /* phones: three slimmer garlands beside the logo frame */
+  .garland { --gap: 23px; --edge: 6px; width: 18px; background-size: 18px 18px; }
+  .garland::after { width: 22px; height: 17px; bottom: -15px; }
+  .garland.g1 { height: 234px; }
+  .garland.g2 { height: 126px; }
+  .garland.g3 { height: 54px; }
+  .garland.g4 { display: none; }
+}
 .hero-inner { position: relative; z-index: 1; }
-.hero-scene { position: absolute; left: 0; right: 0; bottom: 0; height: var(--ph); z-index: 2; pointer-events: none; }
-.hero-scene img {
-  position: absolute; bottom: calc(var(--ph) * -.1); left: var(--x); translate: -50% 0; width: auto; height: calc(var(--ph) * var(--k, .7));
-  filter: drop-shadow(0 10px 14px rgba(74, 2, 24, .35)); animation: rise 1s var(--d, .5s) var(--ease) both;
-}
-.scene-golconda-fort      { --x: 41%; --k: .78; --d: .3s; }
-.scene-charminar          { --x: 21%; --k: 1.12; --d: .35s; }
-.scene-qutb-shahi-tomb    { --x: 59%; --k: .76; --d: .4s; }
-.scene-chowmahalla-palace { --x: 83%; --k: .76; --d: .45s; }
-/* the front row sinks lower and runs off the left and right edges of the window, as if the street carries on */
-.scene-bangle-seller, .scene-irani-chai, .scene-pearls, .scene-woman-with-food, .scene-deccan-man { z-index: 1; bottom: calc(var(--ph) * -.2); }
-.scene-bangle-seller      { --x: 3%;  --k: .98; --d: .55s; }
-.scene-irani-chai         { --x: 32%; --k: .62; --d: .6s; }
-.scene-pearls             { --x: 50%; --k: .6;  --d: .65s; }
-.scene-woman-with-food    { --x: 70%; --k: .96; --d: .7s; }
-.scene-deccan-man         { --x: 98%; --k: .98; --d: .75s; }
 .hero-logo-slot img, .hero-fly img { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 18px rgba(59, 10, 23, .25)); }
 .hero-fly { display: none; }
 .hero-mode .hero-fly { display: block; position: fixed; top: 0; left: 0; z-index: 101; transform-origin: 0 0; will-change: transform; }
@@ -821,7 +810,6 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   .stat-grid { grid-template-columns: 1fr 1fr; }
   .order-detail { grid-template-columns: 1fr; gap: 0; }
   .hero-inner { grid-template-columns: 1fr; }
-  .hero { --ph: 200px; padding-bottom: calc(var(--ph) + 20px); }  /* one column: keep the whole scene below the buttons */
   .hero-art { width: min(60%, 380px); margin-top: 26px; }
   .story-grid, .about-intro { grid-template-columns: 1fr; }
   .story-figure, .about-figure { max-width: 420px; width: 80%; margin-inline: auto; }
@@ -854,20 +842,10 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   .header-actions { margin-left: auto; }
   .site-header .icon-btn { width: 40px; height: 40px; }
 
-  .hero { --ph: 128px; padding-top: calc(var(--header-h) + 28px); padding-bottom: calc(var(--ph) + 16px); }
-  /* phones: a smaller scene of seven (Golconda and the pearls left out) */
-  .scene-golconda-fort, .scene-pearls { display: none; }
-  .scene-charminar          { --x: 18%; --k: 1.15; }
-  .scene-qutb-shahi-tomb    { --x: 52%; --k: .82; }
-  .scene-chowmahalla-palace { --x: 84%; --k: .8; }
-  .scene-bangle-seller      { --x: 2%;  --k: 1; }
-  .scene-irani-chai         { --x: 36%; --k: .64; }
-  .scene-woman-with-food    { --x: 67%; --k: 1; }
-  .scene-deccan-man         { --x: 99%; --k: 1; }
+  .hero { padding-top: calc(var(--header-h) + 28px); }
   .hero-title { font-size: clamp(2.2rem, 11vw, 3.2rem); }
   .hero-ctas { gap: 14px 22px; }
   .hero-art { width: min(66%, 270px); margin-top: 22px; }
-  .hero-frame::after { top: -26px; width: 42px; height: 42px; }
   .ribbon li { font-size: 1rem; gap: 18px; padding-right: 18px; }
 
   .filters { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; padding: 8px; border-radius: 22px; } /* nowrap: a wide chips row scrolls instead of widening the bar */
@@ -925,13 +903,13 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 /* ---------- Desktop: each section fills the window ---------- */
 @media (min-width: 900px) and (min-height: 520px) {
   /* hero + ribbon make exactly one screen (ribbon is 59px) */
-  .hero { height: calc(100svh - 59px); min-height: 0; display: flex; align-items: center; padding-top: var(--header-h); padding-bottom: calc(var(--ph) * .74); }
+  .hero { height: calc(100svh - 59px); min-height: 0; display: flex; align-items: center; padding-top: var(--header-h); padding-bottom: 36px; }
   .hero-inner { width: 100%; }
   .eyebrow { margin-bottom: min(26px, 3vh); }
   .hero-title { font-size: clamp(2.2rem, min(4.8vw, 7.4vh), 4.8rem); }
   .hero-lead { font-size: clamp(1rem, 2.2vh, 1.22rem); }
   .hero-ctas { margin-top: min(2em, 4vh); }
-  .hero-art { width: min(100%, 500px, calc((100svh - 59px - var(--ph) * .5 - 40px) / 1.2)); margin-bottom: calc(var(--ph) * -.26); }
+  .hero-art { width: min(100%, 500px, calc((100svh - 59px - 80px) / 1.2)); }
   .shop { min-height: 100svh; }
   .story { display: flex; align-items: center; padding-block: clamp(36px, 4.5vw, 60px); }
   .cta { min-height: 0; max-height: 50svh; }
@@ -957,33 +935,28 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   .faq-item button { min-height: 0; padding: min(10px, 1.3vh) 0; }
 }
 
-/* ---------- Product panels: solid maroon behind each product, from above the photo to below the buttons ---------- */
+/* ---------- Product panels: solid orange rounded rectangle behind each product, from above the photo to below the buttons ---------- */
 .product-grid .card {
-  padding: 14px 14px 18px; background: var(--maroon); color: var(--pink);
-  border-radius: 999px 999px 14px 14px; /* arched top, concentric with the photo's arch */
+  padding: 14px 14px 18px; background: var(--orange); color: var(--ink);
+  border-radius: 18px;
   box-shadow: 0 14px 30px -18px rgba(74, 2, 24, .6);
   transition: transform .45s var(--ease), box-shadow .45s var(--ease);
 }
 .product-grid .card:hover { transform: translateY(-4px); box-shadow: 0 22px 40px -20px rgba(74, 2, 24, .7); }
-.product-grid .card-media { background: var(--maroon-deep); }
+.product-grid .card-media { background: var(--ivory-2); }
 .product-grid .card-body { padding: 16px 6px 0; }
-.product-grid .te { color: var(--pink); }
-.product-grid .card h3 { color: var(--ivory); }
-.product-grid .desc { color: rgba(255, 207, 229, .82); }
-.product-grid .variant { border-color: rgba(255, 207, 229, .35); color: var(--pink); }
-.product-grid .variant:hover { border-color: var(--pink); color: var(--ivory); }
-.product-grid .variant.is-active { background: var(--pink); border-color: var(--pink); color: var(--maroon); }
-.product-grid .vegan-pick { color: var(--pink); }
-.product-grid .vegan-pick input { accent-color: var(--orange); }
-.product-grid .vegan-pick span { color: rgba(255, 207, 229, .7); }
-.product-grid .card-foot { border-top-color: rgba(255, 207, 229, .22); }
-.product-grid .price { color: var(--orange); }
-.product-grid .btn-outline { --bd: var(--pink); --fg: var(--pink); }
-.product-grid .btn-outline:hover { --bg: var(--pink); --fg: var(--maroon); }
-.product-grid .btn-outline.is-added { --bg: var(--orange); --bd: var(--orange); --fg: var(--ink); }
-.product-grid .btn-primary { --bg: var(--orange); --fg: var(--ink); --bd: var(--orange); }
-.product-grid .btn-primary:hover { --bg: var(--pink); --bd: var(--pink); --fg: var(--maroon); }
-.product-grid .card :focus-visible { outline-color: var(--pink); }
+.product-grid .te { color: var(--maroon-deep); }
+.product-grid .desc { color: var(--ink); }
+.product-grid .variant { border-color: rgba(59, 10, 23, .45); color: var(--ink); }
+.product-grid .variant:hover { border-color: var(--maroon-deep); color: var(--maroon-deep); }
+.product-grid .variant.is-active { background: var(--maroon); border-color: var(--maroon); color: var(--ivory); }
+.product-grid .vegan-pick, .product-grid .vegan-pick span { color: var(--ink); }
+.product-grid .card-foot { border-top-color: rgba(59, 10, 23, .25); }
+.product-grid .price { color: var(--ink); }
+.product-grid .btn-outline { --bd: var(--maroon-deep); --fg: var(--maroon-deep); }
+.product-grid .btn-outline:hover, .product-grid .btn-outline.is-added { --bg: var(--maroon-deep); --bd: var(--maroon-deep); --fg: var(--ivory); }
+.product-grid .btn-primary:hover { --bg: var(--maroon-deep); --bd: var(--maroon-deep); --fg: var(--ivory); }
+.product-grid .card :focus-visible { outline-color: var(--maroon-deep); }
 /* Compact cards: smaller photo, then Telugu name, name, pack sizes, vegan, divider, price, two buttons side by side.
    The description lives in the product quick view. The price and buttons sit at the bottom so they line up across a row. */
 .product-grid { grid-template-columns: repeat(auto-fill, minmax(max(220px, 22%), 1fr)); gap: clamp(12px, 2vw, 24px); } /* 22%: never more than 4 columns */
@@ -1002,10 +975,9 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .product-grid .card-foot { margin-top: auto; gap: 8px; padding-top: 8px; }
 .product-grid .card-actions { grid-template-columns: 1fr 1fr; gap: 8px; }
 .product-grid .card-actions .btn { width: auto; min-width: 0; min-height: 42px; padding: 0 12px; font-size: .8rem; letter-spacing: 0; }
-.product-grid .btn-outline { --fg: var(--ivory); }
 @media (max-width: 767px) {
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .product-grid .card { padding: 10px 10px 12px; border-radius: 999px 999px 10px 10px; }
+  .product-grid .card { padding: 10px 10px 12px; border-radius: 14px; }
   .product-grid .card-media { width: clamp(110px, 32vw, 125px); }
   .product-grid .card h3 { font-size: 1.05rem; }
   .product-grid .variant { font-size: .74rem; }
