@@ -114,6 +114,7 @@ router.post("/orders", limit(10, TEN_MIN), async (req, res, next) => {
       const qty = Number(it?.qty);
       const vegan = it?.vegan === true;
       if (!p || !v || !Number.isInteger(qty) || qty < 1 || qty > 99) return bad(res, "One of the items in your cart is no longer available.");
+      if (p.status && p.status !== "available") return bad(res, `${p.name} is ${p.status === "coming_soon" ? "coming soon" : "out of stock"}. Please remove it from your cart.`);
       if (vegan && !p.vegan) return bad(res, `${p.name} isn't available in a vegan version.`);
       lines.push({ id: p.id, name: p.name, w: v.w, vegan, qty, unit: v.p, total: v.p * qty, image: p.image }); // vegan: same price
     }

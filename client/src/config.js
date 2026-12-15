@@ -12,6 +12,9 @@ export const SITE = {
   contact: { phone: "", whatsapp: "", email: "", address: "Hyderabad, Telangana, India", hours: "", instagram: "" }
 };
 
+// products shown in the shop that can't be ordered right now (set in Admin → Products); any other status can be bought
+export const STOCK_LABEL = { coming_soon: "Coming soon", out_of_stock: "Out of stock" };
+
 const digits = (v) => String(v || "").replace(/\D/g, "");
 export const formatPrice = (n) => SITE.currencySymbol + Number(n).toLocaleString("en-IN");
 export const telHref = (p) => "tel:" + String(p).replace(/\s/g, "");

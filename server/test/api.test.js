@@ -27,6 +27,23 @@ test("cart items are validated on the server", async () => {
   assert.equal((await post("/orders", { items: [] }, { "X-Forwarded-For": "198.51.100.2" })).status, 400);
 });
 
+test("coming soon and out of stock products are shown but can't be ordered", async () => {
+  const { getProducts } = await import("../src/db.js");
+  const p = (await getProducts()).find((x) => x.id === "murukulu");   // without a database this is the live list itself
+  try {
+    for (const [status, words] of [["out_of_stock", /Murukulu is out of stock/], ["coming_soon", /Murukulu is coming soon/]]) {
+      p.status = status;
+      const r = await post("/orders", order, { "X-Forwarded-For": "198.51.100.3" });
+      assert.equal(r.status, 400);
+      assert.match((await r.json()).error, words);
+      const shown = (await (await fetch(base + "/products")).json()).products.find((x) => x.id === "murukulu");
+      assert.equal(shown.status, status);
+    }
+    p.status = "available";
+    assert.equal((await post("/orders", order, { "X-Forwarded-For": "198.51.100.3" })).status, 503);   // past the item checks (no Razorpay keys here)
+  } finally { delete p.status; }
+});
+
 test("tracking an unknown order says not found", async () => {
   assert.equal((await post("/track", { orderNumber: "NOR269999", phone: "9876543210" })).status, 404);
 });

@@ -1,7 +1,7 @@
 /* Admin portal API. Mounted behind requireAdmin; needs Supabase (sign-in does too). */
 import express, { Router } from "express";
 import crypto from "node:crypto";
-import { supabase, clearProductCache, fromRow, getSettings, saveSettings, SETTING_KEYS, appendWaLog } from "../db.js";
+import { supabase, clearProductCache, fromRow, getStock, saveStock, getSettings, saveSettings, SETTING_KEYS, appendWaLog } from "../db.js";
 import { TEMPLATES, OWNER_TEMPLATE, whatsappReady, messageCustomer, toWhatsAppNumber } from "../whatsapp.js";
 import { config, paymentsLive } from "../config.js";
 import { notifyChannels, notifyOrder } from "../notify.js";
@@ -11,6 +11,9 @@ const STATUSES = ["pending", "placed", "paid", "failed", "cancelled", "shipped",
 const SOLD = ["placed", "paid", "shipped", "delivered"]; // real orders (counted in sales)
 const TO_HANDLE = ["placed", "paid"];                      // new orders waiting to be packed and shipped
 const CATEGORIES = ["spicy", "sweet", "podi"];
+const PRODUCT_STATUSES = ["available", "coming_soon", "out_of_stock", "hidden"];
+// the portal shows one status per product; "hidden" is is_active = false in the database
+const adminProduct = (r, stock) => { const p = fromRow(r, stock); return { ...p, status: r.is_active ? p.status : "hidden", sort: r.sort_order }; };
 const BUCKET = "product-images";
 const clean = (v, max = 200) => String(v ?? "").trim().slice(0, max);
 const bad = (res, msg, code = 400) => res.status(code).json({ error: msg });
@@ -209,8 +212,19 @@ router.patch("/orders/:id", wrap(async (req, res) => {
 
 /* ---------- Products ---------- */
 router.get("/products", wrap(async (_req, res) => {
-  const rows = await q(supabase.from("products").select("*").order("sort_order"));
-  res.json({ products: rows.map((r) => ({ ...fromRow(r), active: r.is_active, sort: r.sort_order })) });
+  const [rows, stock] = await Promise.all([q(supabase.from("products").select("*").order("sort_order")), getStock()]);
+  res.json({ products: rows.map((r) => adminProduct(r, stock)) });
+}));
+
+// Status only, changed straight from the product list
+router.patch("/products/:id", wrap(async (req, res) => {
+  const status = req.body?.status, id = clean(req.params.id, 40);
+  if (!PRODUCT_STATUSES.includes(status)) return bad(res, "Pick a status.");
+  if (!await q(supabase.from("products").select("id").eq("id", id).maybeSingle())) return bad(res, "Product not found.", 404);
+  if (status !== "hidden") await saveStock(id, status);   // before it becomes visible, so it's never briefly on sale
+  const saved = await q(supabase.from("products").update({ is_active: status !== "hidden", updated_at: new Date().toISOString() }).eq("id", id).select().single());
+  clearProductCache();
+  res.json({ product: adminProduct(saved, { [id]: status }) });
 }));
 
 router.put("/products/:id", wrap(async (req, res) => {
@@ -223,6 +237,7 @@ router.put("/products/:id", wrap(async (req, res) => {
   if (!CATEGORIES.includes(b.cat)) return bad(res, "Pick a category.");
   if (clean(b.desc, 300).length < 10) return bad(res, "Add a short description (at least 10 characters).");
   if (clean(b.about, 1000).length < 20) return bad(res, "Add the full description for the quick view (at least 20 characters).");
+  if (!PRODUCT_STATUSES.includes(b.status)) return bad(res, "Pick a status (reload the page if you don't see one).");
   const raw = Array.isArray(b.variants) ? b.variants : [];
   const variants = raw.map((v) => ({ w: clean(v?.w, 12), p: Math.round(Number(v?.p)) }));
   if (!variants.length) return bad(res, "Add at least one pack size with a price.");
@@ -234,14 +249,15 @@ router.put("/products/:id", wrap(async (req, res) => {
     description: clean(b.desc, 300) || null, about: clean(b.about, 1000) || null, badge: clean(b.badge, 30) || null,
     image_url: clean(b.image, 500) || null,
     gallery: (Array.isArray(b.gallery) ? b.gallery : []).map((u) => clean(u, 500)).filter(Boolean).slice(0, 6),
-    variants, vegan_option: b.vegan === true, is_active: b.active !== false,
+    variants, vegan_option: b.vegan === true, is_active: b.status !== "hidden",
     sort_order: Number.isInteger(b.sort) ? b.sort : 100, updated_at: new Date().toISOString()
   };
   const before = await q(supabase.from("products").select("image_url,gallery").eq("id", id).maybeSingle());
+  if (b.status !== "hidden") await saveStock(id, b.status);
   const saved = await q(supabase.from("products").upsert(row).select().single());
   clearProductCache();
   await removePhotos(photosOf(before).filter((u) => !photosOf(saved).includes(u))); // free storage from removed photos
-  res.json({ product: { ...fromRow(saved), active: saved.is_active, sort: saved.sort_order } });
+  res.json({ product: adminProduct(saved, { [id]: b.status }) });
 }));
 
 router.delete("/products/:id", wrap(async (req, res) => {

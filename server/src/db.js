@@ -20,10 +20,11 @@ export const ordersOffline = !supabase && config.hosted;
 const memoryOrders = new Map();
 const memoryMessages = [];
 
-export function fromRow(r) {
+export function fromRow(r, stock = {}) {
   return {
     id: r.id, name: r.name, te: r.name_te, cat: r.category, desc: r.description, about: r.about,
-    art: r.art, badge: r.badge, image: r.image_url, gallery: r.gallery || [], vegan: !!r.vegan_option, variants: r.variants
+    art: r.art, badge: r.badge, image: r.image_url, gallery: r.gallery || [], vegan: !!r.vegan_option, variants: r.variants,
+    status: stock[r.id] || "available"   // available | coming_soon | out_of_stock
   };
 }
 
@@ -42,6 +43,18 @@ const CACHE_MS = 60_000;
 // ponytail: per-instance cache; other serverless instances may show old prices for up to a minute after an edit
 export const clearProductCache = () => { cache = { at: 0, data: null }; };
 
+// Coming soon / out of stock (Admin → Products): one row per product in the settings table, "stock:<product id>"
+export async function getStock() {
+  const { data, error } = await supabase.from("settings").select("key,value").like("key", "stock:%");
+  if (error) throw new Error(error.message);
+  return Object.fromEntries(data.map((r) => [r.key.slice(6), r.value]));
+}
+export async function saveStock(id, status) {
+  const { error } = await supabase.from("settings").upsert({ key: "stock:" + id, value: status, updated_at: new Date().toISOString() });
+  if (error) throw new Error(error.message);
+}
+
+let lastStock = {};   // if the statuses can't be read for a moment, the last known ones still apply
 export async function getProducts() {
   if (!supabase) return catalogue.products;
   if (cache.data && Date.now() - cache.at < CACHE_MS) return cache.data;
@@ -54,7 +67,8 @@ export async function getProducts() {
     console.error("[db] products query failed, using bundled catalogue:", error.message);
     return catalogue.products;
   }
-  cache = { at: Date.now(), data: data.map(fromRow) };
+  lastStock = await getStock().catch((e) => { console.error("[db] stock:", e.message); return lastStock; });
+  cache = { at: Date.now(), data: data.map((r) => fromRow(r, lastStock)) };
   return cache.data;
 }
 

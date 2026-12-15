@@ -3,7 +3,7 @@ import { Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useMeta } from "../lib/seo.js";
 import { api } from "../lib/api.js";
-import { formatPrice, telHref } from "../config.js";
+import { formatPrice, telHref, STOCK_LABEL } from "../config.js";
 import { fmtDate } from "./Account.jsx";
 import { supabase } from "../lib/supabase.js";
 import Reports from "./AdminReports.jsx";
@@ -358,24 +358,39 @@ function exportCsv(orders) {
 }
 
 /* ---------- Products ---------- */
+const PRODUCT_STATUS = { available: "Available", ...STOCK_LABEL, hidden: "Hidden" };
+const statusOptions = Object.entries(PRODUCT_STATUS).map(([v, label]) => <option key={v} value={v}>{label}</option>);
+
 function Products() {
-  const [d, error, reload] = useLoad("/admin/products");
+  const [d, error, reload, update] = useLoad("/admin/products");
   const [editing, setEditing] = useState(null);
+  const [saving, setSaving] = useState("");   // id of the product whose status is being saved
+  const [msg, setMsg] = useState("");
+  const setStatus = async (p, status) => {
+    setSaving(p.id); setMsg("");
+    try {
+      const r = await api("/admin/products/" + p.id, { method: "PATCH", body: { status } });
+      update((cur) => ({ products: cur.products.map((x) => (x.id === p.id ? r.product : x)) }));
+    } catch (e) { setMsg(`${p.name}: ${e.message}`); }
+    setSaving("");
+  };
   return (
     <>
       <div className="admin-bar">
-        <p className="muted">Edit names, descriptions, pack sizes, prices and photos. Changes show in the shop within a minute. Hidden products stay saved but can't be ordered.</p>
+        <p className="muted">Edit names, descriptions, pack sizes, prices and photos. Changes show in the shop within a minute. <strong>Coming soon</strong> and <strong>Out of stock</strong> products stay in the shop but can't be ordered; <strong>Hidden</strong> ones aren't shown at all.</p>
         <button className="btn btn-primary" onClick={() => setEditing({})}>Add product</button>
       </div>
       <Loading error={error} data={d} />
+      {msg && <p className="form-msg is-error">{msg}</p>}
       <div className="prod-list">
         {d?.products.map((p) => (
-          <div className={"co-panel prod-row" + (p.active ? "" : " is-hidden")} key={p.id}>
+          <div className={"co-panel prod-row" + (p.status === "hidden" ? " is-hidden" : "")} key={p.id}>
             <div className="prod-thumb">{p.image && <img src={p.image} alt="" loading="lazy" />}</div>
             <div>
-              <strong>{p.name}</strong> {p.te && <span className="muted" lang="te">{p.te}</span>} {!p.active && <span className="status-pill is-cancelled">Hidden</span>}
+              <strong>{p.name}</strong> {p.te && <span className="muted" lang="te">{p.te}</span>}
               <p className="muted small">{p.cat} · {p.variants.map((v) => `${v.w} ${formatPrice(v.p)}`).join(" · ")} · {[p.image, ...p.gallery].filter(Boolean).length} photo(s)</p>
             </div>
+            <select className="prod-status" data-status={p.status} aria-label={`Status of ${p.name}`} value={p.status} disabled={saving === p.id} onChange={(e) => setStatus(p, e.target.value)}>{statusOptions}</select>
             <button className="btn btn-outline" onClick={() => setEditing(p)}>Edit</button>
           </div>
         ))}
@@ -404,7 +419,7 @@ function ProductEditor({ product, onClose, onSaved }) {
   const isNew = !product.id;
   const [f, setF] = useState({
     id: "", name: "", te: "", cat: "sweet", desc: "", about: "", badge: "", image: "", gallery: [],
-    variants: [{ w: "250g", p: "" }], vegan: false, active: true, sort: 100, ...product
+    variants: [{ w: "250g", p: "" }], vegan: false, status: "available", sort: 100, ...product
   });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -465,7 +480,7 @@ function ProductEditor({ product, onClose, onSaved }) {
   };
 
   const remove = async () => {
-    if (!window.confirm(`Delete ${product.name} for good? Its photos are deleted too. Past orders keep their details. (To just stop selling it, untick "Show in the shop" instead.)`)) return;
+    if (!window.confirm(`Delete ${product.name} for good? Its photos are deleted too. Past orders keep their details. (To just stop selling it, set its status to Hidden or Out of stock instead.)`)) return;
     setBusy(true);
     try { await api("/admin/products/" + product.id, { method: "DELETE" }); onSaved(); }
     catch (err) { setMsg(err.message); setBusy(false); }
@@ -521,7 +536,7 @@ function ProductEditor({ product, onClose, onSaved }) {
         </div>
 
         <label className="vegan-pick"><input type="checkbox" checked={f.vegan} onChange={(e) => set("vegan", e.target.checked)} /> Offer a vegan version (same price)</label>
-        <label className="vegan-pick"><input type="checkbox" checked={f.active} onChange={(e) => set("active", e.target.checked)} /> Show in the shop</label>
+        <label className="field"><span>Status in the shop</span><select value={f.status} onChange={(e) => set("status", e.target.value)}>{statusOptions}</select></label>
 
         {msg && <p className={"form-msg" + (/Uploading/.test(msg) ? "" : " is-error")}>{msg}</p>}
         <div className="hero-ctas">

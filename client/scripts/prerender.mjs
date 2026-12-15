@@ -19,7 +19,7 @@ function page(file, { title, description, path, image, body, ld }) {
     .replace(/(<meta property="og:url" content=")[^"]*/, `$1${ORIGIN + path}`)
     .replace(/<!--SEO-->.*<!--\/SEO-->/s, `<!--SEO--><main style="max-width:760px;margin:40px auto;padding:0 16px;font-family:sans-serif">${body}</main><!--/SEO-->`);
   if (image) out = out.replace(/(<meta property="og:image" content=")[^"]*/, `$1${image}`);
-  if (ld) out = out.replace("</head>", `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\u003c")}</script>\n</head>`);
+  if (ld) out = out.replace("</head>", `<script type="application/ld+json" data-ld="product">${JSON.stringify(ld).replace(/</g, "\u003c")}</script>\n</head>`);
   const target = new URL(file, dist);
   mkdirSync(new URL(".", target), { recursive: true });
   writeFileSync(target, out);

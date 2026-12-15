@@ -19,7 +19,7 @@ export function EmptyJar() {
 /* Vegan reminder (cart + checkout): shown while any sweet in the order isn't vegan yet */
 const andList = new Intl.ListFormat("en", { type: "conjunction" });
 export function VeganNote({ lines }) {
-  const names = [...new Set(lines.filter((l) => l.product.vegan && !l.vegan).map((l) => l.product.name))];
+  const names = [...new Set(lines.filter((l) => l.product.vegan && !l.vegan && !l.stock).map((l) => l.product.name))];
   if (!names.length) return null;
   return (
     <p className="vegan-note">
@@ -93,15 +93,17 @@ export default function CartDrawer() {
               <div className="cart-info">
                 <p className="cart-name">{l.product.name}</p>
                 <p className="muted small">{l.w} · {formatPrice(l.unit)}</p>
-                <VeganSwitch line={l} onChange={(on) => setVegan(l.key, on)} />
-                <div className="qty">
-                  <button onClick={() => setQty(l.key, l.qty - 1)} aria-label="Decrease quantity">−</button>
-                  <span>{l.qty}</span>
-                  <button onClick={() => setQty(l.key, l.qty + 1)} aria-label="Increase quantity">+</button>
-                </div>
+                {l.stock ? <span className="status-pill is-cancelled">{l.stock}</span> : <>
+                  <VeganSwitch line={l} onChange={(on) => setVegan(l.key, on)} />
+                  <div className="qty">
+                    <button onClick={() => setQty(l.key, l.qty - 1)} aria-label="Decrease quantity">−</button>
+                    <span>{l.qty}</span>
+                    <button onClick={() => setQty(l.key, l.qty + 1)} aria-label="Increase quantity">+</button>
+                  </div>
+                </>}
               </div>
               <div className="cart-right">
-                <strong>{formatPrice(l.total)}</strong>
+                {!l.stock && <strong>{formatPrice(l.total)}</strong>}
                 <button className="link-btn" onClick={() => remove(l.key)}>Remove</button>
               </div>
             </div>
@@ -111,7 +113,7 @@ export default function CartDrawer() {
         <footer className="drawer-foot">
           <div className="row"><span>Subtotal</span><strong>{formatPrice(t.subtotal)}</strong></div>
           <p className="muted small">Delivery calculated at checkout.</p>
-          <button className="btn btn-primary btn-block" disabled={!lines.length} onClick={checkout}>Checkout securely</button>
+          <button className="btn btn-primary btn-block" disabled={lines.every((l) => l.stock)} onClick={checkout}>Checkout securely</button>
         </footer>
       </aside>
     </>

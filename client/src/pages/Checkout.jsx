@@ -15,7 +15,7 @@ export default function Checkout() {
   const [buyRev, setBuyRev] = useState(0); // re-read the Buy Now item after switching it to/from vegan
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const buyItem = useMemo(() => (isBuyNow ? buyNow.get() : null), [isBuyNow, buyRev]);
-  const lines = useMemo(() => (buyItem ? expand([buyItem]) : cartLines), [buyItem, cartLines, expand]);
+  const lines = useMemo(() => (buyItem ? expand([buyItem]) : cartLines).filter((l) => !l.stock), [buyItem, cartLines, expand]);
   const t = totals(lines);
   const switchVegan = (l, on) => {
     if (buyItem) { buyNow.set(l.id, l.w, l.qty, on); setBuyRev((n) => n + 1); }

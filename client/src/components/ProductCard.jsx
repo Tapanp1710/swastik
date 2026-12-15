@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { formatPrice } from "../config.js";
+import { formatPrice, STOCK_LABEL } from "../config.js";
 import FoodArt from "./FoodArt.jsx";
 
 export default function ProductCard({ product, preferVegan = false, onAdd, onBuy, onView, index = 0 }) {
@@ -9,6 +9,8 @@ export default function ProductCard({ product, preferVegan = false, onAdd, onBuy
   const [added, setAdded] = useState(false);
   const variant = product.variants.find((v) => v.w === w) || product.variants[0];
 
+  const stock = STOCK_LABEL[product.status];   // "Coming soon" / "Out of stock": shown, but can't be ordered
+
   const add = () => {
     onAdd(product, variant.w, vegan);
     setAdded(true);
@@ -17,9 +19,9 @@ export default function ProductCard({ product, preferVegan = false, onAdd, onBuy
 
   return (
     // tapping the card (but not its controls) opens the quick view; the photo is the keyboard-reachable button for it
-    <article className="card" data-reveal style={{ "--i": index % 4 }} onClick={(e) => { if (!e.target.closest("button, input, label, a")) onView(product); }}>
+    <article className="card" data-status={product.status} data-reveal style={{ "--i": index % 4 }} onClick={(e) => { if (!e.target.closest("button, input, label, a")) onView(product); }}>
       <button type="button" className="card-media" data-cat={product.cat} onClick={() => onView(product)} aria-label={`View details: ${product.name}`}>
-        {product.badge && <span className="badge">{product.badge}</span>}
+        {(stock || product.badge) && <span className="badge">{stock || product.badge}</span>}
         <div className="card-art"><FoodArt product={product} /></div>
       </button>
       <div className="card-body">
@@ -41,10 +43,12 @@ export default function ProductCard({ product, preferVegan = false, onAdd, onBuy
         )}
         <div className="card-foot">
           <p className="price">{formatPrice(variant.p)}</p>
-          <div className="card-actions">
-            <button className={"btn btn-outline" + (added ? " is-added" : "")} onClick={add}>{added ? "Added ✓" : "Add to cart"}</button>
-            <button className="btn btn-primary" onClick={() => onBuy(product, variant.w, vegan)}>Buy now</button>
-          </div>
+          {stock ? <p className="stock-note">{stock}</p> : (
+            <div className="card-actions">
+              <button className={"btn btn-outline" + (added ? " is-added" : "")} onClick={add}>{added ? "Added ✓" : "Add to cart"}</button>
+              <button className="btn btn-primary" onClick={() => onBuy(product, variant.w, vegan)}>Buy now</button>
+            </div>
+          )}
         </div>
       </div>
     </article>

@@ -50,7 +50,7 @@ export function productLd(p) {
     url: `${ORIGIN}/products/${p.id}`,
     offers: {
       "@type": "AggregateOffer", priceCurrency: "INR", lowPrice: Math.min(...prices), highPrice: Math.max(...prices),
-      offerCount: prices.length, availability: "https://schema.org/InStock", url: `${ORIGIN}/products/${p.id}`
+      offerCount: prices.length, availability: "https://schema.org/" + (!p.status || p.status === "available" ? "InStock" : "OutOfStock"), url: `${ORIGIN}/products/${p.id}`
     }
   };
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { formatPrice } from "../config.js";
+import { formatPrice, STOCK_LABEL } from "../config.js";
 import { useScroll } from "../context/ScrollContext.jsx";
 import FoodArt from "./FoodArt.jsx";
 
@@ -19,6 +19,8 @@ export default function ProductModal({ product, preferVegan = false, onClose, on
   const closeBtn = useRef(null);
   const images = [product.image, ...(product.gallery || [])].filter(Boolean);
   const variant = product.variants.find((v) => v.w === w) || product.variants[0];
+
+  const stock = STOCK_LABEL[product.status];
 
   useEffect(() => {
     const opener = document.activeElement;
@@ -48,7 +50,7 @@ export default function ProductModal({ product, preferVegan = false, onClose, on
         </button>
 
         <div className="pm-gallery" data-cat={product.cat}>
-          {product.badge && <span className="badge">{product.badge}</span>}
+          {(stock || product.badge) && <span className="badge">{stock || product.badge}</span>}
           {images.length ? (
             <div ref={track} className="pm-track" onScroll={(e) => setSlide(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
               {images.map((src, i) => <img key={src} src={src} alt={i ? `${product.name}, photo ${i + 1}` : product.name} />)}
@@ -88,17 +90,21 @@ export default function ProductModal({ product, preferVegan = false, onClose, on
           )}
 
           <div className="pm-total">
-            <div className="qty">
-              <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease quantity">−</button>
-              <span>{qty}</span>
-              <button type="button" onClick={() => setQty((q) => Math.min(99, q + 1))} aria-label="Increase quantity">+</button>
-            </div>
+            {!stock && (
+              <div className="qty">
+                <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease quantity">−</button>
+                <span>{qty}</span>
+                <button type="button" onClick={() => setQty((q) => Math.min(99, q + 1))} aria-label="Increase quantity">+</button>
+              </div>
+            )}
             <p className="price">{formatPrice(variant.p * qty)}</p>
           </div>
-          <div className="card-actions">
-            <button type="button" className="btn btn-outline" onClick={() => onAdd(product, variant.w, vegan, qty)}>Add to cart</button>
-            <button type="button" className="btn btn-primary" onClick={() => onBuy(product, variant.w, vegan, qty)}>Buy now</button>
-          </div>
+          {stock ? <p className="stock-note">{stock}</p> : (
+            <div className="card-actions">
+              <button type="button" className="btn btn-outline" onClick={() => onAdd(product, variant.w, vegan, qty)}>Add to cart</button>
+              <button type="button" className="btn btn-primary" onClick={() => onBuy(product, variant.w, vegan, qty)}>Buy now</button>
+            </div>
+          )}
         </div>
       </div>
     </div>
