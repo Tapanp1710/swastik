@@ -70,9 +70,11 @@ export default function ProductModal({ product, preferVegan = false, onClose, on
         </div>
 
         <div className="pm-info">
-          <p className="te" lang="te">{product.te}</p>
           <div className="name-row">
-            <h2 id="pm-title">{product.name}</h2>
+            <div>
+              <p className="te" lang="te">{product.te}</p>
+              <h2 id="pm-title">{product.name}</h2>
+            </div>
             {product.badge && <span className="name-tag">{product.badge}</span>}
           </div>
           <p className="pm-desc">{product.desc}</p>

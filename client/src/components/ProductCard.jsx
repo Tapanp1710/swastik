@@ -28,9 +28,11 @@ export default function ProductCard({ product, preferVegan = false, onAdd, onBuy
         <div className="card-art"><FoodArt product={product} /></div>
       </button>
       <div className="card-body">
-        <p className="te" lang="te">{product.te}</p>
         <div className="name-row">
-          <h3><a href={"/products/" + product.id} onClick={(e) => { e.preventDefault(); onView(product); }}>{product.name}</a></h3>
+          <div>
+            <p className="te" lang="te">{product.te}</p>
+            <h3><a href={"/products/" + product.id} onClick={(e) => { e.preventDefault(); onView(product); }}>{product.name}</a></h3>
+          </div>
           {product.badge && <span className="name-tag">{product.badge}</span>}
         </div>
         <p className="desc">{product.desc}</p>
