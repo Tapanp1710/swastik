@@ -216,6 +216,18 @@ router.get("/products", wrap(async (_req, res) => {
   res.json({ products: rows.map((r) => adminProduct(r, stock)) });
 }));
 
+// New order after dragging in the product list: every product's id, first to last
+router.post("/products/order", wrap(async (req, res) => {
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids : [];
+  const rows = await q(supabase.from("products").select("id,sort_order"));
+  if (ids.length !== rows.length || !rows.every((r) => ids.includes(r.id))) return bad(res, "The product list has changed. Reload the page and try again.", 409);
+  const place = (r) => ids.indexOf(r.id) + 1;
+  await Promise.all(rows.filter((r) => r.sort_order !== place(r))
+    .map((r) => q(supabase.from("products").update({ sort_order: place(r) }).eq("id", r.id))));
+  clearProductCache();
+  res.json({ ok: true });
+}));
+
 // Status only, changed straight from the product list
 router.patch("/products/:id", wrap(async (req, res) => {
   const status = req.body?.status, id = clean(req.params.id, 40);

@@ -62,7 +62,7 @@ Customers track orders at `/track` with the order number and phone. Limit: 10 ch
 Admin portal (`/admin`):
 - **Dashboard**: new orders waiting to ship, today / 7-day / 30-day / all-time orders and sales, latest orders, messages, setup checklist. New orders appear instantly: the server sends a Supabase Realtime ping (no order data) the moment an order is confirmed, and the portal reloads through the admin API. The browser tab shows "(n) New orders" and a chime plays.
 - **Orders**: filter by status, search by order number, name or phone; set status, courier and tracking number and a private note; one tap to WhatsApp the customer with a ready message; export CSV.
-- **Products**: add, edit or delete products. Every product needs: English and Telugu name, category, short and full description, at least one pack size (quantity) with a price, and at least one photo. Add, remove or reorder photos (first = main). Set each product's status straight from the list: **Available**, **Coming soon** or **Out of stock** (both shown in the shop, can't be ordered), or **Hidden**.
+- **Products**: add, edit or delete products. Every product needs: English and Telugu name, category, short and full description, at least one pack size (quantity) with a price, and at least one photo. Add, remove or reorder photos (first = main). Drag products by their handle to set the order they appear in the shop. Set each product's status straight from the list: **Available**, **Coming soon** or **Out of stock** (both shown in the shop, can't be ordered), or **Hidden**.
 - **Messages**: contact-form messages, mark handled, reply by phone, WhatsApp or email.
 - **Settings**: WhatsApp alert number and CallMeBot key (with a test button), contact details shown on the site.
 

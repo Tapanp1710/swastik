@@ -6,6 +6,7 @@ import { api } from "../lib/api.js";
 import { formatPrice, telHref, STOCK_LABEL } from "../config.js";
 import { fmtDate } from "./Account.jsx";
 import { supabase } from "../lib/supabase.js";
+import { useShop } from "../context/ShopContext.jsx";
 import Reports from "./AdminReports.jsx";
 
 const REPORT_VIEWS = [["overview", "Overview"], ["products", "Products"], ["cities", "Cities"], ["packs", "Pack sizes"], ["status", "Order status"], ["table", "All numbers"]];
@@ -361,6 +362,51 @@ function exportCsv(orders) {
 const PRODUCT_STATUS = { available: "Available", ...STOCK_LABEL, hidden: "Hidden" };
 const statusOptions = Object.entries(PRODUCT_STATUS).map(([v, label]) => <option key={v} value={v}>{label}</option>);
 
+/* Reorder rows by dragging a handle (mouse or finger), or with the arrow keys on it. Pointer events, because the browser's
+   own drag and drop doesn't work with touch on many phones. While dragging, rows move with CSS `order`, so the handle's
+   element stays put and keeps receiving the drag; `onDrop(ids)` gets the new order. */
+function useReorder(ids, onDrop) {
+  const list = useRef(null), drag = useRef(null);   // drag: { id, y, ids }
+  const [live, setLive] = useState(null);             // { id, ids } while dragging
+  const moveTo = (all, id, to) => { const next = all.filter((x) => x !== id); next.splice(to, 0, id); return next; };
+
+  const tick = () => {
+    const g = drag.current;
+    if (!g || !list.current) return;
+    if (g.y < 160) window.scrollBy(0, -9); else if (g.y > window.innerHeight - 90) window.scrollBy(0, 9);   // near an edge: scroll
+    const to = [...list.current.children].filter((el) => {   // its place = how many other rows have their middle above the pointer
+      const r = el.getBoundingClientRect();
+      return el.dataset.id !== g.id && r.top + r.height / 2 < g.y;
+    }).length;
+    if (g.ids.indexOf(g.id) !== to) { g.ids = moveTo(g.ids, g.id, to); setLive({ id: g.id, ids: g.ids }); }
+    requestAnimationFrame(tick);
+  };
+  const end = (drop) => () => {
+    const g = drag.current;
+    drag.current = null; setLive(null);
+    if (drop && g && g.ids.some((x, i) => x !== ids[i])) onDrop(g.ids);
+  };
+  const handle = (id) => ({
+    onPointerDown: (e) => {
+      if (e.button !== 0 || drag.current) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      drag.current = { id, y: e.clientY, ids };
+      setLive({ id, ids });
+      requestAnimationFrame(tick);
+    },
+    onPointerMove: (e) => { if (drag.current) drag.current.y = e.clientY; },
+    onPointerUp: end(true), onPointerCancel: end(false),
+    onKeyDown: (e) => {
+      const to = ids.indexOf(id) + { ArrowUp: -1, ArrowDown: 1 }[e.key];
+      if (!(to >= 0 && to < ids.length)) return;   // other keys give NaN
+      e.preventDefault();
+      onDrop(moveTo(ids, id, to));
+    }
+  });
+  const row = (id) => ({ "data-id": id, "data-dragging": live?.id === id || undefined, style: live ? { order: live.ids.indexOf(id) } : undefined });
+  return { list, handle, row };
+}
+
 function Products() {
   const [d, error, reload, update] = useLoad("/admin/products");
   const [editing, setEditing] = useState(null);
@@ -374,17 +420,26 @@ function Products() {
     } catch (e) { setMsg(`${p.name}: ${e.message}`); }
     setSaving("");
   };
+  const { toast } = useShop();
+  const queue = useRef(Promise.resolve());   // one save at a time, so quick moves can't be stored out of order
+  const reorder = useReorder(d?.products.map((p) => p.id) || [], (ids) => {
+    setMsg("");
+    update((cur) => ({ products: ids.map((id, i) => ({ ...cur.products.find((p) => p.id === id), sort: i + 1 })) }));
+    queue.current = queue.current.then(() => api("/admin/products/order", { method: "POST", body: { ids } }))
+      .then(() => toast("Order saved"), (e) => { setMsg(`The new order wasn't saved. ${e.message}`); reload(); });
+  });
   return (
     <>
       <div className="admin-bar">
-        <p className="muted">Edit names, descriptions, pack sizes, prices and photos. Changes show in the shop within a minute. <strong>Coming soon</strong> and <strong>Out of stock</strong> products stay in the shop but can't be ordered; <strong>Hidden</strong> ones aren't shown at all.</p>
+        <p className="muted">Drag <strong>⠿</strong> to change the order products appear in the shop. Edit names, descriptions, pack sizes, prices and photos. Changes show in the shop within a minute. <strong>Coming soon</strong> and <strong>Out of stock</strong> products stay in the shop but can't be ordered; <strong>Hidden</strong> ones aren't shown at all.</p>
         <button className="btn btn-primary" onClick={() => setEditing({})}>Add product</button>
       </div>
       <Loading error={error} data={d} />
       {msg && <p className="form-msg is-error">{msg}</p>}
-      <div className="prod-list">
+      <div className="prod-list" ref={reorder.list}>
         {d?.products.map((p) => (
-          <div className={"co-panel prod-row" + (p.status === "hidden" ? " is-hidden" : "")} key={p.id}>
+          <div className={"co-panel prod-row" + (p.status === "hidden" ? " is-hidden" : "")} key={p.id} {...reorder.row(p.id)}>
+            <button type="button" className="prod-grip" aria-label={`Move ${p.name}: drag, or press the up or down arrow key`} {...reorder.handle(p.id)}>⠿</button>
             <div className="prod-thumb">{p.image && <img src={p.image} alt="" loading="lazy" />}</div>
             <div>
               <strong>{p.name}</strong> {p.te && <span className="muted" lang="te">{p.te}</span>}
