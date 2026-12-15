@@ -858,7 +858,6 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   .search { max-width: none; }
 
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 12px; }
-  .card-media { border-radius: 50%; }
   .card-body { padding-top: 14px; }
   .card h3 { font-size: 1.2rem; }
   .te { font-size: .78rem; }
@@ -961,7 +960,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
    The description lives in the product quick view. The price and buttons sit at the bottom so they line up across a row. */
 .product-grid { grid-template-columns: repeat(auto-fill, minmax(max(220px, 22%), 1fr)); gap: clamp(12px, 2vw, 24px); } /* 22%: never more than 4 columns */
 .product-grid .card { padding: 12px; }
-.product-grid .card-media { width: min(100%, 170px); margin-inline: auto; }
+.product-grid .card-media { aspect-ratio: 4 / 3; border-radius: 10px; }   /* photo fills the card, edge to edge inside its padding */
 .product-grid .card-body { padding: 10px 0 0; }
 .product-grid .te { margin: 0; line-height: 1.35; }
 .product-grid .card h3 { font-size: clamp(1.05rem, 1.4vw, 1.25rem); line-height: 1.15; margin: 0 0 8px; }
@@ -978,7 +977,6 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 @media (max-width: 767px) {
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .product-grid .card { padding: 10px 10px 12px; border-radius: 14px; }
-  .product-grid .card-media { width: clamp(110px, 32vw, 125px); }
   .product-grid .card h3 { font-size: 1.05rem; }
   .product-grid .variant { font-size: .74rem; }
   .product-grid .price { font-size: 1.25rem; }
