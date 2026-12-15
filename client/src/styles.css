@@ -846,7 +846,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   .menu-open .nav a:nth-child(4) { transition-delay: .18s; }
   .menu-btn { display: flex; }
   /* phones: menu left, logo centred, cart right */
-  .brand { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  .site-header .brand { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
   .menu-btn { position: absolute; left: calc(var(--gutter) - 12px); top: 50%; transform: translateY(-50%); }
   .header-actions { margin-left: auto; }
   .site-header .icon-btn { width: 40px; height: 40px; }
@@ -884,7 +884,11 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 
   .story-steps li { grid-template-columns: 52px 1fr; gap: 12px; }
   .field-row { flex-direction: column; gap: 0; }
-  .site-footer .brand-logo { height: 56px; }
+  /* footer: logo beside the line about the shop */
+  .footer-grid > div:first-child { flex-direction: row; align-items: center; gap: 16px; }
+  .site-footer .brand { flex: none; }
+  .site-footer .brand-logo { height: 72px; }
+  .footer-line { margin: 0; }
   .toast-stack { bottom: calc(12px + env(safe-area-inset-bottom)); }
   .toast { font-size: .86rem; }
   .order-row, .latest-row { grid-template-columns: 1fr auto; }
