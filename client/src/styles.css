@@ -338,10 +338,13 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .card:hover .card-media .food-photo { transform: scale(1.06); }
 .co-thumb .food-photo, .cart-thumb .food-photo { border-radius: 50%; }
 .badge { position: absolute; z-index: 1; left: 50%; bottom: 14px; translate: -50% 0; padding: 5px 12px; border-radius: 3px; background: var(--ivory); color: var(--maroon); font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
-/* "Bestseller", "Festive Special": beside the name, or under it when a narrow card has no room */
+/* "Bestseller", "Festive Special": on the right of the name, or under it when a narrow card has no room */
 .name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 8px; }
 .name-row h2, .name-row h3, .product-grid .card .name-row h3 { margin: 0; }
-.name-tag { padding: 3px 7px; border-radius: 3px; background: var(--maroon); color: var(--ivory); font-family: var(--body); font-size: .6rem; font-weight: 700; line-height: 1.4; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.name-tag { margin-left: auto; padding: 5px 10px; border-radius: 99px; background: linear-gradient(105deg, transparent 40%, #fff 50%, transparent 60%) 150% 0 / 200% 100% no-repeat var(--pink); color: var(--maroon); box-shadow: 0 0 0 1.5px var(--maroon), 0 5px 12px -5px rgba(74, 2, 24, .7); font-family: var(--body); font-size: .68rem; font-weight: 700; line-height: 1.3; letter-spacing: .04em; text-align: center; text-transform: uppercase; white-space: nowrap; }
+.name-tag::before { content: "★ "; content: "★ " / ""; color: var(--magenta); }
+@media (prefers-reduced-motion: no-preference) { .name-tag { animation: tag-shine 4s var(--ease-in-out) infinite; } }   /* a band of light passes behind the letters */
+@keyframes tag-shine { 60% { background-position: 150% 0; } 100% { background-position: -50% 0; } }
 .pm-info .name-row { padding-right: 44px; margin-bottom: 14px; }
 .pm-info .name-row h2 { margin: 0; padding: 0; }
 .card-body { display: flex; flex-direction: column; flex: 1; padding: 22px 2px 0; }
@@ -1045,6 +1048,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .product-grid .card-media { aspect-ratio: 4 / 3; border-radius: 10px; }   /* photo fills the card, edge to edge inside its padding */
 .product-grid .card-body { padding: 10px 0 0; }
 .product-grid .te { margin: 0; line-height: 1.35; }
+.product-grid .name-row { min-height: 27px; }   /* same height with or without a tag, so the rows below line up */
 .product-grid .card h3 { font-size: clamp(1.05rem, 1.4vw, 1.25rem); line-height: 1.15; margin: 0 0 8px; }
 .product-grid .desc { display: none; }
 @media (min-width: 1024px) {   /* laptops and desktops: a two-line description under the name */
@@ -1061,7 +1065,9 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   .product-grid .card { padding: 10px 10px 12px; border-radius: 14px; }
   .product-grid .card h3 { font-size: 1.05rem; }
   .product-grid .name-row { gap: 4px 5px; }
-  .product-grid .name-tag { flex: 0 1 min-content; padding: 2px 4px; font-size: .54rem; line-height: 1.15; letter-spacing: 0; white-space: normal; }   /* two short lines, so it fits beside the name */
+  .product-grid .name-tag { flex: 0 1 min-content; padding: 3px 6px; border-radius: 9px; font-size: .56rem; line-height: 1.15; letter-spacing: 0; white-space: normal; }   /* two short lines, so it fits beside the name */
+  .product-grid .name-tag::before { content: none; }
+  .pm-info .name-row { padding-right: 0; }   /* the X is over the photo here */
   .product-grid .variant { font-size: .74rem; }
   .product-grid .price { font-size: 1.25rem; }
   .product-grid .card-actions .btn { padding: 0 6px; font-size: .74rem; }
