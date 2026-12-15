@@ -44,6 +44,14 @@ test("coming soon and out of stock products are shown but can't be ordered", asy
   } finally { delete p.status; }
 });
 
+test("product status and the always-vegan tag are read from the settings rows", async () => {
+  const { fromRow } = await import("../src/db.js");
+  const extras = { stock: { a: "coming_soon" }, vegan: { a: "yes", b: "" } };
+  assert.deepEqual([fromRow({ id: "a" }, extras).status, fromRow({ id: "a" }, extras).veganTag], ["coming_soon", true]);
+  assert.deepEqual([fromRow({ id: "b" }, extras).status, fromRow({ id: "b" }, extras).veganTag], ["available", false]);
+  assert.equal(fromRow({ id: "a" }).status, "available");   // nothing set yet
+});
+
 test("tracking an unknown order says not found", async () => {
   assert.equal((await post("/track", { orderNumber: "NOR269999", phone: "9876543210" })).status, 404);
 });

@@ -61,7 +61,7 @@ export function ShopProvider({ children }) {
     const v = p.variants.find((x) => x.w === l.w) || p.variants[0];
     const vegan = !!(l.vegan && p.vegan);
     const stock = STOCK_LABEL[p.status];   // went out of stock after it was added: stays in the cart, but isn't charged or ordered
-    return { key: lineKey(l.id, v.w, vegan), id: l.id, w: v.w, vegan, qty: l.qty, product: p, unit: v.p, total: stock ? 0 : v.p * l.qty, stock };
+    return { key: l.key || lineKey(l.id, v.w, vegan) /* as stored: the product may have changed since, and Remove/quantity look it up */, id: l.id, w: v.w, vegan, qty: l.qty, product: p, unit: v.p, total: stock ? 0 : v.p * l.qty, stock };
   }).filter(Boolean), [product]);
 
   const totals = useCallback((lines) => {

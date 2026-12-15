@@ -51,6 +51,7 @@ export default function ProductModal({ product, preferVegan = false, onClose, on
 
         <div className="pm-gallery" data-cat={product.cat}>
           {(stock || product.badge) && <span className="badge">{stock || product.badge}</span>}
+          {product.veganTag && <span className="vegan-tag">Vegan</span>}
           {images.length ? (
             <div ref={track} className="pm-track" onScroll={(e) => setSlide(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
               {images.map((src, i) => <img key={src} src={src} alt={i ? `${product.name}, photo ${i + 1}` : product.name} />)}

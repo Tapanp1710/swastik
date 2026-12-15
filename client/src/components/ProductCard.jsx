@@ -9,10 +9,11 @@ export default function ProductCard({ product, preferVegan = false, onAdd, onBuy
   const [added, setAdded] = useState(false);
   const variant = product.variants.find((v) => v.w === w) || product.variants[0];
 
+  const asVegan = vegan && !!product.vegan;   // only products with a vegan version have the choice (always-vegan ones just show the tag)
   const stock = STOCK_LABEL[product.status];   // "Coming soon" / "Out of stock": shown, but can't be ordered
 
   const add = () => {
-    onAdd(product, variant.w, vegan);
+    onAdd(product, variant.w, asVegan);
     setAdded(true);
     setTimeout(() => setAdded(false), 1200);
   };
@@ -22,6 +23,7 @@ export default function ProductCard({ product, preferVegan = false, onAdd, onBuy
     <article className="card" data-status={product.status} data-reveal style={{ "--i": index % 4 }} onClick={(e) => { if (!e.target.closest("button, input, label, a")) onView(product); }}>
       <button type="button" className="card-media" data-cat={product.cat} onClick={() => onView(product)} aria-label={`View details: ${product.name}`}>
         {(stock || product.badge) && <span className="badge">{stock || product.badge}</span>}
+        {product.veganTag && <span className="vegan-tag">Vegan</span>}
         <div className="card-art"><FoodArt product={product} /></div>
       </button>
       <div className="card-body">
@@ -46,7 +48,7 @@ export default function ProductCard({ product, preferVegan = false, onAdd, onBuy
           {stock ? <p className="stock-note">{stock}</p> : (
             <div className="card-actions">
               <button className={"btn btn-outline" + (added ? " is-added" : "")} onClick={add}>{added ? "Added ✓" : "Add to cart"}</button>
-              <button className="btn btn-primary" onClick={() => onBuy(product, variant.w, vegan)}>Buy now</button>
+              <button className="btn btn-primary" onClick={() => onBuy(product, variant.w, asVegan)}>Buy now</button>
             </div>
           )}
         </div>

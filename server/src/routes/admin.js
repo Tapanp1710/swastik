@@ -1,7 +1,7 @@
 /* Admin portal API. Mounted behind requireAdmin; needs Supabase (sign-in does too). */
 import express, { Router } from "express";
 import crypto from "node:crypto";
-import { supabase, clearProductCache, fromRow, getStock, saveStock, getSettings, saveSettings, SETTING_KEYS, appendWaLog } from "../db.js";
+import { supabase, clearProductCache, fromRow, getExtras, saveExtras, getSettings, saveSettings, SETTING_KEYS, appendWaLog } from "../db.js";
 import { TEMPLATES, OWNER_TEMPLATE, whatsappReady, messageCustomer, toWhatsAppNumber } from "../whatsapp.js";
 import { config, paymentsLive } from "../config.js";
 import { notifyChannels, notifyOrder } from "../notify.js";
@@ -13,7 +13,7 @@ const TO_HANDLE = ["placed", "paid"];                      // new orders waiting
 const CATEGORIES = ["spicy", "sweet", "podi"];
 const PRODUCT_STATUSES = ["available", "coming_soon", "out_of_stock", "hidden"];
 // the portal shows one status per product; "hidden" is is_active = false in the database
-const adminProduct = (r, stock) => { const p = fromRow(r, stock); return { ...p, status: r.is_active ? p.status : "hidden", sort: r.sort_order }; };
+const adminProduct = (r, extras) => { const p = fromRow(r, extras); return { ...p, status: r.is_active ? p.status : "hidden", sort: r.sort_order }; };
 const BUCKET = "product-images";
 const clean = (v, max = 200) => String(v ?? "").trim().slice(0, max);
 const bad = (res, msg, code = 400) => res.status(code).json({ error: msg });
@@ -212,8 +212,8 @@ router.patch("/orders/:id", wrap(async (req, res) => {
 
 /* ---------- Products ---------- */
 router.get("/products", wrap(async (_req, res) => {
-  const [rows, stock] = await Promise.all([q(supabase.from("products").select("*").order("sort_order")), getStock()]);
-  res.json({ products: rows.map((r) => adminProduct(r, stock)) });
+  const [rows, extras] = await Promise.all([q(supabase.from("products").select("*").order("sort_order")), getExtras()]);
+  res.json({ products: rows.map((r) => adminProduct(r, extras)) });
 }));
 
 // New order after dragging in the product list: every product's id, first to last
@@ -233,10 +233,10 @@ router.patch("/products/:id", wrap(async (req, res) => {
   const status = req.body?.status, id = clean(req.params.id, 40);
   if (!PRODUCT_STATUSES.includes(status)) return bad(res, "Pick a status.");
   if (!await q(supabase.from("products").select("id").eq("id", id).maybeSingle())) return bad(res, "Product not found.", 404);
-  if (status !== "hidden") await saveStock(id, status);   // before it becomes visible, so it's never briefly on sale
+  if (status !== "hidden") await saveExtras(id, { stock: status });   // before it becomes visible, so it's never briefly on sale
   const saved = await q(supabase.from("products").update({ is_active: status !== "hidden", updated_at: new Date().toISOString() }).eq("id", id).select().single());
   clearProductCache();
-  res.json({ product: adminProduct(saved, { [id]: status }) });
+  res.json({ product: adminProduct(saved, await getExtras()) });
 }));
 
 router.put("/products/:id", wrap(async (req, res) => {
@@ -261,15 +261,15 @@ router.put("/products/:id", wrap(async (req, res) => {
     description: clean(b.desc, 300) || null, about: clean(b.about, 1000) || null, badge: clean(b.badge, 30) || null,
     image_url: clean(b.image, 500) || null,
     gallery: (Array.isArray(b.gallery) ? b.gallery : []).map((u) => clean(u, 500)).filter(Boolean).slice(0, 6),
-    variants, vegan_option: b.vegan === true, is_active: b.status !== "hidden",
+    variants, vegan_option: b.vegan === true && b.veganTag !== true, is_active: b.status !== "hidden",
     sort_order: Number.isInteger(b.sort) ? b.sort : 100, updated_at: new Date().toISOString()
   };
   const before = await q(supabase.from("products").select("image_url,gallery").eq("id", id).maybeSingle());
-  if (b.status !== "hidden") await saveStock(id, b.status);
+  await saveExtras(id, { vegan: b.veganTag === true ? "yes" : "", ...(b.status !== "hidden" && { stock: b.status }) });
   const saved = await q(supabase.from("products").upsert(row).select().single());
   clearProductCache();
   await removePhotos(photosOf(before).filter((u) => !photosOf(saved).includes(u))); // free storage from removed photos
-  res.json({ product: adminProduct(saved, { [id]: b.status }) });
+  res.json({ product: adminProduct(saved, await getExtras()) });
 }));
 
 router.delete("/products/:id", wrap(async (req, res) => {

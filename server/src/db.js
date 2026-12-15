@@ -20,11 +20,12 @@ export const ordersOffline = !supabase && config.hosted;
 const memoryOrders = new Map();
 const memoryMessages = [];
 
-export function fromRow(r, stock = {}) {
+export function fromRow(r, extras = {}) {
   return {
     id: r.id, name: r.name, te: r.name_te, cat: r.category, desc: r.description, about: r.about,
     art: r.art, badge: r.badge, image: r.image_url, gallery: r.gallery || [], vegan: !!r.vegan_option, variants: r.variants,
-    status: stock[r.id] || "available"   // available | coming_soon | out_of_stock
+    status: extras.stock?.[r.id] || "available",   // available | coming_soon | out_of_stock
+    veganTag: extras.vegan?.[r.id] === "yes"         // always vegan: shows a "Vegan" tag (`vegan` = a vegan version can be ordered)
   };
 }
 
@@ -43,18 +44,22 @@ const CACHE_MS = 60_000;
 // ponytail: per-instance cache; other serverless instances may show old prices for up to a minute after an edit
 export const clearProductCache = () => { cache = { at: 0, data: null }; };
 
-// Coming soon / out of stock (Admin → Products): one row per product in the settings table, "stock:<product id>"
-export async function getStock() {
-  const { data, error } = await supabase.from("settings").select("key,value").like("key", "stock:%");
+// Product details kept in the settings table, one row each: "stock:<product id>" (coming soon / out of stock)
+// and "vegan:<product id>" ("yes" = always vegan). Set in Admin → Products.
+export async function getExtras() {
+  const { data, error } = await supabase.from("settings").select("key,value");
   if (error) throw new Error(error.message);
-  return Object.fromEntries(data.map((r) => [r.key.slice(6), r.value]));
+  const extras = { stock: {}, vegan: {} };
+  for (const { key, value } of data) { const [kind, id] = key.split(":"); if (id && extras[kind]) extras[kind][id] = value; }
+  return extras;
 }
-export async function saveStock(id, status) {
-  const { error } = await supabase.from("settings").upsert({ key: "stock:" + id, value: status, updated_at: new Date().toISOString() });
+export async function saveExtras(id, extras) {
+  const { error } = await supabase.from("settings").upsert(
+    Object.entries(extras).map(([kind, value]) => ({ key: `${kind}:${id}`, value, updated_at: new Date().toISOString() })));
   if (error) throw new Error(error.message);
 }
 
-let lastStock = {};   // if the statuses can't be read for a moment, the last known ones still apply
+let lastExtras = {};   // if they can't be read for a moment, the last known ones still apply
 export async function getProducts() {
   if (!supabase) return catalogue.products;
   if (cache.data && Date.now() - cache.at < CACHE_MS) return cache.data;
@@ -67,8 +72,8 @@ export async function getProducts() {
     console.error("[db] products query failed, using bundled catalogue:", error.message);
     return catalogue.products;
   }
-  lastStock = await getStock().catch((e) => { console.error("[db] stock:", e.message); return lastStock; });
-  cache = { at: Date.now(), data: data.map((r) => fromRow(r, lastStock)) };
+  lastExtras = await getExtras().catch((e) => { console.error("[db] product extras:", e.message); return lastExtras; });
+  cache = { at: Date.now(), data: data.map((r) => fromRow(r, lastExtras)) };
   return cache.data;
 }
 

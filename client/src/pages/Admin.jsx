@@ -442,7 +442,7 @@ function Products() {
             <button type="button" className="prod-grip" aria-label={`Move ${p.name}: drag, or press the up or down arrow key`} {...reorder.handle(p.id)}>⠿</button>
             <div className="prod-thumb">{p.image && <img src={p.image} alt="" loading="lazy" />}</div>
             <div>
-              <strong>{p.name}</strong> {p.te && <span className="muted" lang="te">{p.te}</span>}
+              <strong>{p.name}</strong> {p.te && <span className="muted" lang="te">{p.te}</span>} {p.veganTag && <span className="vegan-tag">Vegan</span>}
               <p className="muted small">{p.cat} · {p.variants.map((v) => `${v.w} ${formatPrice(v.p)}`).join(" · ")} · {[p.image, ...p.gallery].filter(Boolean).length} photo(s)</p>
             </div>
             <select className="prod-status" data-status={p.status} aria-label={`Status of ${p.name}`} value={p.status} disabled={saving === p.id} onChange={(e) => setStatus(p, e.target.value)}>{statusOptions}</select>
@@ -474,7 +474,7 @@ function ProductEditor({ product, onClose, onSaved }) {
   const isNew = !product.id;
   const [f, setF] = useState({
     id: "", name: "", te: "", cat: "sweet", desc: "", about: "", badge: "", image: "", gallery: [],
-    variants: [{ w: "250g", p: "" }], vegan: false, status: "available", sort: 100, ...product
+    variants: [{ w: "250g", p: "" }], vegan: false, veganTag: false, status: "available", sort: 100, ...product
   });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -590,7 +590,9 @@ function ProductEditor({ product, onClose, onSaved }) {
           )}
         </div>
 
-        <label className="vegan-pick"><input type="checkbox" checked={f.vegan} onChange={(e) => set("vegan", e.target.checked)} /> Offer a vegan version (same price)</label>
+        {/* one or the other: a product that's always vegan has no separate vegan version */}
+        <label className="vegan-pick"><input type="checkbox" checked={f.veganTag} onChange={(e) => setF((x) => ({ ...x, veganTag: e.target.checked, vegan: x.vegan && !e.target.checked }))} /> Always vegan (shows a small "Vegan" tag on the product)</label>
+        <label className="vegan-pick"><input type="checkbox" checked={f.vegan} onChange={(e) => setF((x) => ({ ...x, vegan: e.target.checked, veganTag: x.veganTag && !e.target.checked }))} /> Offer a vegan version (customers can tick it, same price)</label>
         <label className="field"><span>Status in the shop</span><select value={f.status} onChange={(e) => set("status", e.target.value)}>{statusOptions}</select></label>
 
         {msg && <p className={"form-msg" + (/Uploading/.test(msg) ? "" : " is-error")}>{msg}</p>}

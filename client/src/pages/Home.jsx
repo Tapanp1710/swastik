@@ -9,6 +9,8 @@ import FlipWord from "../components/FlipWord.jsx";
 
 const TELUGU = ["తెలుగు", "Telugu"]; // stable array: FlipWord restarts its timer when this changes
 
+const isVegan = (p) => p.vegan || p.veganTag;   // can be ordered vegan, or always is
+
 const RIBBON = ["Made with love, jaggery & sesame", "Ships across India", null /* free delivery, from the shop settings */, "Made by hand in Hyderabad", "No preservatives"];
 
 const POINTS = [
@@ -34,7 +36,7 @@ export default function Home() {
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
     const minP = (p) => Math.min(...p.variants.map((v) => v.p));   // each product's lowest pack price
-    const out = products.filter((p) => (cat === "all" || p.cat === cat) && (!vegan || p.vegan === true) &&
+    const out = products.filter((p) => (cat === "all" || p.cat === cat) && (!vegan || isVegan(p)) &&
       (!q || (p.name + " " + p.te + " " + p.desc + " " + p.cat).toLowerCase().includes(q)));
     if (sort) out.sort((a, b) => (sort === "low" ? minP(a) - minP(b) : minP(b) - minP(a)));
     return out;
@@ -138,7 +140,7 @@ export default function Home() {
                 ))}
               </div>
               <button type="button" aria-pressed={vegan} className="chip chip-vegan" onClick={() => setVegan(!vegan)}>
-                Vegan <span>{products.filter((p) => p.vegan === true).length}</span>
+                Vegan <span>{products.filter(isVegan).length}</span>
               </button>
             </div>
             <div className="filter-tools">
