@@ -154,7 +154,7 @@ function AdminApp() {
         {tab === "reports" && <Reports view={view || "overview"} />}
         {tab === "orders" && <Orders key={status} filter={status} initial={status === "all" ? "" : status} open0={params.get("open")} onChange={reloadSummary} rev={ordersRev}
           onFilter={(id) => setParams({ tab: "orders", status: id })} />}
-        {tab === "products" && <Products />}
+        {tab === "products" && <Products go={open} />}
         {tab === "offers" && <Offers />}
         {tab === "messages" && <Messages />}
         {tab === "settings" && <Settings view={view} go={open} />}
@@ -414,7 +414,7 @@ function useReorder(ids, onDrop) {
   return { list, handle, row };
 }
 
-function Products() {
+function Products({ go }) {
   const [d, error, reload, update] = useLoad("/admin/products");
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState("");   // id of the product whose status is being saved
@@ -423,7 +423,7 @@ function Products() {
     setSaving(p.id); setMsg("");
     try {
       const r = await api("/admin/products/" + p.id, { method: "PATCH", body: { status } });
-      update((cur) => ({ products: cur.products.map((x) => (x.id === p.id ? r.product : x)) }));
+      update((cur) => ({ ...cur, products: cur.products.map((x) => (x.id === p.id ? r.product : x)) }));
     } catch (e) { setMsg(`${p.name}: ${e.message}`); }
     setSaving("");
   };
@@ -431,7 +431,7 @@ function Products() {
   const queue = useRef(Promise.resolve());   // one save at a time, so quick moves can't be stored out of order
   const reorder = useReorder(d?.products.map((p) => p.id) || [], (ids) => {
     setMsg("");
-    update((cur) => ({ products: ids.map((id, i) => ({ ...cur.products.find((p) => p.id === id), sort: i + 1 })) }));
+    update((cur) => ({ ...cur, products: ids.map((id, i) => ({ ...cur.products.find((p) => p.id === id), sort: i + 1 })) }));
     queue.current = queue.current.then(() => api("/admin/products/order", { method: "POST", body: { ids } }))
       .then(() => toast("Order saved"), (e) => { setMsg(`The new order wasn't saved. ${e.message}`); reload(); });
   });
@@ -443,6 +443,7 @@ function Products() {
       </div>
       <Loading error={error} data={d} />
       {msg && <p className="form-msg is-error">{msg}</p>}
+      {d?.veganUnset?.length > 0 && <p className="vegan-note is-ask">How much less should the vegan version of <strong>{d.veganUnset.join(", ")}</strong> packs cost? Until you choose, it's the same price. <button type="button" className="link-btn" onClick={() => go("offers")}>Set it in Offers</button></p>}
       <div className="prod-list" ref={reorder.list}>
         {d?.products.map((p) => (
           <div className={"co-panel prod-row" + (p.status === "hidden" ? " is-hidden" : "")} key={p.id} {...reorder.row(p.id)}>

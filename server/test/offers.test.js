@@ -37,7 +37,19 @@ test("coupon rules: off, expiry (end of the day in India), limit, minimum, cap a
   assert.equal(readCoupon({ code: " diwali-25 ", type: "percent", value: "25%" }).coupon.code, "DIWALI25");
 });
 
-test("vegan versions cost a little less: Rs 10 off the smallest pack, Rs 20 off bigger ones", async () => {
+test("vegan reductions are per weight, the same for every product, however the weight is typed", async () => {
+  const { sizeKey, withVeganPrice } = await import("../src/db.js");
+  const { veganSizes } = await import("../src/routes/admin.js");
+  assert.deepEqual(["1kg", "1 KG", "1000g", "0.5kg", "250 gms", "10 pcs"].map(sizeKey), ["1000g", "1000g", "1000g", "500g", "250g", "10pcs"]);
+  const off = { "100g": 5, "500g": 25 };
+  const p = withVeganPrice({ vegan: true, variants: [{ w: "100 g", p: 90 }, { w: "0.5kg", p: 400 }, { w: "200g", p: 170 }] }, off);
+  assert.deepEqual(p.variants.map((v) => v.vp), [85, 375, 170]);                 // 200g isn't set: same price
+  const rows = [{ vegan_option: true, variants: [{ w: "500g", p: 400 }, { w: "100g", p: 90 }, { w: "200g", p: 170 }] }, { vegan_option: false, variants: [{ w: "0.5kg", p: 380 }, { w: "10 pcs", p: 99 }] }];
+  assert.deepEqual(veganSizes(rows, off).map((s) => [s.size, s.products, s.vegan, s.cheapest, s.off]),
+    [["100g", 1, 1, 90, 5], ["200g", 1, 1, 170, null], ["500g", 2, 1, 380, 25], ["10 pcs", 1, 0, 99, null]]);
+});
+
+test("vegan versions cost a little less: Rs 10 off 250g, Rs 20 off 500g and 1kg until the owner changes it", async () => {
   const { products } = await (await fetch(base + "/products")).json();
   assert.deepEqual(products.find((p) => p.id === "laddulu").variants.map((v) => v.p - v.vp), [10, 20, 20]);
   assert.ok(products.find((p) => p.id === "murukulu").variants.every((v) => v.vp === undefined));   // no vegan version

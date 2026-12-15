@@ -338,6 +338,12 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .card:hover .card-media .food-photo { transform: scale(1.06); }
 .co-thumb .food-photo, .cart-thumb .food-photo { border-radius: 50%; }
 .badge { position: absolute; z-index: 1; left: 50%; bottom: 14px; translate: -50% 0; padding: 5px 12px; border-radius: 3px; background: var(--ivory); color: var(--maroon); font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
+/* "Bestseller", "Festive Special": beside the name, or under it when a narrow card has no room */
+.name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 8px; }
+.name-row h2, .name-row h3, .product-grid .card .name-row h3 { margin: 0; }
+.name-tag { padding: 3px 7px; border-radius: 3px; background: var(--maroon); color: var(--ivory); font-family: var(--body); font-size: .6rem; font-weight: 700; line-height: 1.4; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.pm-info .name-row { padding-right: 44px; margin-bottom: 14px; }
+.pm-info .name-row h2 { margin: 0; padding: 0; }
 .card-body { display: flex; flex-direction: column; flex: 1; padding: 22px 2px 0; }
 .te { font-family: var(--telugu); font-weight: 400; font-size: .9rem; color: var(--orange-ink); margin: 0 0 2px; }
 .card h3 { font-size: clamp(1.25rem, 1.6vw, 1.45rem); margin-bottom: .3em; }
@@ -850,6 +856,13 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .coupon-list li { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line-soft); }
 .coupon-list p { margin: 4px 0 0; }
 .coupon-code { letter-spacing: .05em; margin-right: 6px; }
+.vegan-sizes { list-style: none; margin: 0 0 18px; padding: 0; max-width: 560px; }
+.vegan-sizes li { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid var(--line-soft); }
+.vegan-sizes .status-pill { margin-left: 8px; }
+.vegan-sizes small { display: block; }
+.rupee-input { flex: none; color: var(--ink-2); }
+.rupee-input input { width: 84px; margin: 0 4px; padding: .6em .7em; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); font-size: 16px; text-align: right; }
+.vegan-note.is-ask { margin: 0 0 14px; }
 .wa-log { list-style: none; padding: 0; margin: 4px 0 10px; display: grid; gap: 4px; font-size: .86rem; }
 .wa-log li { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; }
 .wa-log li small { grid-column: 1 / -1; }
@@ -1047,12 +1060,15 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .product-grid .card { padding: 10px 10px 12px; border-radius: 14px; }
   .product-grid .card h3 { font-size: 1.05rem; }
+  .product-grid .name-row { gap: 4px 5px; }
+  .product-grid .name-tag { flex: 0 1 min-content; padding: 2px 4px; font-size: .54rem; line-height: 1.15; letter-spacing: 0; white-space: normal; }   /* two short lines, so it fits beside the name */
   .product-grid .variant { font-size: .74rem; }
   .product-grid .price { font-size: 1.25rem; }
   .product-grid .card-actions .btn { padding: 0 6px; font-size: .74rem; }
 }
 @media (max-width: 374px) {   /* 360px phones: a little less side padding so "Add to cart" fits on one line */
   .product-grid .card { padding-inline: 8px; }
+  .product-grid .card h3 { font-size: 1rem; }
   .product-grid .card-actions .btn { padding: 0 4px; }
 }
 @media (max-width: 340px) { .product-grid { grid-template-columns: 1fr; } }   /* very small phones: one card per row, full-size text */

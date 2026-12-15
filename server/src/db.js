@@ -29,12 +29,17 @@ export function fromRow(r, extras = {}) {
   };
 }
 
-// The vegan version's price on each pack ("vp"): a little less than the regular one, set in Admin → Offers
-export const VEGAN_OFF = { small: 10, big: 20 };   // rupees off the smallest pack / off bigger packs
-export function withVeganPrice(p, { small, big } = VEGAN_OFF) {
+// One name per weight, however it's typed: "1 kg", "1KG" and "1000g" → "1000g". Other sizes ("10 pcs") → "10pcs".
+export function sizeKey(w) {
+  const s = String(w).toLowerCase().replace(/\s+/g, ""), m = s.match(/^(\d*\.?\d+)(kgs?|g|gms?|grams?)$/);
+  return m ? Math.round(m[1] * (m[2].startsWith("k") ? 1000 : 1)) + "g" : s;
+}
+// The vegan version's price on each pack ("vp"): the same rupees off for every product's pack of that weight.
+// Set per weight in Admin → Offers; these apply until then. A weight that isn't listed has no reduction.
+export const VEGAN_OFF = { "250g": 10, "500g": 20, "1000g": 20 };
+export function withVeganPrice(p, off = VEGAN_OFF) {
   if (!p.vegan) return p;
-  const lowest = Math.min(...p.variants.map((v) => v.p));
-  return { ...p, variants: p.variants.map((v) => ({ ...v, vp: Math.max(1, v.p - (v.p === lowest ? small : big)) })) };
+  return { ...p, variants: p.variants.map((v) => ({ ...v, vp: Math.max(1, v.p - (off[sizeKey(v.w)] || 0)) })) };
 }
 catalogue.products = catalogue.products.map((p) => withVeganPrice(p));
 
@@ -57,8 +62,8 @@ const CACHE_MS = 60_000;
 // ponytail: per-instance cache; other serverless instances may show old prices for up to a minute after an edit
 export const clearProductCache = () => { cache = { at: 0, data: null }; };
 
-// Product details kept in the settings table, one row each: "stock:<product id>" (coming soon / out of stock)
-// and "vegan:<product id>" ("yes" = always vegan). Set in Admin → Products.
+// Product details kept in the settings table, one row each: "stock:<product id>" (coming soon / out of stock),
+// "vegan:<product id>" ("yes" = always vegan), both set in Admin → Products, and "veganoff:<weight>" (rupees off).
 export async function getExtras() {
   const { data, error } = await supabase.from("settings").select("key,value");
   if (error) throw new Error(error.message);
@@ -66,8 +71,7 @@ export async function getExtras() {
   for (const { key, value } of data) {
     const [kind, id] = key.split(":");
     if (id && ["stock", "vegan"].includes(kind)) extras[kind][id] = value;
-    if (key === "vegan_off_small" && value) extras.veganOff.small = Number(value);
-    if (key === "vegan_off_big" && value) extras.veganOff.big = Number(value);
+    if (id && kind === "veganoff") extras.veganOff[id] = Number(value);
   }
   return extras;
 }
@@ -192,8 +196,7 @@ export async function insertMessage(msg) {
 
 /* ---------- Shop settings (Admin → Settings): WhatsApp alert setup and public contact details ---------- */
 export const SETTING_KEYS = ["owner_whatsapp", "callmebot_key", "contact_phone", "contact_whatsapp", "contact_email",
-  "contact_address", "contact_hours", "contact_instagram", "shipping_fee", "free_shipping_above",
-  "vegan_off_small", "vegan_off_big"];
+  "contact_address", "contact_hours", "contact_instagram", "shipping_fee", "free_shipping_above"];
 const memorySettings = {};
 let settingsCache = { at: 0, data: null };
 

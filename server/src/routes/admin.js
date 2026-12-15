@@ -1,7 +1,7 @@
 /* Admin portal API. Mounted behind requireAdmin; needs Supabase (sign-in does too). */
 import express, { Router } from "express";
 import crypto from "node:crypto";
-import { supabase, clearProductCache, fromRow, getExtras, saveExtras, getSettings, saveSettings, SETTING_KEYS, appendWaLog, couponUses, VEGAN_OFF } from "../db.js";
+import { supabase, clearProductCache, fromRow, getExtras, saveExtras, getSettings, saveSettings, SETTING_KEYS, appendWaLog, couponUses, sizeKey } from "../db.js";
 import { getCoupons, saveCoupon, readCoupon, couponCode, couponLabel, couponProblem } from "../offers.js";
 import { TEMPLATES, SAMPLE_ORDER, whatsappReady, whatsappStatus, connectWhatsApp, sendText, messageCustomer, toWhatsAppNumber } from "../whatsapp.js";
 import { config, paymentsLive } from "../config.js";
@@ -160,15 +160,45 @@ router.put("/settings", wrap(async (req, res) => {
   if (patch.owner_whatsapp && !/^(91)?[6-9]\d{9}$/.test(patch.owner_whatsapp.replace(/\D/g, ""))) return bad(res, "Owner WhatsApp: a 10-digit Indian mobile number.");
   if (patch.contact_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(patch.contact_email)) return bad(res, "Enter a valid contact email.");
   if (patch.contact_instagram && !/^https:\/\//.test(patch.contact_instagram)) return bad(res, "Instagram: paste the full https:// link.");
-  for (const [k, max, label] of [["shipping_fee", 2000, "Delivery charge"], ["free_shipping_above", 100000, "Free delivery from"],
-    ["vegan_off_small", 500, "Vegan, smallest pack"], ["vegan_off_big", 500, "Vegan, bigger packs"]]) {
+  for (const [k, max, label] of [["shipping_fee", 2000, "Delivery charge"], ["free_shipping_above", 100000, "Free delivery from"]]) {
     if (patch[k] === undefined) continue;
     patch[k] = patch[k].replace(/[₹,\s]/g, "");
     if (patch[k] && !(/^\d+$/.test(patch[k]) && Number(patch[k]) <= max)) return bad(res, `${label}: a whole number of rupees, up to ₹${max.toLocaleString("en-IN")}.`);
   }
   const s = await saveSettings(patch);
-  clearProductCache();   // the vegan prices are part of the product list
   res.json({ settings: formSettings(s) });
+}));
+
+/* ---------- Offers: how much less the vegan version costs, per weight ---------- */
+// Every pack size used by any product, lightest first. `off` is null while the owner hasn't been asked about it yet.
+export function veganSizes(rows, veganOff) {
+  const sizes = new Map();
+  for (const r of rows) for (const v of r.variants) {
+    const key = sizeKey(v.w);
+    const s = sizes.get(key) || sizes.set(key, { key, size: v.w, products: 0, vegan: 0, cheapest: v.p, off: veganOff[key] ?? null }).get(key);
+    s.products += 1; s.cheapest = Math.min(s.cheapest, v.p);
+    if (r.vegan_option) s.vegan += 1;
+  }
+  const grams = (k) => (/^\d+g$/.test(k) ? parseInt(k, 10) : 1e9);
+  return [...sizes.values()].sort((a, b) => grams(a.key) - grams(b.key) || a.key.localeCompare(b.key));
+}
+const currentVeganSizes = async () => {
+  const [rows, { veganOff }] = await Promise.all([q(supabase.from("products").select("vegan_option,variants")), getExtras()]);
+  return veganSizes(rows, veganOff);
+};
+router.get("/vegan-prices", wrap(async (_req, res) => res.json({ sizes: await currentVeganSizes() })));
+router.put("/vegan-prices", wrap(async (req, res) => {
+  const patch = {};
+  for (const s of await currentVeganSizes()) {
+    const v = String(req.body?.off?.[s.key] ?? "").trim();
+    if (!v) continue;   // left empty: stays as it was
+    if (!/^\d+$/.test(v)) return bad(res, `${s.size}: a whole number of rupees.`);
+    if (Number(v) >= s.cheapest) return bad(res, `${s.size}: must be less than ₹${s.cheapest}, the price of your cheapest ${s.size} pack.`);
+    patch["veganoff:" + s.key] = v;
+  }
+  if (Object.keys(patch).length) await saveSettings(patch);
+  clearProductCache();   // these prices are part of the product list
+  res.json({ sizes: await currentVeganSizes() });
 }));
 
 /* ---------- Offers: coupon codes ---------- */
@@ -176,7 +206,7 @@ const couponRows = async () => Promise.all((await getCoupons()).sort((a, b) => a
   const used = await couponUses(c.code), problem = c.active ? couponProblem(c, Infinity, used) : "";
   return { ...c, used, label: couponLabel(c), state: !c.active ? "Off" : /expired/.test(problem) ? "Expired" : problem ? "Used up" : "On" };
 }));
-router.get("/coupons", wrap(async (_req, res) => res.json({ coupons: await couponRows(), veganOff: VEGAN_OFF })));
+router.get("/coupons", wrap(async (_req, res) => res.json({ coupons: await couponRows() })));
 // `isNew` guards against replacing an existing coupon by typing its code again
 router.put("/coupons/:code", wrap(async (req, res) => {
   const { coupon, error } = readCoupon({ ...req.body, code: req.params.code });
@@ -233,7 +263,9 @@ router.patch("/orders/:id", wrap(async (req, res) => {
 /* ---------- Products ---------- */
 router.get("/products", wrap(async (_req, res) => {
   const [rows, extras] = await Promise.all([q(supabase.from("products").select("*").order("sort_order")), getExtras()]);
-  res.json({ products: rows.map((r) => adminProduct(r, extras)) });
+  // weights with a vegan version but no reduction chosen yet: the portal asks for them
+  const veganUnset = veganSizes(rows, extras.veganOff).filter((s) => s.vegan && s.off === null).map((s) => s.size);
+  res.json({ products: rows.map((r) => adminProduct(r, extras)), veganUnset });
 }));
 
 // New order after dragging in the product list: every product's id, first to last

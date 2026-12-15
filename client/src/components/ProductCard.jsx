@@ -23,13 +23,16 @@ export default function ProductCard({ product, preferVegan = false, onAdd, onBuy
     // tapping the card (but not its controls) opens the quick view; the photo is the keyboard-reachable button for it
     <article className="card" data-status={product.status} data-reveal style={{ "--i": index % 4 }} onClick={(e) => { if (!e.target.closest("button, input, label, a")) onView(product); }}>
       <button type="button" className="card-media" data-cat={product.cat} onClick={() => onView(product)} aria-label={`View details: ${product.name}`}>
-        {(stock || product.badge) && <span className="badge">{stock || product.badge}</span>}
+        {stock && <span className="badge">{stock}</span>}
         {product.veganTag && <span className="vegan-tag">Vegan</span>}
         <div className="card-art"><FoodArt product={product} /></div>
       </button>
       <div className="card-body">
         <p className="te" lang="te">{product.te}</p>
-        <h3><a href={"/products/" + product.id} onClick={(e) => { e.preventDefault(); onView(product); }}>{product.name}</a></h3>
+        <div className="name-row">
+          <h3><a href={"/products/" + product.id} onClick={(e) => { e.preventDefault(); onView(product); }}>{product.name}</a></h3>
+          {product.badge && <span className="name-tag">{product.badge}</span>}
+        </div>
         <p className="desc">{product.desc}</p>
         <div className="variants" role="radiogroup" aria-label={`${product.name} pack size`}>
           {product.variants.map((v) => (

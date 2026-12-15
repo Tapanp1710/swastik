@@ -35,7 +35,7 @@ export default function Offers() {
           ))}
         </ul>
       </section>
-      <VeganPrice defaults={d.veganOff} />
+      <VeganPrice />
       {editing && <CouponForm coupon={editing} onClose={() => setEditing(null)} onSaved={done} />}
     </>
   );
@@ -82,27 +82,35 @@ function CouponForm({ coupon, onClose, onSaved }) {
   );
 }
 
-// The vegan version of a product (Admin → Products → "Offer a vegan version") costs this much less
-function VeganPrice({ defaults }) {
-  const [f, setF] = useState(null);
+// How much less the vegan version costs: one amount per weight, used by every product with that weight.
+// The list is built from the products' own pack sizes, so a new size shows up here by itself.
+function VeganPrice() {
+  const [sizes, setSizes] = useState(null);
+  const [off, setOff] = useState({});   // only what was typed
   const [msg, setMsg] = useState("");
-  useEffect(() => { api("/admin/settings").then(({ settings: s }) => setF((x) => x || { vegan_off_small: s.vegan_off_small || String(defaults.small), vegan_off_big: s.vegan_off_big || String(defaults.big) })).catch((e) => setMsg(e.message)); }, [defaults]);
+  useEffect(() => { api("/admin/vegan-prices").then((r) => setSizes(r.sizes)).catch((e) => setMsg(e.message)); }, []);
   const save = async (e) => {
     e.preventDefault(); setMsg("Saving…");
-    try { await api("/admin/settings", { method: "PUT", body: { vegan_off_small: f.vegan_off_small || "0", vegan_off_big: f.vegan_off_big || "0" } }); setMsg("Saved. The shop shows it within a minute."); }
+    try { setSizes((await api("/admin/vegan-prices", { method: "PUT", body: { off } })).sizes); setOff({}); setMsg("Saved. The shop shows it within a minute."); }
     catch (err) { setMsg(err.message); }
   };
-  const input = (k) => ({ value: f[k], onChange: (e) => { setMsg(""); setF((x) => ({ ...x, [k]: e.target.value.replace(/\D/g, "") })); }, inputMode: "numeric", placeholder: "0" });
+  const count = (n) => `${n} product${n === 1 ? "" : "s"}`;
   return (
     <form className="co-panel" onSubmit={save}>
       <h2>Vegan price</h2>
-      <p className="muted small">When a customer ticks Vegan, the pack costs this much less. It applies to products with "Offer a vegan version" ticked, not to ones that are always vegan. Use 0 for the same price.</p>
-      {f && <div className="field-row">
-        <label className="field"><span>Smallest pack: ₹ less</span><input {...input("vegan_off_small")} /></label>
-        <label className="field"><span>Bigger packs: ₹ less</span><input {...input("vegan_off_big")} /></label>
-      </div>}
-      <button className="btn btn-primary" disabled={!f}>Save</button>
-      {msg && <p className="muted small">{msg}</p>}
+      <p className="muted small">When a customer ticks Vegan, the pack costs this much less. Set one amount for each weight; it applies to every product with that weight and "Offer a vegan version" ticked. Use 0 for the same price. New weights you add to a product appear here.</p>
+      <ul className="vegan-sizes">
+        {sizes?.map((s) => (
+          <li key={s.key}>
+            <label htmlFor={"vo-" + s.key}><strong>{s.size}</strong>{s.off === null && s.vegan > 0 && <span className="status-pill is-placed">Not set yet</span>}
+              <small className="muted">{count(s.products)} · {s.vegan ? `${s.vegan} with a vegan version` : "none with a vegan version"}</small></label>
+            <span className="rupee-input">₹ <input id={"vo-" + s.key} value={off[s.key] ?? s.off ?? ""} inputMode="numeric" maxLength={5} placeholder="0"
+              onChange={(e) => { setMsg(""); setOff((x) => ({ ...x, [s.key]: e.target.value.replace(/\D/g, "") })); }} /> less</span>
+          </li>
+        ))}
+      </ul>
+      <button className="btn btn-primary" disabled={!sizes}>Save</button>
+      {msg && <p className="muted small" role="status">{msg}</p>}
     </form>
   );
 }

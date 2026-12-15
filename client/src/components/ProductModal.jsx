@@ -51,7 +51,7 @@ export default function ProductModal({ product, preferVegan = false, onClose, on
         </button>
 
         <div className="pm-gallery" data-cat={product.cat}>
-          {(stock || product.badge) && <span className="badge">{stock || product.badge}</span>}
+          {stock && <span className="badge">{stock}</span>}
           {product.veganTag && <span className="vegan-tag">Vegan</span>}
           {images.length ? (
             <div ref={track} className="pm-track" onScroll={(e) => setSlide(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
@@ -71,7 +71,10 @@ export default function ProductModal({ product, preferVegan = false, onClose, on
 
         <div className="pm-info">
           <p className="te" lang="te">{product.te}</p>
-          <h2 id="pm-title">{product.name}</h2>
+          <div className="name-row">
+            <h2 id="pm-title">{product.name}</h2>
+            {product.badge && <span className="name-tag">{product.badge}</span>}
+          </div>
           <p className="pm-desc">{product.desc}</p>
           {product.about && <p className="pm-about">{product.about}</p>}
           <ul className="pm-promises">{PROMISES.map((t) => <li key={t}>{t}</li>)}</ul>
