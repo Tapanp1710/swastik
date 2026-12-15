@@ -18,7 +18,7 @@ const POINTS = [
 ];
 
 export default function Home() {
-  const { products, productsReady, add, toast, openCart, shipping } = useShop();
+  const { products, categories, productsReady, add, toast, openCart, shipping } = useShop();
   const ribbon = RIBBON.map((t) => t ?? (shipping.fee ? `Free delivery from ${formatPrice(shipping.freeAbove)}` : "Free delivery"));
   const heroPic = (id) => productsReady && products.find((x) => x.id === id)?.image; // story section photo (live list only)
   const heroRef = useRef(null), slotRef = useRef(null), flyRef = useRef(null);
@@ -26,12 +26,20 @@ export default function Home() {
   useShop().contact; // re-render when the shop's WhatsApp number loads
   const navigate = useNavigate();
 
-  // the only control on the product list: sort by price (each product's lowest pack price)
-  const [sort, setSort] = useState("low");
+  // product list controls: category, vegan (combines with the category), search, and a price sort that is off until picked
+  const [cat, setCat] = useState("all");
+  const [query, setQuery] = useState("");
+  const [vegan, setVegan] = useState(false);
+  const [sort, setSort] = useState("");   // "" = the shop's own order
   const list = useMemo(() => {
-    const minP = (p) => Math.min(...p.variants.map((v) => v.p));
-    return [...products].sort((a, b) => (sort === "low" ? minP(a) - minP(b) : minP(b) - minP(a)));
-  }, [products, sort]);
+    const q = query.trim().toLowerCase();
+    const minP = (p) => Math.min(...p.variants.map((v) => v.p));   // each product's lowest pack price
+    const out = products.filter((p) => (cat === "all" || p.cat === cat) && (!vegan || p.vegan === true) &&
+      (!q || (p.name + " " + p.te + " " + p.desc + " " + p.cat).toLowerCase().includes(q)));
+    if (sort) out.sort((a, b) => (sort === "low" ? minP(a) - minP(b) : minP(b) - minP(a)));
+    return out;
+  }, [products, cat, query, vegan, sort]);
+  const count = (id) => (id === "all" ? products : products.filter((p) => p.cat === id)).length;
 
   const [viewing, setViewing] = useState(null); // product open in the quick view pop-up
   // /products/:id opens that product's quick view (shareable link, and a page search engines can index)
@@ -120,24 +128,50 @@ export default function Home() {
             <h2 className="section-title">Snacks, sweets <em>&amp; podis</em></h2>
           </header>
 
-          <div className="sort-bar">
-            <div className="select">
-              <select aria-label="Sort by price" value={sort} onChange={(e) => setSort(e.target.value)}>
-                <option value="low">Price: low to high</option>
-                <option value="high">Price: high to low</option>
-              </select>
+          <div className="filters">
+            <div className="chips">
+              <div role="group" aria-label="Filter by category">
+                {categories.map((c) => (
+                  <button key={c.id} type="button" aria-pressed={cat === c.id} className={"chip" + (cat === c.id ? " is-active" : "")} onClick={() => setCat(c.id)}>
+                    {c.label} <span>{count(c.id)}</span>
+                  </button>
+                ))}
+              </div>
+              <button type="button" aria-pressed={vegan} className="chip chip-vegan" onClick={() => setVegan(!vegan)}>
+                Vegan <span>{products.filter((p) => p.vegan === true).length}</span>
+              </button>
+            </div>
+            <div className="filter-tools">
+              <label className="search">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+                <input type="search" placeholder="Search" aria-label="Search products" value={query} onChange={(e) => setQuery(e.target.value)} />
+              </label>
+              <div className="select">
+                <select aria-label="Sort by price" value={sort} onChange={(e) => setSort(e.target.value)}>
+                  {/* the closed label at first; once a sort is on, it becomes the way back to the shop's order */}
+                  <option value="" hidden={!sort}>{sort ? "Clear sorting" : "Sort by price"}</option>
+                  <option value="low">Price: low to high</option>
+                  <option value="high">Price: high to low</option>
+                </select>
+              </div>
             </div>
           </div>
 
           <div className="product-grid">
             {productsReady
-              ? list.map((p, i) => <ProductCard key={p.id} index={i} product={p} onAdd={onAdd} onBuy={onBuy} onView={setViewing} />)
+              ? list.map((p, i) => <ProductCard key={p.id} index={i} product={p} preferVegan={vegan} onAdd={onAdd} onBuy={onBuy} onView={setViewing} />)
               : products.map((p) => (   /* soft placeholders while the live list loads, same size as the cards: no jump */
                 <div key={p.id} className="card card-skeleton" aria-hidden="true">
                   <div className="card-media" /><div className="card-body"><span /><span /><span /></div>
                 </div>
               ))}
           </div>
+          {productsReady && list.length === 0 && (
+            <div className="empty-state">
+              <p>{query.trim() ? "Nothing matches that search." : "No products match these filters."}</p>
+              <button type="button" className="btn btn-outline" onClick={() => { setQuery(""); setCat("all"); setVegan(false); }}>Show all products</button>
+            </div>
+          )}
         </div>
       </section>
 
@@ -178,7 +212,7 @@ export default function Home() {
 
       {/* outside .shop: its clip-path (for the pinned backdrop) would clip a fixed pop-up */}
       {viewing && (
-        <ProductModal key={viewing.id} product={viewing} onClose={closeView}
+        <ProductModal key={viewing.id} product={viewing} preferVegan={vegan} onClose={closeView}
           onAdd={(...a) => { onAdd(...a); closeView(); }} onBuy={onBuy} />
       )}
     </div>
