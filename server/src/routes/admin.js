@@ -1,8 +1,9 @@
 /* Admin portal API. Mounted behind requireAdmin; needs Supabase (sign-in does too). */
 import express, { Router } from "express";
 import crypto from "node:crypto";
-import { supabase, clearProductCache, fromRow, getExtras, saveExtras, getSettings, saveSettings, SETTING_KEYS, appendWaLog } from "../db.js";
-import { TEMPLATES, OWNER_TEMPLATE, whatsappReady, messageCustomer, toWhatsAppNumber } from "../whatsapp.js";
+import { supabase, clearProductCache, fromRow, getExtras, saveExtras, getSettings, saveSettings, SETTING_KEYS, appendWaLog, couponUses, VEGAN_OFF } from "../db.js";
+import { getCoupons, saveCoupon, readCoupon, couponCode, couponLabel, couponProblem } from "../offers.js";
+import { TEMPLATES, SAMPLE_ORDER, whatsappReady, whatsappStatus, connectWhatsApp, sendText, messageCustomer, toWhatsAppNumber } from "../whatsapp.js";
 import { config, paymentsLive } from "../config.js";
 import { notifyChannels, notifyOrder } from "../notify.js";
 
@@ -133,26 +134,23 @@ router.get("/reports", wrap(async (req, res) => {
 
 /* ---------- Settings: WhatsApp alerts + contact details shown on the site ---------- */
 const maskKey = (k) => (k ? "•••• " + k.slice(-3) : "");
+// only these rows: the table also holds the WhatsApp keys, which never leave the server
+const formSettings = (s) => ({ ...Object.fromEntries(SETTING_KEYS.map((k) => [k, s[k] || ""])), callmebot_key: maskKey(s.callmebot_key) });
 router.get("/settings", wrap(async (_req, res) => {
-  const s = await getSettings();
-  const wa = config.whatsapp;
-  res.json({
-    settings: { ...s, callmebot_key: maskKey(s.callmebot_key) }, defaultOwner: config.notify.whatsappTo,
-    // WhatsApp Business (Cloud API) status, with the template texts to submit in WhatsApp Manager. No secrets.
-    whatsapp: {
-      ready: whatsappReady(), token: Boolean(wa.token), phoneId: Boolean(wa.phoneId), webhook: Boolean(wa.verifyToken && wa.appSecret), lang: wa.lang,
-      templates: [{ key: "owner", name: OWNER_TEMPLATE.name, body: OWNER_TEMPLATE.body, to: "you" },
-        ...Object.entries(TEMPLATES).map(([key, t]) => ({ key, name: t.name, body: t.body, to: "customer" }))]
-    }
-  });
+  res.json({ settings: formSettings(await getSettings()), defaultOwner: config.notify.whatsappTo, whatsapp: { ready: await whatsappReady() } });
+}));
+
+/* ---------- WhatsApp Business: connect, status, test ---------- */
+router.get("/whatsapp", wrap(async (_req, res) => res.json(await whatsappStatus())));
+router.post("/whatsapp/connect", wrap(async (req, res) => {
+  const steps = await connectWhatsApp(req.body || {});
+  res.json({ steps, whatsapp: await whatsappStatus() });
 }));
 // Sends one customer template to a number of the admin's choosing, with sample order details.
 router.post("/whatsapp-test", wrap(async (req, res) => {
   const to = toWhatsAppNumber(req.body?.to), event = TEMPLATES[req.body?.event] ? req.body.event : "confirmed";
   if (!to) return bad(res, "Enter a 10-digit Indian mobile number.");
-  const sample = { order_number: "NOR260000", customer_name: "Test Customer", phone: to, total: 480, payment_provider: "razorpay",
-    tracking: "DTDC D12345678", items: [{ name: "Murukulu", w: "250g", qty: 2 }, { name: "Laddulu", w: "250g", qty: 1 }] };
-  res.json(await messageCustomer(sample, event));
+  res.json(await messageCustomer({ ...SAMPLE_ORDER, phone: to }, event));
 }));
 
 router.put("/settings", wrap(async (req, res) => {
@@ -162,13 +160,35 @@ router.put("/settings", wrap(async (req, res) => {
   if (patch.owner_whatsapp && !/^(91)?[6-9]\d{9}$/.test(patch.owner_whatsapp.replace(/\D/g, ""))) return bad(res, "Owner WhatsApp: a 10-digit Indian mobile number.");
   if (patch.contact_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(patch.contact_email)) return bad(res, "Enter a valid contact email.");
   if (patch.contact_instagram && !/^https:\/\//.test(patch.contact_instagram)) return bad(res, "Instagram: paste the full https:// link.");
-  for (const [k, max, label] of [["shipping_fee", 2000, "Delivery charge"], ["free_shipping_above", 100000, "Free delivery from"]]) {
+  for (const [k, max, label] of [["shipping_fee", 2000, "Delivery charge"], ["free_shipping_above", 100000, "Free delivery from"],
+    ["vegan_off_small", 500, "Vegan, smallest pack"], ["vegan_off_big", 500, "Vegan, bigger packs"]]) {
     if (patch[k] === undefined) continue;
     patch[k] = patch[k].replace(/[₹,\s]/g, "");
     if (patch[k] && !(/^\d+$/.test(patch[k]) && Number(patch[k]) <= max)) return bad(res, `${label}: a whole number of rupees, up to ₹${max.toLocaleString("en-IN")}.`);
   }
   const s = await saveSettings(patch);
-  res.json({ settings: { ...s, callmebot_key: maskKey(s.callmebot_key) } });
+  clearProductCache();   // the vegan prices are part of the product list
+  res.json({ settings: formSettings(s) });
+}));
+
+/* ---------- Offers: coupon codes ---------- */
+const couponRows = async () => Promise.all((await getCoupons()).sort((a, b) => a.code.localeCompare(b.code)).map(async (c) => {
+  const used = await couponUses(c.code), problem = c.active ? couponProblem(c, Infinity, used) : "";
+  return { ...c, used, label: couponLabel(c), state: !c.active ? "Off" : /expired/.test(problem) ? "Expired" : problem ? "Used up" : "On" };
+}));
+router.get("/coupons", wrap(async (_req, res) => res.json({ coupons: await couponRows(), veganOff: VEGAN_OFF })));
+// `isNew` guards against replacing an existing coupon by typing its code again
+router.put("/coupons/:code", wrap(async (req, res) => {
+  const { coupon, error } = readCoupon({ ...req.body, code: req.params.code });
+  if (error) return bad(res, error);
+  const exists = (await getCoupons()).some((c) => c.code === coupon.code);
+  if (req.body?.isNew && exists) return bad(res, `${coupon.code} already exists. Edit it in the list, or pick another code.`, 409);
+  await saveCoupon(coupon.code, coupon);
+  res.json({ coupons: await couponRows() });
+}));
+router.delete("/coupons/:code", wrap(async (req, res) => {
+  await saveCoupon(couponCode(req.params.code), null);
+  res.json({ coupons: await couponRows() });
 }));
 
 router.post("/test-alert", wrap(async (_req, res) => {
@@ -308,7 +328,21 @@ router.post("/products/photo", express.raw({ type: ["image/jpeg", "image/png", "
 
 /* ---------- Contact messages ---------- */
 router.get("/messages", wrap(async (_req, res) => {
-  res.json({ messages: await q(supabase.from("contact_messages").select("*").order("created_at", { ascending: false }).limit(200)) });
+  res.json({ messages: await q(supabase.from("contact_messages").select("*").order("created_at", { ascending: false }).limit(200)), canReply: await whatsappReady() });
+}));
+
+// Reply to a customer who wrote on WhatsApp. WhatsApp delivers free text only within 24 hours of their message.
+router.post("/messages/:id/reply", wrap(async (req, res) => {
+  const text = clean(req.body?.text, 2000), id = Number(req.params.id);
+  if (!text) return bad(res, "Type a reply.");
+  const m = await q(supabase.from("contact_messages").select("*").eq("id", id).maybeSingle());
+  if (!m || !m.message.startsWith("WhatsApp: ")) return bad(res, "This message didn't come through WhatsApp.", 404);
+  if (Date.now() - new Date(m.created_at) > DAY) return bad(res, "WhatsApp only allows replies within 24 hours of the customer's message.");
+  try { await sendText(m.phone.replace(/\D/g, ""), text); } catch (e) { return bad(res, "WhatsApp didn't send it: " + e.message, 502); }
+  // the reply is kept as its own entry, so the list reads as a conversation
+  await q(supabase.from("contact_messages").insert({ name: `You, to ${m.name}`.slice(0, 80), phone: m.phone, email: null, message: text, handled: true }));
+  await q(supabase.from("contact_messages").update({ handled: true }).eq("id", id));
+  res.json({ ok: true });
 }));
 
 router.patch("/messages/:id", wrap(async (req, res) => {

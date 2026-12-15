@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import catalogue from "../../../shared/catalogue.json";
 import { api } from "../lib/api.js";
-import { SITE, STOCK_LABEL } from "../config.js";
+import { SITE, STOCK_LABEL, packPrice } from "../config.js";
 
 const CART_KEY = "swastik_cart_v1";
 const ShopContext = createContext(null);
@@ -18,7 +18,7 @@ export function ShopProvider({ children }) {
   const [productsReady, setProductsReady] = useState(false);   // the bundled list's photos are out of date: the pantry waits for the live list
   const [shipping, setShipping] = useState(SITE.shipping);
   const [contact, setContact] = useState(SITE.contact);  // set in Admin → Settings
-  const [shopConfig, setShopConfig] = useState({ ordersOpen: true, paymentsLive: false });
+  const [shopConfig, setShopConfig] = useState({ ordersOpen: true, paymentsLive: false, offers: [] });
   const [items, setItems] = useState(readCart);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
@@ -37,7 +37,7 @@ export function ShopProvider({ children }) {
         Object.assign(SITE.contact, c); // waHref/telHref read SITE.contact
         setContact({ ...SITE.contact });
       }
-      setShopConfig({ ordersOpen: d.ordersOpen !== false, paymentsLive: !!d.payments?.live });
+      setShopConfig({ ordersOpen: d.ordersOpen !== false, paymentsLive: !!d.payments?.live, offers: d.offers || [] });
     }).catch(() => {});
     return () => { alive = false; };
   }, []);
@@ -60,8 +60,9 @@ export function ShopProvider({ children }) {
     if (!p) return null;
     const v = p.variants.find((x) => x.w === l.w) || p.variants[0];
     const vegan = !!(l.vegan && p.vegan);
+    const unit = packPrice(v, vegan);
     const stock = STOCK_LABEL[p.status];   // went out of stock after it was added: stays in the cart, but isn't charged or ordered
-    return { key: l.key || lineKey(l.id, v.w, vegan) /* as stored: the product may have changed since, and Remove/quantity look it up */, id: l.id, w: v.w, vegan, qty: l.qty, product: p, unit: v.p, total: stock ? 0 : v.p * l.qty, stock };
+    return { key: l.key || lineKey(l.id, v.w, vegan) /* as stored: the product may have changed since, and Remove/quantity look it up */, id: l.id, w: v.w, vegan, qty: l.qty, product: p, unit, total: stock ? 0 : unit * l.qty, stock, veganSave: v.p - packPrice(v, true) };
   }).filter(Boolean), [product]);
 
   const totals = useCallback((lines) => {

@@ -2,18 +2,19 @@
    Channels are tried in order; the first that succeeds wins. Returns its name, or "none".
    The owner's number and CallMeBot key come from Admin → Settings, falling back to the server env. */
 import { config } from "./config.js";
-import { getSettings } from "./db.js";
+import { getSettings, orderCoupon, orderDiscount } from "./db.js";
+import { OWNER_TEMPLATE, sendTemplate, whatsappReady } from "./whatsapp.js";
 
 const inr = (n) => "₹" + Number(n).toLocaleString("en-IN");
 const oneLine = (s, max = 400) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 const digits = (v) => String(v || "").replace(/\D/g, "");
-const itemsLine = (o) => o.items.map((l) => `${l.name} ${l.w}${l.vegan ? " vegan" : ""} x${l.qty}`).join(", ");
 const addressLine = (o) => [o.address, o.city, o.pincode].filter(Boolean).join(", ");
 const PAYMENT = { demo: " (TEST order)", manual: " (PAYMENT PENDING: collect by UPI or on delivery)", "razorpay-cod": " (CASH ON DELIVERY: collect on delivery)" };
 
 export function orderText(o) {
   const items = o.items.map((l) => `• ${l.name} ${l.w}${l.vegan ? " (vegan)" : ""} × ${l.qty} = ${inr(l.total)}`).join("\n");
-  return `🛒 New order ${o.order_number}\n${items}\nTotal: ${inr(o.total)}${PAYMENT[o.payment_provider] ?? " (paid online)"}\n\n` +
+  const coupon = orderCoupon(o) ? `\nCoupon ${orderCoupon(o)}: -${inr(orderDiscount(o))}` : "";
+  return `🛒 New order ${o.order_number}\n${items}${coupon}\nTotal: ${inr(o.total)}${PAYMENT[o.payment_provider] ?? " (paid online)"}\n\n` +
     `${o.customer_name} · ${o.phone}\n${addressLine(o)}${o.notes ? "\nNote: " + o.notes : ""}`;
 }
 
@@ -32,18 +33,7 @@ async function channels() {
   const callmebotKey = s.callmebot_key || wa.callmebotKey;
   return [
     // Official WhatsApp Cloud API. Messages to the owner use an approved template (see README).
-    ["whatsapp", wa.token && wa.phoneId && to, (o) => call(`https://graph.facebook.com/v23.0/${wa.phoneId}/messages`, {
-      method: "POST",
-      headers: { Authorization: "Bearer " + wa.token, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messaging_product: "whatsapp", to, type: "template",
-        template: {
-          name: wa.template, language: { code: wa.lang },
-          components: [{ type: "body", parameters: [o.order_number, inr(o.total), `${o.customer_name} ${o.phone}`, itemsLine(o), addressLine(o)]
-            .map((t) => ({ type: "text", text: oneLine(t) })) }]
-        }
-      })
-    })],
+    ["whatsapp", to && await whatsappReady(), (o) => sendTemplate(to, OWNER_TEMPLATE.name, OWNER_TEMPLATE.params(o))],
     // CallMeBot: free personal WhatsApp alerts to your own number (needs its one-time API key).
     ["whatsapp-callmebot", callmebotKey && to, async (o) => {
       const body = await call(`https://api.callmebot.com/whatsapp.php?phone=${to}&apikey=${encodeURIComponent(callmebotKey)}&text=${encodeURIComponent(orderText(o))}`);

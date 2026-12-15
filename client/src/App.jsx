@@ -6,7 +6,7 @@ import { ScrollProvider } from "./context/ScrollContext.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import Header from "./components/Header.jsx";
 import CartDrawer from "./components/CartDrawer.jsx";
-import { Footer, Toasts } from "./components/Chrome.jsx";
+import { Footer, Toasts, WhatsAppButton } from "./components/Chrome.jsx";
 import Home from "./pages/Home.jsx";
 import About from "./pages/About.jsx";
 import Checkout from "./pages/Checkout.jsx";
@@ -74,6 +74,7 @@ export default function App() {
           </Routes>
         </main>
         <Footer />
+        <WhatsAppButton />
         <CartDrawer />
         <Toasts />
       </ShopProvider>

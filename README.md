@@ -56,14 +56,15 @@ Customers track orders at `/track` with the order number and phone. Limit: 10 ch
 ## Razorpay Magic Checkout
 1. Get the Razorpay account activated (KYC + website), add `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` in Vercel.
 2. Webhook: `https://norurey.in/api/payments/webhook`, events `payment.captured`, `order.paid`, `order.placed`.
-3. Dashboard → Magic Checkout → Try Magic Checkout → Platform Setup → **Custom E-Commerce Platform**; Shipping Setup → **API** → `https://norurey.in/api/magic/shipping-info`. Coupons are off; if the dashboard asks for coupon URLs use `https://norurey.in/api/magic/promotions` and `https://norurey.in/api/magic/apply-promotion`.
+3. Dashboard → Magic Checkout → Try Magic Checkout → Platform Setup → **Custom E-Commerce Platform**; Shipping Setup → **API** → `https://norurey.in/api/magic/shipping-info`. Coupon codes are handled on our own checkout page, so Razorpay's coupon box stays off; if the dashboard asks for coupon URLs use `https://norurey.in/api/magic/promotions` and `https://norurey.in/api/magic/apply-promotion`.
 4. For cash on delivery, switch COD on in Razorpay → Magic Checkout, then set `MAGIC_COD=true` in Vercel and redeploy.
 
 Admin portal (`/admin`):
 - **Dashboard**: new orders waiting to ship, today / 7-day / 30-day / all-time orders and sales, latest orders, messages, setup checklist. New orders appear instantly: the server sends a Supabase Realtime ping (no order data) the moment an order is confirmed, and the portal reloads through the admin API. The browser tab shows "(n) New orders" and a chime plays.
 - **Orders**: filter by status, search by order number, name or phone; set status, courier and tracking number and a private note; one tap to WhatsApp the customer with a ready message; export CSV.
 - **Products**: add, edit or delete products. Every product needs: English and Telugu name, category, short and full description, at least one pack size (quantity) with a price, and at least one photo. Add, remove or reorder photos (first = main). Tick **Always vegan** for products with no ghee or dairy (shows a small "Vegan" tag), or **Offer a vegan version** to let customers choose. Drag products by their handle to set the order they appear in the shop. Set each product's status straight from the list: **Available**, **Coming soon** or **Out of stock** (both shown in the shop, can't be ordered), or **Hidden**.
-- **Messages**: contact-form messages, mark handled, reply by phone, WhatsApp or email.
+- **Offers**: coupon codes (percentage or rupees off, cap, minimum order, last day, total uses, shown in the shop or private, pause) and how much less the vegan version costs (₹10 off the smallest pack and ₹20 off bigger ones unless changed). Rules in `server/src/offers.js`; each coupon is a `coupon:<CODE>` row in `settings`. The server works out the discount and lowers the Razorpay order by it; on the order, coupon = subtotal + delivery − total, and each item carries the code.
+- **Messages**: contact-form and WhatsApp messages, mark handled, reply by phone, WhatsApp or email.
 - **Settings**: WhatsApp alert number and CallMeBot key (with a test button), contact details shown on the site.
 
 ## Connect payments (Razorpay)
@@ -79,14 +80,10 @@ Every new order (paid, or cash on delivery, through Razorpay) is sent to the own
 ## WhatsApp messages to customers (WhatsApp Business Cloud API)
 Built in `server/src/whatsapp.js`: the customer gets a WhatsApp message when the order is **confirmed** (paid, or cash on delivery), and when the admin sets it to **shipped** (with the courier and tracking number), **delivered** or **cancelled** (the admin can untick "Send the customer a WhatsApp update"). The shop owner gets every new order (`norurey_new_order`, then CallMeBot, then email as fallbacks). Every message is logged on the order (`orders.wa_log`, migration 008) and shown in Admin → Orders; the webhook updates it to delivered/read and puts customer replies in Admin → Messages. Admin → Settings → *WhatsApp Business messages* shows the status, the exact template texts (with copy buttons) and a test sender.
 
-To connect (needs the business's Facebook account; about an hour plus Meta's template review):
-1. business.facebook.com → create/choose the business → **WhatsApp Manager** → add the WhatsApp number (it must not be in use on the normal WhatsApp app; verify it by SMS/call). Moving to another number later = add the new number here and change `WHATSAPP_PHONE_NUMBER_ID` in Vercel.
-2. **Message templates** → create the five templates shown in Admin → Settings (category *Utility*, language *English*, exact names and texts). Wait for "Approved".
-3. developers.facebook.com → the app linked to WhatsApp → **WhatsApp → API Setup**: copy the *Phone number ID*. Business Settings → **System users** → add one (Admin) → assign the app and the WhatsApp account → *Generate token* with `whatsapp_business_messaging` and `whatsapp_business_management`, no expiry.
-4. Vercel → project `norurey` → Environment Variables: `WHATSAPP_TOKEN` (Sensitive), `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN` (any word you choose), `WHATSAPP_APP_SECRET` (App settings → Basic → App secret, Sensitive). Redeploy.
-5. Meta app → **WhatsApp → Configuration → Webhook**: callback `https://norurey.in/api/whatsapp/webhook`, verify token = your `WHATSAPP_VERIFY_TOKEN`; subscribe to **messages**.
-6. Admin → Settings → *Send a test message* to your own number.
-Template names can be changed with `WHATSAPP_TEMPLATE` (owner) and `WHATSAPP_TPL_CONFIRMED/SHIPPED/DELIVERED/CANCELLED` if Meta needs different names.
+To connect: **Admin → Settings → WhatsApp Business messages** has the steps and one form (access token, phone number ID, WhatsApp Business Account ID, app secret, 6-digit PIN). No Vercel change or redeploy is needed. Pressing *Connect* checks the keys with Meta (nothing is saved if they're wrong), saves them as `wa_…` rows in the server-only `settings` table, registers the number, subscribes to its messages and submits the five templates for approval. The owner then pastes the callback URL and verify token shown there into Meta app → WhatsApp → Configuration (Meta has no API for this step), switches on `messages`, publishes the app and adds a payment card. The page shows each template's approval status.
+- The keys never go back to the browser. The old `WHATSAPP_*` env vars still work as a fallback; keys saved in the admin win.
+- Use a number that isn't on the normal WhatsApp app. Customers' WhatsApp messages to it appear in Admin → Messages, with a reply box for 24 hours (WhatsApp's rule for free text).
+- Template names can be changed with `WHATSAPP_TEMPLATE` (owner) and `WHATSAPP_TPL_CONFIRMED/SHIPPED/DELIVERED/CANCELLED`.
 
 Tests: `npm test -w server`.
 

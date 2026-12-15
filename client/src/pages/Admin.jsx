@@ -8,11 +8,12 @@ import { fmtDate } from "./Account.jsx";
 import { supabase } from "../lib/supabase.js";
 import { useShop } from "../context/ShopContext.jsx";
 import Reports from "./AdminReports.jsx";
+import Offers from "./AdminOffers.jsx";
 
 const REPORT_VIEWS = [["overview", "Overview"], ["products", "Products"], ["cities", "Cities"], ["packs", "Pack sizes"], ["status", "Order status"], ["table", "All numbers"]];
 const SETTINGS_ROWS = [
   ["alerts", "New-order alerts", "Where your new-order WhatsApp alerts go (free CallMeBot setup)"],
-  ["whatsapp", "WhatsApp Business messages", "Order updates to customers, message templates and a test sender"],
+  ["whatsapp", "WhatsApp Business messages", "Connect your Meta account for order updates to customers"],
   ["delivery", "Delivery charges", "The delivery fee and the free-delivery amount"],
   ["contact", "Contact details", "Phone, WhatsApp, email, address and hours shown on the website"],
   ["password", "Admin password", "Change the password you sign in with"]
@@ -106,6 +107,7 @@ function AdminApp() {
     { id: "reports", label: "Reports", icon: "M4 20V10M10 20V4M16 20v-7M22 20H2", sub: REPORT_VIEWS, key: "view", def: "overview" },
     { id: "orders", label: "Orders", icon: "M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10", badge: newCount, key: "status", def: "new" },   // its filters sit in a row across the top of the Orders page
     { id: "products", label: "Products", icon: "M20 12l-8 8-9-9V3h8l9 9zM7.5 7.5h.01" },
+    { id: "offers", label: "Offers", icon: "M19 5L5 19M7 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM17 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" },
     { id: "messages", label: "Messages", icon: "M4 5h16v11H8l-4 4z", badge: summary?.unreadMessages },
     { id: "settings", label: "Settings", icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.3 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.3 2.5h4l.3-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4z", sub: SETTINGS_ROWS, key: "view" }
   ];
@@ -153,6 +155,7 @@ function AdminApp() {
         {tab === "orders" && <Orders key={status} filter={status} initial={status === "all" ? "" : status} open0={params.get("open")} onChange={reloadSummary} rev={ordersRev}
           onFilter={(id) => setParams({ tab: "orders", status: id })} />}
         {tab === "products" && <Products />}
+        {tab === "offers" && <Offers />}
         {tab === "messages" && <Messages />}
         {tab === "settings" && <Settings view={view} go={open} />}
       </section>
@@ -286,6 +289,7 @@ function AdminOrder({ o, open, toggle, onSaved }) {
     catch (e) { setMsg(e.message); }
     setBusy(false);
   };
+  const off = couponOff(o);
   const first = o.customer_name.split(" ")[0];
   const waText = {
     placed: `Hi ${first}, thank you for your Norurey order ${o.order_number} (${formatPrice(o.total)})! Please pay by UPI to confirm it, or tell us if you'd like cash on delivery.`,
@@ -309,7 +313,7 @@ function AdminOrder({ o, open, toggle, onSaved }) {
               {o.items.map((l) => <li key={l.id + l.w + l.vegan}><span>{l.name} · {l.w}{l.vegan ? " · Vegan" : ""} × {l.qty}</span><span>{formatPrice(l.total)}</span></li>)}
             </ul>
             <p className="muted small">
-              Subtotal {formatPrice(o.subtotal)} · Delivery {o.shipping ? formatPrice(o.shipping) : "free"} ·{" "}
+              Subtotal {formatPrice(o.subtotal)} · {off > 0 && <>Coupon {o.items[0].coupon} −{formatPrice(off)} · </>}Delivery {o.shipping ? formatPrice(o.shipping) : "free"} ·{" "}
               {PAYMENT(o)}
             </p>
             <h3>Deliver to</h3>
@@ -343,14 +347,17 @@ function AdminOrder({ o, open, toggle, onSaved }) {
   );
 }
 
+// what a coupon took off: total = subtotal - coupon + delivery
+const couponOff = (o) => Math.max(0, o.subtotal + o.shipping - o.total);
+
 function exportCsv(orders) {
-  const cols = ["order_number", "created_at", "status", "customer_name", "phone", "email", "address", "city", "pincode", "items", "subtotal", "shipping", "total", "tracking", "notes"];
+  const cols = ["order_number", "created_at", "status", "customer_name", "phone", "email", "address", "city", "pincode", "items", "subtotal", "coupon", "discount", "shipping", "total", "tracking", "notes"];
   const cell = (v) => {
     const s = String(v ?? "");
     return '"' + (/^[=+\-@]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"'; // ' stops spreadsheet formulas
   };
   const items = (o) => o.items.map((l) => `${l.name} ${l.w}${l.vegan ? " vegan" : ""} x${l.qty}`).join("; ");
-  const rows = orders.map((o) => cols.map((c) => cell(c === "items" ? items(o) : o[c])).join(","));
+  const rows = orders.map((o) => cols.map((c) => cell(c === "items" ? items(o) : c === "coupon" ? o.items[0]?.coupon : c === "discount" ? couponOff(o) : o[c])).join(","));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["﻿" + [cols.join(","), ...rows].join("\n")], { type: "text/csv" }));
   a.download = `norurey-orders-${new Date().toISOString().slice(0, 10)}.csv`;
@@ -592,7 +599,7 @@ function ProductEditor({ product, onClose, onSaved }) {
 
         {/* one or the other: a product that's always vegan has no separate vegan version */}
         <label className="vegan-pick"><input type="checkbox" checked={f.veganTag} onChange={(e) => setF((x) => ({ ...x, veganTag: e.target.checked, vegan: x.vegan && !e.target.checked }))} /> Always vegan (shows a small "Vegan" tag on the product)</label>
-        <label className="vegan-pick"><input type="checkbox" checked={f.vegan} onChange={(e) => setF((x) => ({ ...x, vegan: e.target.checked, veganTag: x.veganTag && !e.target.checked }))} /> Offer a vegan version (customers can tick it, same price)</label>
+        <label className="vegan-pick"><input type="checkbox" checked={f.vegan} onChange={(e) => setF((x) => ({ ...x, vegan: e.target.checked, veganTag: x.veganTag && !e.target.checked }))} /> Offer a vegan version (customers can tick it; it costs a little less, set in Offers)</label>
         <label className="field"><span>Status in the shop</span><select value={f.status} onChange={(e) => set("status", e.target.value)}>{statusOptions}</select></label>
 
         {msg && <p className={"form-msg" + (/Uploading/.test(msg) ? "" : " is-error")}>{msg}</p>}
@@ -608,7 +615,7 @@ function ProductEditor({ product, onClose, onSaved }) {
 
 /* ---------- Contact messages ---------- */
 function Messages() {
-  const [d, error, , update] = useLoad("/admin/messages");
+  const [d, error, reload, update] = useLoad("/admin/messages");
   const [msg, setMsg] = useState("");
   const toggle = async (m) => {
     try {
@@ -629,6 +636,7 @@ function Messages() {
               <button className="btn btn-outline" onClick={() => toggle(m)}>{m.handled ? "Mark as new" : "Mark handled"}</button>
             </header>
             <p className="message-text">{m.message}</p>
+            {d.canReply && m.message.startsWith("WhatsApp: ") && Date.now() - new Date(m.created_at) < 864e5 && <Reply id={m.id} onSent={reload} />}
             <footer>
               {m.phone && <a href={telHref(m.phone)}>{m.phone}</a>}
               {m.phone && <a href={`https://wa.me/91${m.phone.replace(/\D/g, "").slice(-10)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
@@ -638,6 +646,23 @@ function Messages() {
         ))}
       </div>
     </>
+  );
+}
+
+// Answer a customer's WhatsApp message (WhatsApp allows this for 24 hours after they write)
+function Reply({ id, onSent }) {
+  const [text, setText] = useState("");
+  const [msg, setMsg] = useState("");
+  const send = async (e) => {
+    e.preventDefault(); setMsg("Sending…");
+    try { await api(`/admin/messages/${id}/reply`, { method: "POST", body: { text } }); setText(""); setMsg("Sent."); onSent(); }
+    catch (err) { setMsg(err.message); }
+  };
+  return (
+    <form className="coupon" onSubmit={send}>
+      <div className="coupon-row is-reply"><input value={text} onChange={(e) => setText(e.target.value)} placeholder="Reply on WhatsApp" aria-label="Reply on WhatsApp" maxLength={2000} /><button className="btn btn-primary" disabled={!text.trim() || msg === "Sending…"}>Send</button></div>
+      {msg && <p className="muted small">{msg}</p>}
+    </form>
   );
 }
 
@@ -744,52 +769,104 @@ function Settings({ view, go }) {
           {saveBtn}
         </form>
       )}
-      {view === "whatsapp" && <WhatsAppBusiness wa={d.whatsapp} />}
+      {view === "whatsapp" && <WhatsAppBusiness />}
       {view === "password" && <AdminPassword />}
     </div>
   );
 }
 
-/* WhatsApp Business (Cloud API): connection status, the message templates to submit to Meta, and a test sender.
-   The connection itself (token, phone number id, webhook secrets) lives in Vercel's environment variables. */
+/* WhatsApp Business (Cloud API): the owner pastes four values from Meta; the server checks them, saves them, switches the
+   number on and submits the message templates. Keys are never sent back to this page. */
 const WA_KEY = { owner: "New-order alert to you", confirmed: "Order confirmed", shipped: "Order shipped", delivered: "Order delivered", cancelled: "Order cancelled" };
-function WhatsAppBusiness({ wa }) {
+const WA_TPL = { APPROVED: ["Approved", "is-paid"], PENDING: ["Waiting for Meta", "is-placed"], REJECTED: ["Rejected", "is-cancelled"], "": ["Not sent yet", ""] };
+const WEBHOOK_URL = "https://norurey.in/api/whatsapp/webhook";
+const ext = (href, text) => <a href={href} target="_blank" rel="noopener noreferrer">{text}</a>;
+function WhatsAppBusiness() {
+  const [wa, error, reload] = useLoad("/admin/whatsapp");
+  const [f, setF] = useState({ token: "", phoneId: "", wabaId: "", appSecret: "", pin: "" });
+  const [steps, setSteps] = useState(null);
   const [to, setTo] = useState("");
   const [event, setEvent] = useState("confirmed");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState("");
   const [result, setResult] = useState("");
   const [copied, setCopied] = useState("");
-  if (!wa) return null;
-  const copy = async (key, text) => { try { await navigator.clipboard.writeText(text); setCopied(key); setTimeout(() => setCopied(""), 1500); } catch { /* clipboard blocked */ } };
+  if (!wa) return <section className="co-panel"><h2>WhatsApp Business messages</h2><Loading error={error} data={wa} /></section>;
+  const copy = async (text) => { try { await navigator.clipboard.writeText(text); setCopied(text); setTimeout(() => setCopied(""), 1500); } catch { /* clipboard blocked */ } };
+  const input = (k) => ({ value: f[k], onChange: (e) => setF((x) => ({ ...x, [k]: e.target.value.trim() })), autoComplete: "off", spellCheck: false });
+  const secret = { style: { WebkitTextSecurity: "disc" } };   // not type=password: browsers fill saved passwords into those
+
+  const connect = async (e) => {
+    e.preventDefault(); setBusy("connect"); setSteps(null);
+    try {
+      const r = await api("/admin/whatsapp/connect", { method: "POST", body: f });
+      setSteps(r.steps);
+      if (r.steps[0].ok) setF((x) => ({ ...x, token: "", appSecret: "", pin: "" }));
+      await reload();
+    } catch (err) { setSteps([{ name: "Couldn't connect", ok: false, note: err.message }]); }
+    setBusy("");
+  };
   const test = async (e) => {
-    e.preventDefault(); setBusy(true); setResult("");
+    e.preventDefault(); setBusy("test"); setResult("");
     try {
       const r = await api("/admin/whatsapp-test", { method: "POST", body: { to, event } });
       setResult(r.status === "sent" ? "Sent. Check that phone's WhatsApp." : `Not sent: ${r.error}`);
     } catch (err) { setResult(err.message); }
-    setBusy(false);
+    setBusy("");
   };
-  const row = (ok, text) => <li className={ok ? "is-ok" : "is-warn"}>{text}</li>;
+  const row = (ok, text) => <li key={text} className={ok ? "is-ok" : "is-warn"}>{text}</li>;
+  const approved = wa.templates.filter((t) => t.status === "APPROVED").length;
+  const copyRow = (label, text) => (
+    <p className="wa-copy"><span>{label}</span><code>{text}</code><button type="button" className="link-btn" onClick={() => copy(text)}>{copied === text ? "Copied" : "Copy"}</button></p>
+  );
   return (
     <section className="co-panel settings-pw wa-business">
       <h2>WhatsApp Business messages</h2>
-      <p className="muted small">Customers get WhatsApp messages when their order is confirmed, shipped, delivered or cancelled, and you get every new order. Replies from customers appear in Messages.</p>
+      <p className="muted small">Customers get WhatsApp messages when their order is confirmed, shipped, delivered or cancelled, and you get every new order. Their replies appear in Messages, where you can answer them.</p>
       <ul className="setup-list">
-        {row(wa.ready, wa.ready ? "Connected to WhatsApp Business" : "Not connected yet: add WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID in Vercel")}
-        {row(wa.webhook, wa.webhook ? "Delivery receipts and replies are connected" : "Receipts and replies: add WHATSAPP_VERIFY_TOKEN and WHATSAPP_APP_SECRET in Vercel")}
+        {row(wa.ready && !wa.error, wa.error ? `Meta says: ${wa.error}` : wa.ready ? `Connected${wa.phone ? `: ${wa.phone.verified_name || ""} ${wa.phone.display_phone_number}` : ""}` : "Not connected yet: follow the steps below")}
+        {wa.ready && row(approved === wa.templates.length, `${approved} of ${wa.templates.length} message templates approved by Meta`)}
+        {wa.ready && row(Boolean(wa.webhookAt), wa.webhookAt ? "Receipts and replies are connected" : "Receipts and replies: do step 4 below")}
       </ul>
-      <p className="small">Webhook address for Meta: <code>https://norurey.in/api/whatsapp/webhook</code> (subscribe to <code>messages</code>)</p>
-      <h3>Message templates to create in WhatsApp Manager</h3>
-      <p className="muted small">Category: Utility · Language: English ({wa.lang}). Use these exact names and texts; the {"{{1}}"}, {"{{2}}"}… parts are filled in for each order.</p>
+
+      <h3>Connect your Meta account</h3>
+      <p className="muted small">Use a number that isn't on the normal WhatsApp app: once connected here, it can't be used in the app. A spare SIM is easiest, and your current number stays on your phone for chats.</p>
+      <ol className="steps">
+        <li>In {ext("https://developers.facebook.com/apps", "Meta for Developers")}, tap <strong>Create app</strong>, choose <strong>Connect with customers through WhatsApp</strong> and your business. Then open <strong>API Setup</strong>, add and verify your number, and copy the <strong>Phone number ID</strong> and the <strong>WhatsApp Business Account ID</strong> (Meta may call it Messaging account ID). In <strong>App settings → Basic</strong>, copy the <strong>App secret</strong>.</li>
+        <li>In {ext("https://business.facebook.com/settings/system-users", "Business settings → System users")}, add an <strong>Admin</strong> user. Assign it your app and your WhatsApp account with full control, then <strong>Generate token</strong>: expiry <strong>Never</strong>, tick <code>whatsapp_business_messaging</code> and <code>whatsapp_business_management</code>.</li>
+        <li>Paste them here and connect. The message templates are sent to Meta for you.
+          <form className="wa-connect" onSubmit={connect}>
+            <label className="field"><span>Access token</span><input {...input("token")} {...secret} placeholder={wa.ready ? "Saved. Paste only to replace it" : "EAA…"} /></label>
+            <div className="field-row">
+              <label className="field"><span>Phone number ID</span><input {...input("phoneId")} inputMode="numeric" placeholder={wa.phoneId || "106540352242922"} /></label>
+              <label className="field"><span>WhatsApp Business Account ID</span><input {...input("wabaId")} inputMode="numeric" placeholder={wa.wabaId || "102290129340398"} /></label>
+            </div>
+            <div className="field-row">
+              <label className="field"><span>App secret</span><input {...input("appSecret")} {...secret} placeholder={wa.hasSecret ? "Saved. Paste only to replace it" : "32 letters and numbers"} /></label>
+              <label className="field"><span>6-digit PIN (choose one, note it down)</span><input {...input("pin")} inputMode="numeric" maxLength={6} placeholder="Or the number's existing PIN" /></label>
+            </div>
+            <button className="btn btn-primary" disabled={Boolean(busy)}>{busy === "connect" ? "Connecting…" : wa.ready ? "Connect again" : "Connect WhatsApp"}</button>
+            {steps && <ul className="setup-list" role="status">{steps.map((s) => row(s.ok, s.name + (s.note ? `: ${s.note}` : "")))}</ul>}
+          </form>
+        </li>
+        <li>Back in your Meta app, open <strong>WhatsApp → Configuration → Webhook</strong>, paste these two, tap <strong>Verify and save</strong>, and switch on <code>messages</code>.
+          {copyRow("Callback URL", WEBHOOK_URL)}
+          {wa.verifyToken ? copyRow("Verify token", wa.verifyToken) : <p className="muted small">The verify token appears here after step 3.</p>}
+        </li>
+        <li>Publish the app (privacy policy: <code>https://norurey.in/privacy</code>) and add a payment card in {ext("https://business.facebook.com/wa/manage/home", "WhatsApp Manager")}. Meta charges a small amount per message.</li>
+      </ol>
+
+      <h3>Message templates</h3>
       <ul className="wa-templates">
-        {wa.templates.map((t) => (
-          <li key={t.key}>
-            <div className="wa-tpl-head"><strong>{WA_KEY[t.key] || t.key}</strong><span className="muted small">to {t.to}</span>
-              <button type="button" className="link-btn" onClick={() => copy(t.key, t.body)}>{copied === t.key ? "Copied" : "Copy text"}</button></div>
-            <code className="wa-tpl-name">{t.name}</code>
-            <pre>{t.body}</pre>
-          </li>
-        ))}
+        {wa.templates.map((t) => {
+          const [label, cls] = WA_TPL[t.status] || [t.status.toLowerCase(), "is-placed"];
+          return (
+            <li key={t.key}>
+              <div className="wa-tpl-head"><strong>{WA_KEY[t.key] || t.key}</strong><span className="muted small">to {t.to}</span><span className={"status-pill " + cls}>{label}</span></div>
+              <pre>{t.body}</pre>
+              {t.reason && <p className="form-msg is-error">Meta's reason: {t.reason.toLowerCase().replace(/_/g, " ")}. Edit <code>{t.name}</code> in WhatsApp Manager and send it again.</p>}
+            </li>
+          );
+        })}
       </ul>
       <form className="wa-test" onSubmit={test}>
         <h3>Send a test message</h3>
@@ -799,7 +876,7 @@ function WhatsAppBusiness({ wa }) {
             <select value={event} onChange={(e) => setEvent(e.target.value)}>{Object.keys(WA_KEY).filter((k) => k !== "owner").map((k) => <option key={k} value={k}>{WA_KEY[k]}</option>)}</select>
           </label>
         </div>
-        <button className="btn btn-primary" disabled={busy || !wa.ready}>{busy ? "Sending…" : "Send test"}</button>
+        <button className="btn btn-primary" disabled={Boolean(busy) || !wa.ready}>{busy === "test" ? "Sending…" : "Send test"}</button>
         {result && <p className="muted small">{result}</p>}
       </form>
     </section>

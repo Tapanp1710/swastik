@@ -59,6 +59,7 @@ export default function Track() {
             <ul className="order-items">
               {order.items.map((l) => <li key={l.id + l.w + l.vegan}><span>{l.name} · {l.w}{l.vegan ? " · Vegan" : ""} × {l.qty}</span><span>{formatPrice(l.total)}</span></li>)}
             </ul>
+            {order.discount > 0 && <p className="track-total">Coupon {order.coupon} <strong>−{formatPrice(order.discount)}</strong></p>}
             <p className="track-total">Total <strong>{formatPrice(order.total)}</strong>{order.payment === "razorpay-cod" ? " · cash on delivery" : order.status === "placed" ? " · payment to be confirmed" : ""}</p>
             {waHref() && <a className="btn btn-outline" href={waHref(`Hi Norurey, about my order ${order.orderNumber}:`)} target="_blank" rel="noopener noreferrer">Ask about this order on WhatsApp</a>}
           </div>

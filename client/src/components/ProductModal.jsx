@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { formatPrice, STOCK_LABEL } from "../config.js";
+import { formatPrice, packPrice, STOCK_LABEL } from "../config.js";
 import { useScroll } from "../context/ScrollContext.jsx";
 import FoodArt from "./FoodArt.jsx";
 
@@ -20,6 +20,7 @@ export default function ProductModal({ product, preferVegan = false, onClose, on
   const images = [product.image, ...(product.gallery || [])].filter(Boolean);
   const variant = product.variants.find((v) => v.w === w) || product.variants[0];
 
+  const save = variant.p - packPrice(variant, true);
   const stock = STOCK_LABEL[product.status];
 
   useEffect(() => {
@@ -79,14 +80,14 @@ export default function ProductModal({ product, preferVegan = false, onClose, on
           <div className="variants" role="radiogroup" aria-label={`${product.name} pack size`}>
             {product.variants.map((v) => (
               <button key={v.w} type="button" role="radio" aria-checked={v.w === w} className={"variant" + (v.w === w ? " is-active" : "")} onClick={() => setW(v.w)}>
-                {v.w} · {formatPrice(v.p)}
+                {v.w} · {formatPrice(packPrice(v, vegan))}
               </button>
             ))}
           </div>
           {product.vegan && (
             <label className="vegan-pick">
               <input type="checkbox" checked={vegan} onChange={(e) => setVegan(e.target.checked)} />
-              Vegan <span>no ghee or dairy, same price</span>
+              Vegan{save > 0 && <b>{formatPrice(save)} less</b>} <span>no ghee or dairy</span>
             </label>
           )}
 
@@ -98,7 +99,7 @@ export default function ProductModal({ product, preferVegan = false, onClose, on
                 <button type="button" onClick={() => setQty((q) => Math.min(99, q + 1))} aria-label="Increase quantity">+</button>
               </div>
             )}
-            <p className="price">{formatPrice(variant.p * qty)}</p>
+            <p className="price">{formatPrice(packPrice(variant, vegan) * qty)}</p>
           </div>
           {stock ? <p className="stock-note">{stock}</p> : (
             <div className="card-actions">

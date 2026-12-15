@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { formatPrice, STOCK_LABEL } from "../config.js";
+import { formatPrice, packPrice, STOCK_LABEL } from "../config.js";
 import FoodArt from "./FoodArt.jsx";
 
 export default function ProductCard({ product, preferVegan = false, onAdd, onBuy, onView, index = 0 }) {
@@ -10,6 +10,7 @@ export default function ProductCard({ product, preferVegan = false, onAdd, onBuy
   const variant = product.variants.find((v) => v.w === w) || product.variants[0];
 
   const asVegan = vegan && !!product.vegan;   // only products with a vegan version have the choice (always-vegan ones just show the tag)
+  const save = variant.p - packPrice(variant, true);
   const stock = STOCK_LABEL[product.status];   // "Coming soon" / "Out of stock": shown, but can't be ordered
 
   const add = () => {
@@ -40,11 +41,11 @@ export default function ProductCard({ product, preferVegan = false, onAdd, onBuy
         {product.vegan && (
           <label className="vegan-pick">
             <input type="checkbox" checked={vegan} onChange={(e) => setVegan(e.target.checked)} />
-            Vegan <span>no ghee or dairy</span>
+            Vegan{save > 0 && <b>{formatPrice(save)} less</b>} <span>no ghee or dairy</span>
           </label>
         )}
         <div className="card-foot">
-          <p className="price">{formatPrice(variant.p)}</p>
+          <p className="price">{formatPrice(packPrice(variant, asVegan))}</p>
           {stock ? <p className="stock-note">{stock}</p> : (
             <div className="card-actions">
               <button className={"btn btn-outline" + (added ? " is-added" : "")} onClick={add}>{added ? "Added ✓" : "Add to cart"}</button>

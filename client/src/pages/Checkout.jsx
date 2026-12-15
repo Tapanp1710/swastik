@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useShop, buyNow } from "../context/ShopContext.jsx";
 import { api, loadRazorpay } from "../lib/api.js";
@@ -21,6 +21,24 @@ export default function Checkout() {
     if (buyItem) { buyNow.set(l.id, l.w, l.qty, on); setBuyRev((n) => n + 1); }
     else setVegan(l.key, on);
   };
+  // Coupon code: the server works out the discount, and checks it again when the order is made
+  const items = lines.map((l) => ({ id: l.id, w: l.w, qty: l.qty, vegan: l.vegan }));
+  const [code, setCode] = useState("");
+  const [coupon, setCoupon] = useState(null);       // { code, discount, label }
+  const [couponMsg, setCouponMsg] = useState("");
+  const asked = useRef(0);                          // only the latest answer counts
+  const applyCode = async (c) => {
+    const turn = ++asked.current;
+    setCouponMsg("");
+    try {
+      const r = await api("/coupons/check", { method: "POST", body: { code: c, items } });
+      if (turn === asked.current) { setCoupon(r); setCode(""); }
+    } catch (err) { if (turn === asked.current) { setCoupon(null); setCouponMsg(err.message); } }
+  };
+  // the order changed (vegan switched): work the discount out again
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (coupon && items.length) applyCode(coupon.code); }, [JSON.stringify(items)]);
+  const offers = shopConfig.offers.filter((o) => o.code !== coupon?.code);
   const navigate = useNavigate();
   // X: back to the shop list
   const closeX = (
@@ -46,12 +64,13 @@ export default function Checkout() {
     e.preventDefault();
     setError("");
     if (!lines.length) return;
+    if (code.trim() && !couponMsg) return applyCode(code);   // typed but not applied yet: show the new total before paying
     setBusy(true);
     setOpening(true);
     try {
       const res = await api("/orders", {
         method: "POST",
-        body: { items: lines.map((l) => ({ id: l.id, w: l.w, qty: l.qty, vegan: l.vegan })), notes }
+        body: { items, notes, coupon: coupon?.code }
       });
 
       const Razorpay = await loadRazorpay();
@@ -64,7 +83,8 @@ export default function Checkout() {
         image: "https://norurey.in/icon-512.png", // logo in the Razorpay window
         description: "Homemade Telugu food",
         one_click_checkout: true,
-        show_coupons: false,
+        show_coupons: false,   // coupons are added on this page; Razorpay's window only lists the discount
+        ...(res.order.discount > 0 && { prefill: { prediscount: [{ label: res.order.coupon, value: formatPrice(res.order.discount) }] } }),
         theme: { color: "#F77622", backdrop_color: "rgba(59, 10, 23, 0.6)" },
         handler: async (resp) => {
           try {
@@ -79,6 +99,7 @@ export default function Checkout() {
       setTimeout(() => setOpening(false), 400); // Razorpay's window is drawn over ours, then ours goes
     } catch (err) {
       setError(err.message);
+      if (coupon) applyCode(coupon.code);   // it may have just expired or been used up
       setBusy(false);
       setOpening(false);
     }
@@ -103,6 +124,7 @@ export default function Checkout() {
             {done.items.map((l) => (
               <div className="row" key={l.id + l.w + l.vegan}><span>{l.name} · {l.w}{l.vegan ? " · Vegan" : ""} × {l.qty}</span><span>{formatPrice(l.total)}</span></div>
             ))}
+            {done.discount > 0 && <div className="row"><span>Coupon {done.coupon}</span><span>−{formatPrice(done.discount)}</span></div>}
             <div className="row total"><span>{done.payment === "razorpay-cod" ? "Total to pay" : "Total paid"}</span><strong>{formatPrice(done.total)}</strong></div>
           </div>
           <p className="muted small">Save your order number. We'll message you on WhatsApp when your order ships.</p>
@@ -173,9 +195,25 @@ export default function Checkout() {
               </div>
             ))}
           </div>
+          <div className="coupon">
+            {coupon ? (
+              <p className="coupon-on"><span><strong>{coupon.code}</strong> applied<small>{coupon.label}</small></span><button type="button" className="link-btn" onClick={() => setCoupon(null)}>Remove</button></p>
+            ) : (
+              <div className="coupon-row">
+                <input value={code} onChange={(e) => { setCode(e.target.value.toUpperCase()); setCouponMsg(""); }} placeholder="Coupon code" aria-label="Coupon code" maxLength={24} autoCapitalize="characters" autoComplete="off" spellCheck="false"
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (code.trim()) applyCode(code); } }} />
+                <button type="button" className="btn btn-outline" disabled={!code.trim()} onClick={() => applyCode(code)}>Apply</button>
+              </div>
+            )}
+            {couponMsg && <p className="form-msg is-error" role="alert">{couponMsg}</p>}
+            {offers.length > 0 && (
+              <ul className="offers">{offers.map((o) => <li key={o.code}><span><strong>{o.code}</strong> {o.label}</span><button type="button" className="link-btn" onClick={() => applyCode(o.code)}>Use</button></li>)}</ul>
+            )}
+          </div>
           <div className="row"><span>Subtotal</span><span>{formatPrice(t.subtotal)}</span></div>
+          {coupon && <div className="row is-off"><span>Coupon {coupon.code}</span><span>−{formatPrice(coupon.discount)}</span></div>}
           <div className="row"><span>Delivery</span><span>{t.shipping ? formatPrice(t.shipping) : "FREE"}</span></div>
-          <div className="row total"><span>Total</span><strong>{formatPrice(t.total)}</strong></div>
+          <div className="row total"><span>Total</span><strong>{formatPrice(t.total - (coupon?.discount || 0))}</strong></div>
           {error && <p className="form-msg is-error">{error}</p>}
           <button className="btn btn-primary btn-block btn-lg" disabled={busy}>
             {busy ? "Processing…" : <><svg viewBox="0 0 24 24" aria-hidden="true" style={{ fill: "currentColor", stroke: "none" }}><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z" /></svg>Continue to secure checkout</>}

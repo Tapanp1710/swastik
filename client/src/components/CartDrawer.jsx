@@ -19,11 +19,13 @@ export function EmptyJar() {
 /* Vegan reminder (cart + checkout): shown while any sweet in the order isn't vegan yet */
 const andList = new Intl.ListFormat("en", { type: "conjunction" });
 export function VeganNote({ lines }) {
-  const names = [...new Set(lines.filter((l) => l.product.vegan && !l.vegan && !l.stock).map((l) => l.product.name))];
+  const could = lines.filter((l) => l.product.vegan && !l.vegan && !l.stock);
+  const names = [...new Set(could.map((l) => l.product.name))];
   if (!names.length) return null;
+  const save = Math.max(...could.map((l) => l.veganSave));
   return (
     <p className="vegan-note">
-      🌱 <strong>Prefer vegan?</strong> {andList.format(names)} can be made without ghee or dairy, at the same price. Tick <em>Vegan</em> on the item.
+      🌱 <strong>Prefer vegan?</strong> {andList.format(names)} can be made without ghee or dairy, {save ? `and ${could.length > 1 ? "cost up to" : "costs"} ${formatPrice(save)} less per pack` : "at the same price"}. Tick <em>Vegan</em> on the item.
     </p>
   );
 }
@@ -31,13 +33,13 @@ export function VeganSwitch({ line, onChange }) {
   if (!line.product.vegan) return null;
   return (
     <label className="vegan-pick vegan-switch">
-      <input type="checkbox" checked={line.vegan} onChange={(e) => onChange(e.target.checked)} /> Vegan
+      <input type="checkbox" checked={line.vegan} onChange={(e) => onChange(e.target.checked)} /> Vegan{line.veganSave > 0 && <b>{formatPrice(line.veganSave)} less</b>}
     </label>
   );
 }
 
 export default function CartDrawer() {
-  const { drawerOpen, closeCart, lines, count, totals, setQty, setVegan, remove, shipping } = useShop();
+  const { drawerOpen, closeCart, lines, count, totals, setQty, setVegan, remove, shipping, shopConfig } = useShop();
   const { stop, start } = useScroll();
   const ref = useRef(null);
   const navigate = useNavigate();
@@ -56,7 +58,8 @@ export default function CartDrawer() {
   }, [closeCart]);
 
   const checkout = () => { buyNow.clear(); closeCart(); navigate("/checkout"); };
-  const pct = Math.min(100, (t.subtotal / shipping.freeAbove) * 100);
+  const freeDelivery = !shipping.fee || t.subtotal >= shipping.freeAbove;   // a ₹0 charge means it's always free
+  const pct = freeDelivery ? 100 : (t.subtotal / shipping.freeAbove) * 100;
 
   return (
     <>
@@ -71,7 +74,7 @@ export default function CartDrawer() {
 
         <div className="ship-meter">
           <p className="ship-text">
-            {t.subtotal >= shipping.freeAbove
+            {freeDelivery
               ? <>Delivery is <strong>free</strong> on this order.</>
               : <>Add <strong>{formatPrice(shipping.freeAbove - t.subtotal)}</strong> more for free delivery</>}
           </p>
@@ -112,7 +115,10 @@ export default function CartDrawer() {
 
         <footer className="drawer-foot">
           <div className="row"><span>Subtotal</span><strong>{formatPrice(t.subtotal)}</strong></div>
-          <p className="muted small">Delivery calculated at checkout.</p>
+          {lines.length > 0 && shopConfig.offers.length > 0 && (
+            <ul className="offers">{shopConfig.offers.map((o) => <li key={o.code}><strong>{o.code}</strong> {o.label}</li>)}</ul>
+          )}
+          <p className="muted small">{shopConfig.offers.length > 0 ? "Add your coupon at checkout. " : ""}Delivery calculated at checkout.</p>
           <button className="btn btn-primary btn-block" disabled={lines.every((l) => l.stock)} onClick={checkout}>Checkout securely</button>
         </footer>
       </aside>

@@ -351,6 +351,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .vegan-pick { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; margin: 0 0 8px; font-size: .84rem; font-weight: 600; color: var(--maroon); cursor: pointer; }
 .vegan-pick input { width: 16px; height: 16px; margin: 0; accent-color: var(--maroon); cursor: pointer; }
 .vegan-pick span { font-weight: 400; color: var(--muted); font-size: .78rem; }
+.vegan-pick b { font-weight: 600; font-size: .76rem; opacity: .8; white-space: nowrap; }   /* "₹10 less" */
 .vegan-switch { min-height: 28px; margin: 0 12px 4px 0; }
 .vegan-note { margin: 0 24px 10px; padding: 12px 14px; border-radius: var(--r); background: var(--ivory-2); color: var(--maroon); font-size: .86rem; line-height: 1.45; }
 .co-summary .vegan-note { margin: 0 0 14px; background: var(--paper); }
@@ -458,6 +459,10 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .toast-action { padding: 7px 12px; border-radius: 4px; background: var(--ivory); color: var(--maroon); font-weight: 600; font-size: .82rem; white-space: nowrap; transition: background .2s; }
 .toast-action:hover { background: var(--pink); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(24px); } }
+/* ---------- WhatsApp chat button (every customer page) ---------- */
+.wa-float { position: fixed; z-index: 90; right: max(18px, env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); width: 58px; height: 58px; display: grid; place-items: center; border-radius: 50%; background: #25D366; color: #fff; box-shadow: 0 8px 22px -6px rgba(0, 0, 0, .45); transition: transform .25s, box-shadow .25s; }
+.wa-float svg { width: 32px; height: 32px; fill: currentColor; stroke: none; }
+.wa-float:hover { transform: translateY(-3px) scale(1.05); box-shadow: 0 14px 28px -8px rgba(0, 0, 0, .5); }
 .fly-clone { border-radius: 50%; overflow: hidden; background: var(--ivory-2); }
 
 /* ---------- Forms ---------- */
@@ -485,6 +490,21 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .co-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 28px; align-items: start; }
 .co-summary { position: sticky; top: calc(var(--header-h) + 20px); background: var(--ivory-2); border-color: transparent; }
 .co-lines { margin-bottom: 16px; }
+/* coupon code: box at checkout, offers list in the cart and at checkout */
+.coupon { display: grid; gap: 10px; margin-bottom: 12px; }
+.coupon .form-msg { margin: 0; }
+.coupon-row { display: flex; gap: 8px; }
+.coupon-row input { flex: 1; min-width: 0; padding: .7em 1em; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); font-size: 16px; text-transform: uppercase; letter-spacing: .04em; }
+.coupon-row.is-reply input { text-transform: none; letter-spacing: 0; }
+.coupon-row input::placeholder { text-transform: none; letter-spacing: 0; }
+.coupon-on { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0; padding: 10px 14px; border-radius: 4px; background: var(--paper); border: 1.5px dashed var(--maroon); color: var(--maroon); }
+.coupon-on small { display: block; color: var(--ink-2); }
+.offers { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; font-size: .88rem; color: var(--ink-2); }
+.coupon .offers { margin: 0; }
+.offers li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.drawer-foot .offers li { display: block; }
+.offers strong { padding: 1px 7px; border-radius: 3px; border: 1px dashed var(--maroon); color: var(--maroon); letter-spacing: .04em; }
+.co-summary .row.is-off { color: var(--maroon); font-weight: 600; }
 .co-line { display: grid; grid-template-columns: 60px 1fr auto; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
 .co-thumb { position: relative; width: 60px; height: 60px; border-radius: 50%; background: var(--ivory); display: grid; place-items: center; }
 .co-thumb svg, .co-thumb .food-art-wrap { width: 92%; }
@@ -816,10 +836,20 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .wa-templates { list-style: none; padding: 0; margin: 8px 0 18px; display: grid; gap: 10px; }
 .wa-templates li { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
 .wa-tpl-head { display: flex; align-items: baseline; gap: 10px; }
-.wa-tpl-head .link-btn { margin-left: auto; }
-.wa-tpl-name { display: inline-block; margin: 4px 0; }
+.wa-tpl-head .status-pill { margin-left: auto; }
 .wa-templates pre { margin: 4px 0 0; white-space: pre-wrap; font: inherit; font-size: .88rem; color: var(--ink-2); }
 .wa-test h3 { margin-top: 4px; }
+.wa-business .steps li { margin-bottom: 14px; }
+.wa-connect { margin-top: 12px; }
+.wa-connect .setup-list { margin: 14px 0 0; }
+.wa-copy { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 8px 0 0; font-size: .9rem; }
+.wa-copy span { min-width: 92px; color: var(--ink-2); }
+/* Admin → Offers */
+.admin-main > form.co-panel { margin-top: 18px; }
+.coupon-list { list-style: none; margin: 0; padding: 0; }
+.coupon-list li { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line-soft); }
+.coupon-list p { margin: 4px 0 0; }
+.coupon-code { letter-spacing: .05em; margin-right: 6px; }
 .wa-log { list-style: none; padding: 0; margin: 4px 0 10px; display: grid; gap: 4px; font-size: .86rem; }
 .wa-log li { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; }
 .wa-log li small { grid-column: 1 / -1; }
@@ -911,7 +941,8 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   .site-footer .brand { flex: none; }
   .site-footer .brand-logo { height: 72px; }
   .footer-line { margin: 0; }
-  .toast-stack { bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .wa-float { right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); width: 54px; height: 54px; }
+  .toast-stack { bottom: calc(78px + env(safe-area-inset-bottom)); }   /* above the WhatsApp button */
   .toast { font-size: .86rem; }
   .order-row, .latest-row { grid-template-columns: 1fr auto; }
   .latest-row > span:nth-child(2) { display: none; }

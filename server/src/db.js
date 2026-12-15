@@ -29,10 +29,23 @@ export function fromRow(r, extras = {}) {
   };
 }
 
+// The vegan version's price on each pack ("vp"): a little less than the regular one, set in Admin → Offers
+export const VEGAN_OFF = { small: 10, big: 20 };   // rupees off the smallest pack / off bigger packs
+export function withVeganPrice(p, { small, big } = VEGAN_OFF) {
+  if (!p.vegan) return p;
+  const lowest = Math.min(...p.variants.map((v) => v.p));
+  return { ...p, variants: p.variants.map((v) => ({ ...v, vp: Math.max(1, v.p - (v.p === lowest ? small : big)) })) };
+}
+catalogue.products = catalogue.products.map((p) => withVeganPrice(p));
+
+// What a coupon took off an order (nothing extra is stored: total = subtotal - coupon + delivery), and its code
+export const orderDiscount = (o) => Math.max(0, o.subtotal + o.shipping - o.total);
+export const orderCoupon = (o) => o.items?.[0]?.coupon || null;
+
 export function publicOrder(o) {
   return {
     id: o.id, orderNumber: o.order_number, status: o.status, items: o.items,
-    subtotal: o.subtotal, shipping: o.shipping, total: o.total, currency: o.currency,
+    subtotal: o.subtotal, shipping: o.shipping, total: o.total, currency: o.currency, discount: orderDiscount(o), coupon: orderCoupon(o),
     customerName: o.customer_name, createdAt: o.created_at, paidAt: o.paid_at, tracking: o.tracking || null,
     payment: o.payment_provider
   };
@@ -49,8 +62,13 @@ export const clearProductCache = () => { cache = { at: 0, data: null }; };
 export async function getExtras() {
   const { data, error } = await supabase.from("settings").select("key,value");
   if (error) throw new Error(error.message);
-  const extras = { stock: {}, vegan: {} };
-  for (const { key, value } of data) { const [kind, id] = key.split(":"); if (id && extras[kind]) extras[kind][id] = value; }
+  const extras = { stock: {}, vegan: {}, veganOff: { ...VEGAN_OFF } };
+  for (const { key, value } of data) {
+    const [kind, id] = key.split(":");
+    if (id && ["stock", "vegan"].includes(kind)) extras[kind][id] = value;
+    if (key === "vegan_off_small" && value) extras.veganOff.small = Number(value);
+    if (key === "vegan_off_big" && value) extras.veganOff.big = Number(value);
+  }
   return extras;
 }
 export async function saveExtras(id, extras) {
@@ -73,7 +91,7 @@ export async function getProducts() {
     return catalogue.products;
   }
   lastExtras = await getExtras().catch((e) => { console.error("[db] product extras:", e.message); return lastExtras; });
-  cache = { at: Date.now(), data: data.map((r) => fromRow(r, lastExtras)) };
+  cache = { at: Date.now(), data: data.map((r) => withVeganPrice(fromRow(r, lastExtras), lastExtras.veganOff)) };
   return cache.data;
 }
 
@@ -138,6 +156,16 @@ export async function updateOrder(id, patch) {
   return data;
 }
 
+// How many confirmed orders used a coupon (every line of such an order carries its code)
+export async function couponUses(code) {
+  const sold = ["placed", "paid", "shipped", "delivered"];
+  if (!supabase) return [...memoryOrders.values()].filter((o) => sold.includes(o.status) && orderCoupon(o) === code).length;
+  const { count, error } = await supabase.from("orders").select("id", { count: "exact", head: true })
+    .in("status", sold).contains("items", JSON.stringify([{ coupon: code }]));
+  if (error) throw new Error(error.message);
+  return count || 0;
+}
+
 // WhatsApp log on an order (orders.wa_log): add an entry / update the entry with this WhatsApp message id
 export async function appendWaLog(id, entry) {
   const order = await getOrder(id);
@@ -151,7 +179,7 @@ export async function setWaStatus(messageId, status, error) {
     for (const o of memoryOrders.values()) if ((o.wa_log || []).some((e) => e.id === messageId)) o.wa_log = bump(o.wa_log);
     return;
   }
-  const { data, error: err } = await supabase.from("orders").select("id,wa_log").contains("wa_log", [{ id: messageId }]).limit(1);
+  const { data, error: err } = await supabase.from("orders").select("id,wa_log").contains("wa_log", JSON.stringify([{ id: messageId }])).limit(1);   // text: supabase-js turns an array into "[object Object]"
   if (err) throw new Error(err.message);
   if (data[0]) await updateOrder(data[0].id, { wa_log: bump(data[0].wa_log) });
 }
@@ -164,13 +192,15 @@ export async function insertMessage(msg) {
 
 /* ---------- Shop settings (Admin → Settings): WhatsApp alert setup and public contact details ---------- */
 export const SETTING_KEYS = ["owner_whatsapp", "callmebot_key", "contact_phone", "contact_whatsapp", "contact_email",
-  "contact_address", "contact_hours", "contact_instagram", "shipping_fee", "free_shipping_above"];
+  "contact_address", "contact_hours", "contact_instagram", "shipping_fee", "free_shipping_above",
+  "vegan_off_small", "vegan_off_big"];
 const memorySettings = {};
 let settingsCache = { at: 0, data: null };
 
-export async function getSettings() {
+// The table also holds private rows (WhatsApp keys, coupons): send browsers only the SETTING_KEYS ones.
+export async function getSettings({ fresh = false } = {}) {
   if (!supabase) return memorySettings;
-  if (settingsCache.data && Date.now() - settingsCache.at < 30_000) return settingsCache.data;
+  if (!fresh && settingsCache.data && Date.now() - settingsCache.at < 30_000) return settingsCache.data;
   const { data, error } = await supabase.from("settings").select("key,value");
   if (error) { console.error("[db] settings:", error.message); return settingsCache.data || {}; }
   settingsCache = { at: Date.now(), data: Object.fromEntries(data.map((r) => [r.key, r.value])) };
@@ -178,7 +208,7 @@ export async function getSettings() {
 }
 
 export async function saveSettings(patch) {
-  const rows = Object.entries(patch).filter(([k]) => SETTING_KEYS.includes(k))
+  const rows = Object.entries(patch)
     .map(([key, value]) => ({ key, value: String(value ?? ""), updated_at: new Date().toISOString() }));
   if (!supabase) { for (const r of rows) memorySettings[r.key] = r.value; return memorySettings; }
   const { error } = await supabase.from("settings").upsert(rows);

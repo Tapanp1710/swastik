@@ -17,6 +17,8 @@ export const STOCK_LABEL = { coming_soon: "Coming soon", out_of_stock: "Out of s
 
 const digits = (v) => String(v || "").replace(/\D/g, "");
 export const formatPrice = (n) => SITE.currencySymbol + Number(n).toLocaleString("en-IN");
+// a pack's price; the vegan version's ("vp") is a little lower where a product has one
+export const packPrice = (v, vegan) => (vegan && v.vp) || v.p;
 export const telHref = (p) => "tel:" + String(p).replace(/\s/g, "");
 // shop WhatsApp: the WhatsApp number, else the phone; 10-digit numbers get +91
 export const waNumber = () => {

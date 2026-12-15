@@ -2,7 +2,8 @@ import express, { Router } from "express";
 import crypto from "node:crypto";
 import Razorpay from "razorpay";
 import { config, paymentsLive, magicCod } from "../config.js";
-import { ordersOffline, getProducts, insertOrder, getOrder, getOrderByNumber, getOrderByPaymentOrderId, markPaid, updateOrder, insertMessage, publicOrder, getSettings, setWaStatus } from "../db.js";
+import { ordersOffline, getProducts, insertOrder, getOrder, getOrderByNumber, getOrderByPaymentOrderId, markPaid, updateOrder, insertMessage, publicOrder, orderDiscount, getSettings, saveSettings, setWaStatus } from "../db.js";
+import { applyCoupon, publicOffers } from "../offers.js";
 import { notifyOrder } from "../notify.js";
 import { messageCustomer, verifyWebhook, signatureOk, readWebhook } from "../whatsapp.js";
 import { limit } from "../limit.js";
@@ -64,7 +65,7 @@ async function settle(order, paymentId) {
   }
   if (rz.amount && rz.amount / 100 !== order.total) { // Magic Checkout adds shipping / COD fee at checkout
     patch.total = Math.round(rz.amount / 100);
-    patch.shipping = patch.total - order.subtotal;
+    patch.shipping = patch.total - (order.subtotal - orderDiscount(order));
   }
   if (rz.status === "placed") return confirm(order, { ...patch, payment_provider: "razorpay-cod" }, "placed"); // COD
   let paid = rz.status === "paid";
@@ -94,8 +95,38 @@ router.get("/config", async (_req, res, next) => {
       shipping: await shippingRules(),
       payments: { provider: "razorpay", live: paymentsLive },
       ordersOpen: !ordersOffline && paymentsLive,
+      offers: await publicOffers(),
       contact: Object.fromEntries(CONTACT.map((k) => [k, s["contact_" + k] || ""]))
     });
+  } catch (e) { next(e); }
+});
+
+// Checks a cart against the live products and prices it. Returns { lines, subtotal } or { error } for the shopper.
+async function priceCart(items) {
+  if (!Array.isArray(items) || items.length === 0 || items.length > 50) return { error: "Your cart is empty." };
+  const products = await getProducts();
+  const lines = [];
+  for (const it of items) {
+    const p = products.find((x) => x.id === it?.id);
+    const v = p?.variants.find((x) => x.w === it?.w);
+    const qty = Number(it?.qty);
+    const vegan = it?.vegan === true;
+    if (!p || !v || !Number.isInteger(qty) || qty < 1 || qty > 99) return { error: "One of the items in your cart is no longer available." };
+    if (p.status && p.status !== "available") return { error: `${p.name} is ${p.status === "coming_soon" ? "coming soon" : "out of stock"}. Please remove it from your cart.` };
+    if (vegan && !p.vegan && !p.veganTag) return { error: `${p.name} isn't available in a vegan version.` };
+    const unit = vegan && v.vp ? v.vp : v.p;   // the vegan version costs a little less
+    lines.push({ id: p.id, name: p.name, w: v.w, vegan, qty, unit, total: unit * qty, image: p.image });
+  }
+  return { lines, subtotal: lines.reduce((s, l) => s + l.total, 0) };
+}
+
+/* ---------- Coupon code typed at checkout: how much it takes off this cart (checked again when the order is made) ---------- */
+router.post("/coupons/check", limit(60, TEN_MIN), async (req, res, next) => {
+  try {
+    const cart = await priceCart(req.body?.items);
+    if (cart.error) return bad(res, cart.error);
+    const coupon = await applyCoupon(req.body?.code, cart.subtotal);
+    return coupon.error ? bad(res, coupon.error) : res.json(coupon);
   } catch (e) { next(e); }
 });
 
@@ -103,28 +134,18 @@ router.get("/config", async (_req, res, next) => {
 router.post("/orders", limit(10, TEN_MIN), async (req, res, next) => {
   try {
     if (ordersOffline) return bad(res, "Online ordering opens shortly. Please message us on WhatsApp to order.", 503);
-    const { items, notes } = req.body || {};
-    if (!Array.isArray(items) || items.length === 0 || items.length > 50) return bad(res, "Your cart is empty.");
-
-    const products = await getProducts();
-    const lines = [];
-    for (const it of items) {
-      const p = products.find((x) => x.id === it?.id);
-      const v = p?.variants.find((x) => x.w === it?.w);
-      const qty = Number(it?.qty);
-      const vegan = it?.vegan === true;
-      if (!p || !v || !Number.isInteger(qty) || qty < 1 || qty > 99) return bad(res, "One of the items in your cart is no longer available.");
-      if (p.status && p.status !== "available") return bad(res, `${p.name} is ${p.status === "coming_soon" ? "coming soon" : "out of stock"}. Please remove it from your cart.`);
-      if (vegan && !p.vegan && !p.veganTag) return bad(res, `${p.name} isn't available in a vegan version.`);
-      lines.push({ id: p.id, name: p.name, w: v.w, vegan, qty, unit: v.p, total: v.p * qty, image: p.image }); // vegan: same price
-    }
+    const { items, notes, coupon: code } = req.body || {};
+    const { lines, subtotal, error } = await priceCart(items);
+    if (error) return bad(res, error);
+    const coupon = code ? await applyCoupon(code, subtotal) : null;
+    if (coupon?.error) return bad(res, coupon.error);   // never charge more than the shopper was shown
+    const total = subtotal - (coupon?.discount || 0);
     if (!razorpay) return bad(res, "Online ordering opens shortly. Please message us on WhatsApp to order.", 503);
-    const subtotal = lines.reduce((s, l) => s + l.total, 0);
     const number = checkoutRef();
     // Razorpay collects name, phone (OTP) and address, and adds the delivery fee from /magic/shipping-info
     const rzp = await razorpay.orders.create({
-      amount: subtotal * 100, currency: "INR", receipt: number, notes: { order_number: number },
-      line_items_total: subtotal * 100,
+      amount: total * 100, currency: "INR", receipt: number, notes: { order_number: number, ...(coupon && { coupon: coupon.code }) },
+      line_items_total: total * 100,   // Razorpay's rule for discounts: both totals reduced, line items at their own prices
       line_items: lines.map((l) => ({
         sku: l.id, variant_id: `${l.id}-${l.w}${l.vegan ? "-vegan" : ""}`, name: `${l.name} ${l.w}${l.vegan ? " (vegan)" : ""}`,
         description: `${l.name}, ${l.w} pack`, price: l.unit * 100, offer_price: l.unit * 100, quantity: l.qty,
@@ -135,13 +156,13 @@ router.post("/orders", limit(10, TEN_MIN), async (req, res, next) => {
     const order = await insertOrder({
       order_number: number, customer_name: "(Razorpay checkout)", phone: "", email: null,
       address: "", city: null, pincode: "", notes: clean(notes, 400) || null,
-      items: lines.map(({ image, ...l }) => l), subtotal, shipping: 0, total: subtotal, currency: "INR",
+      items: lines.map(({ image, ...l }) => ({ ...l, ...(coupon && { coupon: coupon.code }) })), subtotal, shipping: 0, total, currency: "INR",
       status: "pending", payment_provider: "razorpay", payment_order_id: rzp.id
     });
 
     res.status(201).json({
       order: publicOrder(order),
-      payment: { keyId: config.razorpay.keyId, orderId: rzp.id, amount: subtotal * 100, currency: "INR" }
+      payment: { keyId: config.razorpay.keyId, orderId: rzp.id, amount: total * 100, currency: "INR" }
     });
   } catch (e) { next(e); }
 });
@@ -206,19 +227,23 @@ router.all("/magic/shipping-info", limit(600, TEN_MIN), express.json({ type: () 
     res.json({ addresses });
   } catch (e) { next(e); }
 });
-// Coupons are switched off (show_coupons: false); these answer politely if Razorpay calls them anyway.
+// Coupons are entered on our own checkout page, so Razorpay's coupon box is off (show_coupons: false); these answer politely if it calls anyway.
 router.all("/magic/promotions", (_req, res) => res.json({ promotions: [] }));
-router.all("/magic/apply-promotion", (_req, res) => res.status(400).json({ failure_code: "INVALID_PROMOTION", failure_reason: "Coupons aren't available right now." }));
+router.all("/magic/apply-promotion", (_req, res) => res.status(400).json({ failure_code: "INVALID_PROMOTION", failure_reason: "Please add coupon codes on the Norurey checkout page." }));
 
-/* ---------- WhatsApp webhook (Meta → WhatsApp → Configuration → Webhook: this URL + WHATSAPP_VERIFY_TOKEN;
-   subscribe to "messages"). Delivery/read receipts update the order's WhatsApp log; customer replies go to Admin → Messages. */
-router.get("/whatsapp/webhook", (req, res) => {
-  const challenge = verifyWebhook(req.query);
-  return challenge === null ? res.sendStatus(403) : res.type("text/plain").send(challenge);
+/* ---------- WhatsApp webhook (Meta → WhatsApp → Configuration → Webhook: this URL + the verify token shown in
+   Admin → Settings → WhatsApp; subscribe to "messages"). Delivery/read receipts update the order's WhatsApp log; customer replies go to Admin → Messages. */
+router.get("/whatsapp/webhook", limit(30, TEN_MIN), async (req, res, next) => {
+  try {
+    const challenge = await verifyWebhook(req.query);
+    if (challenge === null) return res.sendStatus(403);
+    await saveSettings({ wa_webhook_at: new Date().toISOString() });   // shown as done in Admin → Settings
+    res.type("text/plain").send(challenge);
+  } catch (e) { next(e); }
 });
 router.post("/whatsapp/webhook", limit(600, TEN_MIN), async (req, res, next) => {
   try {
-    if (!signatureOk(req.rawBody, req.get("x-hub-signature-256"))) return res.sendStatus(401);
+    if (!await signatureOk(req.rawBody, req.get("x-hub-signature-256"))) return res.sendStatus(401);
     const { statuses, messages } = readWebhook(req.body);
     for (const s of statuses) await setWaStatus(s.id, s.status, s.error).catch((e) => console.error("[whatsapp] status", e.message));
     for (const m of messages) {
