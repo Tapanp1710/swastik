@@ -9,7 +9,7 @@ export default function ProductCard({ product, preferVegan = false, onAdd, onBuy
   const [added, setAdded] = useState(false);
   const variant = product.variants.find((v) => v.w === w) || product.variants[0];
 
-  const asVegan = vegan && !!product.vegan;   // only products with a vegan version have the choice (always-vegan ones just show the tag)
+  const asVegan = vegan && !!product.vegan;   // only products with a vegan version have the choice (always-vegan ones have nothing to choose)
   const save = variant.p - packPrice(variant, true);
   const stock = STOCK_LABEL[product.status];   // "Coming soon" / "Out of stock": shown, but can't be ordered
 
@@ -24,7 +24,6 @@ export default function ProductCard({ product, preferVegan = false, onAdd, onBuy
     <article className="card" data-status={product.status} data-reveal style={{ "--i": index % 4 }} onClick={(e) => { if (!e.target.closest("button, input, label, a")) onView(product); }}>
       <button type="button" className="card-media" data-cat={product.cat} onClick={() => onView(product)} aria-label={`View details: ${product.name}`}>
         {stock && <span className="badge">{stock}</span>}
-        {product.veganTag && <span className="vegan-tag">Vegan</span>}
         <div className="card-art"><FoodArt product={product} /></div>
       </button>
       <div className="card-body">

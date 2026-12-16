@@ -5,7 +5,13 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { BRAND_DESC, productTitle, productDesc, productLd, ORIGIN } from "../src/lib/seo.js";
 
 const dist = new URL("../dist/", import.meta.url);
-const html = readFileSync(new URL("index.html", dist), "utf8");
+let html = readFileSync(new URL("index.html", dist), "utf8");
+// Stylesheets go to the end of the body: the loading screen (inline styles) shows at once instead of a blank page.
+// The app's script still waits for them, so nothing appears unstyled.
+const sheets = html.match(/<link[^>]*rel="stylesheet"[^>]*>/g);
+for (const s of sheets) html = html.replace(s, "");
+html = html.replace("</body>", sheets.join("\n") + "\n</body>");
+writeFileSync(new URL("index.html", dist), html);
 const { products } = JSON.parse(readFileSync(new URL("../../shared/catalogue.json", import.meta.url), "utf8"));
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 

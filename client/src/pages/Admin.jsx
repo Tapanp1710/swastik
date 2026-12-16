@@ -599,7 +599,7 @@ function ProductEditor({ product, onClose, onSaved }) {
         </div>
 
         {/* one or the other: a product that's always vegan has no separate vegan version */}
-        <label className="vegan-pick"><input type="checkbox" checked={f.veganTag} onChange={(e) => setF((x) => ({ ...x, veganTag: e.target.checked, vegan: x.vegan && !e.target.checked }))} /> Always vegan (shows a small "Vegan" tag on the product)</label>
+        <label className="vegan-pick"><input type="checkbox" checked={f.veganTag} onChange={(e) => setF((x) => ({ ...x, veganTag: e.target.checked, vegan: x.vegan && !e.target.checked }))} /> Always vegan (customers find it with the Vegan filter)</label>
         <label className="vegan-pick"><input type="checkbox" checked={f.vegan} onChange={(e) => setF((x) => ({ ...x, vegan: e.target.checked, veganTag: x.veganTag && !e.target.checked }))} /> Offer a vegan version (customers can tick it; it costs a little less, set in Offers)</label>
         <label className="field"><span>Status in the shop</span><select value={f.status} onChange={(e) => set("status", e.target.value)}>{statusOptions}</select></label>
 

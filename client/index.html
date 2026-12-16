@@ -26,13 +26,25 @@
   <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
-  <link rel="preload" href="/logo.webp" as="image" type="image/webp">
+  <link rel="preload" href="/logo.webp" as="image" type="image/webp" fetchpriority="high">
   <link rel="preconnect" href="https://atqqkmsbrfaldczkpsyb.supabase.co" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Ravi+Prakash&display=swap" rel="stylesheet">
   <link rel="preload" href="/fonts/adumu.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="/fonts/glacial-indifference-regular.woff" as="font" type="font/woff" crossorigin>
+  <!-- Loading screen: the logo with a ring turning around it, until React replaces it. Inline, so it's there from the first paint.
+       If the app can't start at all, it gives way to the readable text below after 20 seconds. -->
+  <style>
+    .boot { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: #FFF2F8; animation: boot-gone 0s 20s forwards; }
+    .boot > * { grid-area: 1 / 1; }
+    .boot img { width: 106px; height: auto; }
+    .boot i { width: 160px; height: 160px; box-sizing: border-box; border: 5px solid #FFD0E5; border-top-color: #860024; border-right-color: #F77622; border-radius: 50%; animation: boot-turn 1s linear infinite; }
+    @keyframes boot-turn { to { transform: rotate(360deg); } }
+    @keyframes boot-gone { to { visibility: hidden; } }
+    @media (prefers-reduced-motion: reduce) { .boot i { animation-duration: 5s; } }
+  </style>
+  <noscript><style>.boot { display: none; }</style></noscript>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -66,7 +78,7 @@
 </head>
 <body>
   <!-- Readable content for crawlers and no-JS visitors; React replaces it on load. scripts/prerender.mjs fills it per page. -->
-  <div id="root"><!--SEO--><main style="max-width:760px;margin:40px auto;padding:0 16px;font-family:sans-serif">
+  <div id="root"><div class="boot" role="status" aria-label="Loading Norurey"><img src="/logo.webp" alt=""><i></i></div><!--SEO--><main style="max-width:760px;margin:40px auto;padding:0 16px;font-family:sans-serif">
     <h1>Norurey — Authentic Telugu Homemade Food</h1>
     <p>Norurey (నోరూరే) means "mouth-watering" in Telugu. Norurey makes homemade Telugu snacks, sweets and podis in a family kitchen in Hyderabad: Murukulu, Gaarelu, Kara Boondi, Sakinalu, Laddulu, Flax Seed Laddu, Neyyi Biscuits, Ariselu, Garjalu, Curry Leaves Podi and Moringa Podi. Made by hand in small batches with no preservatives, and delivered across India.</p>
     <p><a href="/products/murukulu">Murukulu</a> · <a href="/products/sakinalu">Sakinalu</a> · <a href="/products/laddulu">Laddulu</a> · <a href="/products/ariselu">Ariselu</a> · <a href="/products/garjalu">Garjalu</a> · <a href="/about">About Norurey</a></p>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { setMeta, setJsonLd, productTitle, productDesc, productLd, ORIGIN } from "../lib/seo.js";
 import { useShop, buyNow } from "../context/ShopContext.jsx";
@@ -33,15 +33,17 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [vegan, setVegan] = useState(false);
   const [sort, setSort] = useState("");   // "" = the shop's own order
+  const q = query.trim().toLowerCase();
+  const matching = (c, v) => products.filter((p) => (c === "all" || p.cat === c) && (!v || isVegan(p)) &&
+    (!q || (p.name + " " + p.te + " " + p.desc + " " + p.cat).toLowerCase().includes(q)));
   const list = useMemo(() => {
-    const q = query.trim().toLowerCase();
     const minP = (p) => Math.min(...p.variants.map((v) => v.p));   // each product's lowest pack price
-    const out = products.filter((p) => (cat === "all" || p.cat === cat) && (!vegan || isVegan(p)) &&
-      (!q || (p.name + " " + p.te + " " + p.desc + " " + p.cat).toLowerCase().includes(q)));
+    const out = matching(cat, vegan);
     if (sort) out.sort((a, b) => (sort === "low" ? minP(a) - minP(b) : minP(b) - minP(a)));
     return out;
-  }, [products, cat, query, vegan, sort]);
-  const count = (id) => (id === "all" ? products : products.filter((p) => p.cat === id)).length;
+  }, [products, cat, q, vegan, sort]);
+  // the number on a filter = the cards you get by pressing it, with the other filters and the search as they are now
+  const count = (c, v) => (productsReady ? matching(c, v).length : "");
 
   const [viewing, setViewing] = useState(null); // product open in the quick view pop-up
   // /products/:id opens that product's quick view (shareable link, and a page search engines can index)
@@ -135,12 +137,12 @@ export default function Home() {
               <div role="group" aria-label="Filter by category">
                 {categories.map((c) => (
                   <button key={c.id} type="button" aria-pressed={cat === c.id} className={"chip" + (cat === c.id ? " is-active" : "")} onClick={() => setCat(c.id)}>
-                    {c.label} <span>{count(c.id)}</span>
+                    {c.label} <span>{count(c.id, vegan)}</span>
                   </button>
                 ))}
               </div>
               <button type="button" aria-pressed={vegan} className="chip chip-vegan" onClick={() => setVegan(!vegan)}>
-                Vegan <span>{products.filter(isVegan).length}</span>
+                Vegan <span>{count(cat, true)}</span>
               </button>
             </div>
             <div className="filter-tools">
@@ -225,7 +227,7 @@ export default function Home() {
    in the top bar while the bar slides in. Direct DOM writes in requestAnimationFrame (no React re-renders while
    scrolling). With reduced motion (or no JS) the hero just shows the big logo and the bar stays as on other pages. */
 function useHeroLogo(heroRef, slotRef, flyRef) {
-  useEffect(() => {
+  useLayoutEffect(() => {   // before the first paint, or the top bar blinks
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const root = document.documentElement, header = document.querySelector(".site-header");
     const hero = heroRef.current, slot = slotRef.current, fly = flyRef.current;

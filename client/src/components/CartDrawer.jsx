@@ -25,7 +25,7 @@ export function VeganNote({ lines }) {
   const save = Math.max(...could.map((l) => l.veganSave));
   return (
     <p className="vegan-note">
-      🌱 <strong>Prefer vegan?</strong> {andList.format(names)} can be made without ghee or dairy, {save ? `and ${could.length > 1 ? "cost up to" : "costs"} ${formatPrice(save)} less per pack` : "at the same price"}. Tick <em>Vegan</em> on the item.
+      <strong>Prefer vegan?</strong> {andList.format(names)} can be made without ghee or dairy, {save ? `and ${could.length > 1 ? "cost up to" : "costs"} ${formatPrice(save)} less per pack` : "at the same price"}. Tick <em>Vegan</em> on the item.
     </p>
   );
 }
