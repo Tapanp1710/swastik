@@ -22,7 +22,6 @@ const POINTS = [
 export default function Home() {
   const { products, categories, productsReady, add, toast, openCart, shipping } = useShop();
   const ribbon = RIBBON.map((t) => t ?? (shipping.fee ? `Free delivery from ${formatPrice(shipping.freeAbove)}` : "Free delivery"));
-  const heroPic = (id) => productsReady && products.find((x) => x.id === id)?.image; // story section photo (live list only)
   const heroRef = useRef(null), slotRef = useRef(null), flyRef = useRef(null);
   useHeroLogo(heroRef, slotRef, flyRef);
   useShop().contact; // re-render when the shop's WhatsApp number loads
@@ -181,11 +180,7 @@ export default function Home() {
 
       <section className="story">
         <div className="container story-grid">
-          {heroPic("ariselu") && (
-            <figure className="story-figure">
-              <img src={heroPic("ariselu")} alt="Ariselu, a traditional Telugu sweet made with rice flour and jaggery" loading="lazy" />
-            </figure>
-          )}
+          <img className="story-logo" src="/logo-lg.webp" alt={SITE.brand} width="633" height="480" loading="lazy" />
           <div className="story-copy">
             <header>
               <h2 className="section-title">Cooked at home, <em>the way it always was.</em></h2>
