@@ -53,9 +53,11 @@ export default function Checkout() {
   const [opening, setOpening] = useState(false); // animated screen while the order is created and Razorpay loads
   const [error, setError] = useState("");
   const [done, setDone] = useState(null);   // confirmed order
+  const [rewardCoupon, setRewardCoupon] = useState(null);
 
-  const finish = (order) => {
+  const finish = (order, reward = null) => {
     setDone(order);
+    setRewardCoupon(reward);
     if (buyItem) buyNow.clear(); else clear();
     window.scrollTo(0, 0);
   };
@@ -89,7 +91,7 @@ export default function Checkout() {
         handler: async (resp) => {
           try {
             const v = await api("/payments/verify", { method: "POST", body: { orderId: res.order.id, ...resp } });
-            finish(v.order);
+            finish(v.order, v.rewardCoupon);
           } catch (err) { setError(err.message); }
         },
         modal: { animation: true, ondismiss: () => setBusy(false) }
@@ -120,6 +122,7 @@ export default function Checkout() {
           {done.status === "placed" && done.payment === "razorpay-cod"
             ? <p className="lead">Your order <strong>{done.orderNumber}</strong> is confirmed. Please keep {formatPrice(done.total)} ready to pay on delivery.</p>
             : <p className="lead">Your order <strong>{done.orderNumber}</strong> is confirmed. We'll confirm on WhatsApp or phone before it ships.</p>}
+          {rewardCoupon && <div className="reward-coupon"><p>Thank you for your order! Here's 10% off your next order of ₹500 or more.</p><strong>{rewardCoupon.code}</strong><p className="small">Use by {new Date(rewardCoupon.until + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}. Valid for one use.</p></div>}
           <div className="success-lines">
             {done.items.map((l) => (
               <div className="row" key={l.id + l.w + l.vegan}><span>{l.name} · {l.w}{l.vegan ? " · Vegan" : ""} × {l.qty}</span><span>{formatPrice(l.total)}</span></div>

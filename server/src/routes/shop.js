@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import Razorpay from "razorpay";
 import { config, paymentsLive, magicCod } from "../config.js";
 import { ordersOffline, getProducts, insertOrder, getOrder, getOrderByNumber, getOrderByPaymentOrderId, markPaid, updateOrder, insertMessage, publicOrder, orderDiscount, getSettings, saveSettings, setWaStatus } from "../db.js";
-import { applyCoupon, publicOffers } from "../offers.js";
+import { applyCoupon, publicOffers, createOrderReward } from "../offers.js";
 import { notifyOrder } from "../notify.js";
 import { messageCustomer, verifyWebhook, signatureOk, readWebhook } from "../whatsapp.js";
 import { limit } from "../limit.js";
@@ -44,9 +44,18 @@ const sameHex = (a, b) => typeof b === "string" && a.length === b.length && cryp
 // Confirms the order (once) and alerts the shop owner. `status` is "paid" or, for cash on delivery, "placed".
 async function confirm(order, patch, status = "paid") {
   const row = await markPaid(order.id, patch, status);
-  if (!row) return getOrder(order.id); // already confirmed by the other path (browser or webhook)
+  if (!row) {
+    const prior = await getOrder(order.id); // already confirmed by the other path (browser or webhook)
+    if (!prior || !["paid", "placed"].includes(prior.status)) return prior;
+    try { return { ...prior, rewardCoupon: await createOrderReward(prior.customer_name, prior.order_number, prior.id) }; }
+    catch (e) { console.error("[offers] order reward could not be created:", e.message); return prior; }
+  }
+  let rewardCoupon = null;
+  try { rewardCoupon = await createOrderReward(row.customer_name, row.order_number, row.id); }
+  catch (e) { console.error("[offers] order reward could not be created:", e.message); }
   const [via, wa] = await Promise.all([notifyOrder(row), messageCustomer(row, "confirmed")]);   // the shop owner and the customer, together
-  return (await updateOrder(row.id, { notified_via: via, wa_log: [...(row.wa_log || []), wa] }).catch((e) => { console.error("[notify] save", e.message); })) || row;
+  const saved = (await updateOrder(row.id, { notified_via: via, wa_log: [...(row.wa_log || []), wa] }).catch((e) => { console.error("[notify] save", e.message); })) || row;
+  return { ...saved, rewardCoupon };
 }
 
 // Asks Razorpay for the truth about an order. Copies the customer's details for Magic Checkout orders.
@@ -188,7 +197,7 @@ router.post("/payments/verify", limit(30, TEN_MIN), async (req, res, next) => {
     }
     const done = await settle(order, razorpay_signature ? clean(razorpay_payment_id, 64) : null);
     if (!done) return bad(res, "We haven't received the payment yet. If money was taken, it will be confirmed automatically in a few minutes.", 402);
-    res.json({ order: publicOrder(done) });
+    res.json({ order: publicOrder(done), rewardCoupon: done.rewardCoupon || null });
   } catch (e) { next(e); }
 });
 
