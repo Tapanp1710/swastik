@@ -1,5 +1,5 @@
-/* New-order alert to the shop owner: WhatsApp first, email if WhatsApp isn't set up or fails.
-   Channels are tried in order; the first that succeeds wins. Returns its name, or "none".
+/* New-order alert to the shop owner: email is sent for every order when configured,
+   alongside the first working WhatsApp channel. Returns the primary channel or "none".
    The owner's number and CallMeBot key come from Admin → Settings, falling back to the server env. */
 import { config } from "./config.js";
 import { getSettings, orderCoupon, orderDiscount } from "./db.js";
@@ -66,10 +66,16 @@ async function pingAdmins() {
 // New confirmed order: WhatsApp the owner (first channel that works) and refresh open admin portals at once.
 export async function notifyOrder(order) {
   const ping = pingAdmins();
-  let via = "none";
-  for (const [name, on, send] of await channels()) {
+  const configured = await channels();
+  let via = "none", email = configured.find(([name]) => name === "email");
+  for (const [name, on, send] of configured) {
+    if (name === "email") continue;
     if (!on) continue;
     try { await send(order); via = name; break; } catch (e) { console.error(`[notify] ${name} failed:`, e.message); }
+  }
+  if (email?.[1]) {
+    try { await email[2](order); if (via === "none") via = "email"; }
+    catch (e) { console.error("[notify] email failed:", e.message); }
   }
   await ping;
   return via;
