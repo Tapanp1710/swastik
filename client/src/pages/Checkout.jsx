@@ -53,8 +53,11 @@ export default function Checkout() {
   const [opening, setOpening] = useState(false); // animated screen while the order is created and Razorpay loads
   const [error, setError] = useState("");
   const [done, setDone] = useState(null);   // confirmed order
+  const [confirming, setConfirming] = useState(false);
 
   const finish = (order) => {
+    setOpening(false);
+    setConfirming(false);
     setDone(order);
     if (buyItem) buyNow.clear(); else clear();
     window.scrollTo(0, 0);
@@ -87,12 +90,21 @@ export default function Checkout() {
         ...(res.order.discount > 0 && { prefill: { prediscount: [{ label: res.order.coupon, value: formatPrice(res.order.discount) }] } }),
         theme: { color: "#F77622", backdrop_color: "rgba(59, 10, 23, 0.6)" },
         handler: async (resp) => {
-          try {
-            const v = await api("/payments/verify", { method: "POST", body: { orderId: res.order.id, ...resp } });
-            finish(v.order);
-          } catch (err) { setError(err.message); }
+          setConfirming(true);
+          setOpening(true);
+          for (let attempt = 0; attempt < 10; attempt++) {
+            try {
+              const v = await api("/payments/verify", { method: "POST", body: { orderId: res.order.id, ...resp } });
+              if (v.order) { finish(v.order); return; }
+            } catch { /* transient API/Razorpay delay: retry without asking the customer to pay again */ }
+            if (attempt < 9) await new Promise((resolve) => setTimeout(resolve, 1500));
+          }
+          setOpening(false);
+          setConfirming(false);
+          setBusy(false);
+          setError(`Razorpay returned your payment, but confirmation is taking longer than usual. Please don't pay again. We'll keep checking and update your order once it is confirmed. Payment reference: ${resp.razorpay_payment_id || "not available"}.`);
         },
-        modal: { animation: true, ondismiss: () => setBusy(false) }
+        modal: { animation: true, ondismiss: () => { setBusy(false); setOpening(false); setConfirming(false); } }
       });
       rzp.on("payment.failed", (r) => setError(r?.error?.description || "Payment failed. Please try again."));
       rzp.open();
@@ -226,7 +238,7 @@ export default function Checkout() {
         <div className="co-opening" role="status" aria-live="polite">
           <div className="co-opening-card">
             <div className="co-opening-logo"><img src="/logo.webp" alt="" width="211" height="160" /></div>
-            <p>Opening secure checkout…</p>
+            <p>{confirming ? "Payment received. Confirming your order…" : "Opening secure checkout…"}</p>
             <span className="co-opening-dots" aria-hidden="true"><i /><i /><i /></span>
           </div>
         </div>

@@ -69,9 +69,9 @@ async function settle(order, paymentId) {
   }
   if (rz.status === "placed") return confirm(order, { ...patch, payment_provider: "razorpay-cod" }, "placed"); // COD
   let paid = rz.status === "paid";
-  if (!paid && paymentId) { // payment authorised but not yet captured (manual capture settings)
+  if (!paid && paymentId) {
     const p = await razorpay.payments.fetch(paymentId).catch(() => null);
-    paid = p?.order_id === order.payment_order_id && ["authorized", "captured"].includes(p.status);
+    paid = p?.order_id === order.payment_order_id && p.status === "captured";
   }
   if (!paid) return null;
   return confirm(order, { ...patch, payment_id: paymentId || order.payment_id, paid_at: new Date().toISOString() });
@@ -174,13 +174,15 @@ router.post("/payments/verify", limit(30, TEN_MIN), async (req, res, next) => {
     const { orderId, razorpay_payment_id, razorpay_signature } = req.body || {};
     const order = await getOrder(clean(orderId, 64));
     if (!order?.payment_order_id) return bad(res, "Order not found.", 404);
-    // signature: HMAC of OUR stored Razorpay order id + payment id (COD orders may come back without one)
-    if (razorpay_signature && !sameHex(hmac(config.razorpay.keySecret, order.payment_order_id + "|" + razorpay_payment_id), razorpay_signature)) {
-      if (order.status === "pending") await updateOrder(order.id, { status: "failed" });
-      return bad(res, "Payment verification failed.");
-    }
-    const done = await settle(order, razorpay_signature ? clean(razorpay_payment_id, 64) : null);
-    if (!done) return bad(res, "We haven't received the payment yet. If money was taken, it will be confirmed automatically in a few minutes.", 402);
+    // Verify against our stored Razorpay order ID. If the callback signature is invalid,
+    // reconcile directly with Razorpay's authenticated API before deciding the payment failed.
+    const validSignature = Boolean(razorpay_signature && sameHex(
+      hmac(config.razorpay.keySecret, order.payment_order_id + "|" + clean(razorpay_payment_id, 64)),
+      razorpay_signature
+    ));
+    if (razorpay_signature && !validSignature) console.warn("[payments] callback signature mismatch; checking Razorpay status", order.id);
+    const done = await settle(order, razorpay_payment_id ? clean(razorpay_payment_id, 64) : null);
+    if (!done) return res.status(202).json({ pending: true });
     res.json({ order: publicOrder(done) });
   } catch (e) { next(e); }
 });
