@@ -191,6 +191,8 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .hero .eyebrow::before { background: var(--magenta); height: 2px; }
 .hero .lead { color: var(--ink); }
 .hero .link-arrow { color: var(--maroon-deep); }
+.hero .btn-primary:hover { --bg: var(--marigold); --fg: var(--ink); --bd: var(--marigold); }
+.hero .link-arrow:hover { color: var(--magenta); }
 .hero-inner { display: grid; grid-template-columns: .95fr 1.05fr; align-items: center; gap: clamp(32px, 5vw, 80px); }
 .eyebrow { display: flex; align-items: center; gap: 12px; margin: 0 0 26px; font-size: .78rem; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--maroon); animation: rise .9s .05s var(--ease) both; }
 .eyebrow::before { content: ""; width: 34px; height: 1.5px; background: var(--orange); }
@@ -200,6 +202,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .hero-line:nth-child(2) { animation-delay: .22s; }
 .hero-line:nth-child(3) { animation-delay: .34s; width: max-content; max-width: 100%; }
 .hero-lead { animation: rise 1s .46s var(--ease) both; }
+.shop .section-title em { color: var(--maroon); }
 .hero-ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; margin-top: 2em; animation: rise 1s .56s var(--ease) both; }
 .hero-ctas.center { justify-content: center; }
 /* composition: arched photo (a temple doorway) with an orange arch behind, a round photo, the badge as a stamp */

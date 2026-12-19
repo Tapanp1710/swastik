@@ -9,8 +9,6 @@ import FlipWord from "../components/FlipWord.jsx";
 
 const TELUGU = ["తెలుగు", "Telugu"]; // stable array: FlipWord restarts its timer when this changes
 
-const isVegan = (p) => p.vegan || p.veganTag;   // can be ordered vegan, or always is
-
 const RIBBON = ["Made with love, jaggery & sesame", "Ships across India", null /* free delivery, from the shop settings */, "Made by hand in Hyderabad", "No preservatives"];
 
 const POINTS = [
@@ -27,22 +25,21 @@ export default function Home() {
   useShop().contact; // re-render when the shop's WhatsApp number loads
   const navigate = useNavigate();
 
-  // product list controls: category, vegan (combines with the category), search, and a price sort that is off until picked
+  // product list controls: category, search, and a price sort that is off until picked
   const [cat, setCat] = useState("all");
   const [query, setQuery] = useState("");
-  const [vegan, setVegan] = useState(false);
   const [sort, setSort] = useState("");   // "" = the shop's own order
   const q = query.trim().toLowerCase();
-  const matching = (c, v) => products.filter((p) => (c === "all" || p.cat === c) && (!v || isVegan(p)) &&
+  const matching = (c) => products.filter((p) => (c === "all" || p.cat === c) &&
     (!q || (p.name + " " + p.te + " " + p.desc + " " + p.cat).toLowerCase().includes(q)));
   const list = useMemo(() => {
     const minP = (p) => Math.min(...p.variants.map((v) => v.p));   // each product's lowest pack price
-    const out = matching(cat, vegan);
+    const out = matching(cat);
     if (sort) out.sort((a, b) => (sort === "low" ? minP(a) - minP(b) : minP(b) - minP(a)));
     return out;
-  }, [products, cat, q, vegan, sort]);
-  // the number on a filter = the cards you get by pressing it, with the other filters and the search as they are now
-  const count = (c, v) => (productsReady ? matching(c, v).length : "");
+  }, [products, cat, q, sort]);
+  // the number on a category chip reflects the current search
+  const count = (c) => (productsReady ? matching(c).length : "");
 
   const [viewing, setViewing] = useState(null); // product open in the quick view pop-up
   // /products/:id opens that product's quick view (shareable link, and a page search engines can index)
@@ -136,13 +133,10 @@ export default function Home() {
               <div role="group" aria-label="Filter by category">
                 {categories.map((c) => (
                   <button key={c.id} type="button" aria-pressed={cat === c.id} className={"chip" + (cat === c.id ? " is-active" : "")} onClick={() => setCat(c.id)}>
-                    {c.label} <span>{count(c.id, vegan)}</span>
+                    {c.label} <span>{count(c.id)}</span>
                   </button>
                 ))}
               </div>
-              <button type="button" aria-pressed={vegan} className="chip chip-vegan" onClick={() => setVegan(!vegan)}>
-                Vegan <span>{count(cat, true)}</span>
-              </button>
             </div>
             <div className="filter-tools">
               <label className="search">
@@ -162,7 +156,7 @@ export default function Home() {
 
           <div className="product-grid">
             {productsReady
-              ? list.map((p, i) => <ProductCard key={p.id} index={i} product={p} preferVegan={vegan} onAdd={onAdd} onBuy={onBuy} onView={setViewing} />)
+              ? list.map((p, i) => <ProductCard key={p.id} index={i} product={p} onAdd={onAdd} onBuy={onBuy} onView={setViewing} />)
               : products.map((p) => (   /* soft placeholders while the live list loads, same size as the cards: no jump */
                 <div key={p.id} className="card card-skeleton" aria-hidden="true">
                   <div className="card-media" /><div className="card-body"><span /><span /><span /></div>
@@ -172,7 +166,7 @@ export default function Home() {
           {productsReady && list.length === 0 && (
             <div className="empty-state">
               <p>{query.trim() ? "Nothing matches that search." : "No products match these filters."}</p>
-              <button type="button" className="btn btn-outline" onClick={() => { setQuery(""); setCat("all"); setVegan(false); }}>Show all products</button>
+              <button type="button" className="btn btn-outline" onClick={() => { setQuery(""); setCat("all"); }}>Show all products</button>
             </div>
           )}
         </div>
@@ -211,7 +205,7 @@ export default function Home() {
 
       {/* outside .shop: its clip-path (for the pinned backdrop) would clip a fixed pop-up */}
       {viewing && (
-        <ProductModal key={viewing.id} product={viewing} preferVegan={vegan} onClose={closeView}
+        <ProductModal key={viewing.id} product={viewing} onClose={closeView}
           onAdd={(...a) => { onAdd(...a); closeView(); }} onBuy={onBuy} />
       )}
     </div>
