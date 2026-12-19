@@ -135,7 +135,13 @@ router.get("/reports", wrap(async (req, res) => {
 /* ---------- Settings: WhatsApp alerts + contact details shown on the site ---------- */
 const maskKey = (k) => (k ? "•••• " + k.slice(-3) : "");
 // only these rows: the table also holds the WhatsApp keys, which never leave the server
-const formSettings = (s) => ({ ...Object.fromEntries(SETTING_KEYS.map((k) => [k, s[k] || ""])), callmebot_key: maskKey(s.callmebot_key) });
+const formSettings = (s) => ({
+  ...Object.fromEntries(SETTING_KEYS.map((k) => [k, s[k] || ""])),
+  callmebot_key: maskKey(s.callmebot_key),
+  whatsapp_floating_message: s.whatsapp_floating_message || "Hi Norurey! I have a question about your snacks.",
+  whatsapp_contact_message: s.whatsapp_contact_message || s.whatsapp_default_message || "Hi Norurey! I'd like to know more.",
+  whatsapp_order_message: s.whatsapp_order_message || "Hi Norurey, I'd like to order: {{items}}"
+});
 router.get("/settings", wrap(async (_req, res) => {
   res.json({ settings: formSettings(await getSettings()), defaultOwner: config.notify.whatsappTo, whatsapp: { ready: await whatsappReady() } });
 }));
