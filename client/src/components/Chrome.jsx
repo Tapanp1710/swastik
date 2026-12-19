@@ -31,7 +31,7 @@ export function WhatsAppButton() {
     if (pathname !== "/" && !pathname.startsWith("/products/")) return;
     const products = document.querySelector("#shop .product-grid");
     if (!products) return;
-    const observer = new IntersectionObserver(([entry]) => setInShop(entry.isIntersecting), { threshold: 0 });
+    const observer = new IntersectionObserver(([entry]) => setInShop(entry.intersectionRatio >= 0.1), { threshold: 0.1 });
     observer.observe(products);
     return () => observer.disconnect();
   }, [pathname]);
