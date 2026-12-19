@@ -29,10 +29,10 @@ export function WhatsAppButton() {
   useEffect(() => {
     setInShop(false);
     if (pathname !== "/" && !pathname.startsWith("/products/")) return;
-    const shop = document.getElementById("shop");
-    if (!shop) return;
+    const products = document.querySelector("#shop .product-grid");
+    if (!products) return;
     const observer = new IntersectionObserver(([entry]) => setInShop(entry.isIntersecting), { threshold: 0 });
-    observer.observe(shop);
+    observer.observe(products);
     return () => observer.disconnect();
   }, [pathname]);
   const href = waHref("Hi Norurey! I have a question about your snacks.");
