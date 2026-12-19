@@ -10,6 +10,18 @@ const oneLine = (s, max = 400) => String(s ?? "").replace(/\s+/g, " ").trim().sl
 const digits = (v) => String(v || "").replace(/\D/g, "");
 const addressLine = (o) => [o.address, o.city, o.pincode].filter(Boolean).join(", ");
 const PAYMENT = { demo: " (TEST order)", manual: " (PAYMENT PENDING: collect by UPI or on delivery)", "razorpay-cod": " (CASH ON DELIVERY: collect on delivery)" };
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const nl = (v) => esc(v).replace(/\n/g, "<br>");
+
+export function orderEmailHtml(o, settings = {}) {
+  const items = (o.items || []).map((l) => `<tr><td style="padding:12px 8px;border-bottom:1px solid #f1e4db"><strong>${esc(l.name)}</strong><div style="color:#856d62;font-size:13px">${esc(l.w)}${l.vegan ? " · Vegan" : ""} × ${Number(l.qty)}</div></td><td align="right" style="padding:12px 8px;border-bottom:1px solid #f1e4db;white-space:nowrap">${inr(l.total)}</td></tr>`).join("");
+  const coupon = orderCoupon(o) ? `<tr><td style="padding:9px 8px;color:#725b50">Coupon ${esc(orderCoupon(o))}</td><td align="right" style="padding:9px 8px;color:#16814e">−${inr(orderDiscount(o))}</td></tr>` : "";
+  const status = PAYMENT[o.payment_provider] || " (paid online)";
+  const title = settings.order_email_subject || "A new order is in the pantry!";
+  const intro = settings.order_email_intro || "Fresh order received. Here are the details to prepare and deliver it.";
+  const footer = settings.order_email_footer || "Made with love in Hyderabad · Norurey";
+  return `<!doctype html><html><body style="margin:0;background:#fff5ed;font-family:Arial,Helvetica,sans-serif;color:#351019"><div style="max-width:640px;margin:24px auto;padding:0 14px"><div style="background:#f77622;border-radius:20px 20px 0 0;padding:24px;text-align:center"><img src="https://norurey.in/logo.webp" width="130" alt="Norurey" style="display:block;margin:0 auto 12px;max-height:90px;object-fit:contain"><div style="color:#fff;font-size:12px;letter-spacing:2px;text-transform:uppercase">Homemade Telugu food · Hyderabad</div></div><div style="background:white;border-radius:0 0 20px 20px;padding:28px 24px"><div style="font-size:12px;color:#8b0025;font-weight:bold;letter-spacing:1px">NEW ORDER · ${esc(o.order_number)}</div><h1 style="margin:9px 0 8px;font-size:25px">${esc(title)}</h1><p style="margin:0 0 22px;color:#735f58;line-height:1.6">${nl(intro)}</p><div style="background:#fff5ed;border-radius:14px;padding:15px 18px;margin-bottom:20px"><div style="font-size:13px;color:#735f58">Order total</div><strong style="font-size:28px;color:#8b0025">${inr(o.total)}</strong><div style="font-size:13px;color:#735f58">${esc(status.trim())}</div></div><h2 style="font-size:17px;margin:20px 0 8px">Order summary</h2><table role="presentation" width="100%" cellspacing="0" style="border-collapse:collapse">${items}${coupon}<tr><td style="padding:12px 8px;font-weight:bold">Total</td><td align="right" style="padding:12px 8px;font-weight:bold;color:#8b0025">${inr(o.total)}</td></tr></table><h2 style="font-size:17px;margin:22px 0 8px">Deliver to</h2><div style="background:#fff5ed;border-radius:12px;padding:14px 16px;line-height:1.6"><strong>${esc(o.customer_name)}</strong> · <a href="tel:${esc(digits(o.phone))}" style="color:#8b0025">${esc(o.phone)}</a><br>${esc(addressLine(o))}${o.email ? `<br>${esc(o.email)}` : ""}</div>${o.notes ? `<h2 style="font-size:17px;margin:20px 0 8px">Special instructions</h2><div style="padding:12px 15px;border-left:3px solid #f77622;background:#fffaf6">${nl(o.notes)}</div>` : ""}<div style="margin-top:26px;text-align:center;color:#8a766e;font-size:13px;line-height:1.6">${nl(footer)}<br><a href="https://norurey.in" style="color:#8b0025">norurey.in</a></div></div></div></body></html>`;
+}
 
 export function orderText(o) {
   const items = o.items.map((l) => `• ${l.name} ${l.w}${l.vegan ? " (vegan)" : ""} × ${l.qty} = ${inr(l.total)}`).join("\n");
@@ -42,7 +54,7 @@ async function channels() {
     ["email", n.resendKey && n.emailTo, (o) => call("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: "Bearer " + n.resendKey, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: n.emailFrom, to: n.emailTo.split(","), subject: `New order ${o.order_number} · ${inr(o.total)}`, text: orderText(o) })
+      body: JSON.stringify({ from: n.emailFrom, to: n.emailTo.split(","), subject: `${(s.order_email_subject || "New order").replace(/\{\{order_number\}\}/gi, o.order_number).replace(/\{\{total\}\}/gi, inr(o.total))} · ${o.order_number}`, text: orderText(o), html: orderEmailHtml(o, s) })
     })]
   ];
 }

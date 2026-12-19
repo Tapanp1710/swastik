@@ -15,6 +15,7 @@ const SETTINGS_ROWS = [
   ["alerts", "New-order alerts", "Where your new-order WhatsApp alerts go (free CallMeBot setup)"],
   ["whatsapp", "WhatsApp Business messages", "Connect your Meta account for order updates to customers"],
   ["delivery", "Delivery charges", "The delivery fee and the free-delivery amount"],
+  ["messages", "Order email & WhatsApp message", "Edit the new-order email and the website's WhatsApp greeting"],
   ["contact", "Contact details", "Phone, WhatsApp, email, address and hours shown on the website"],
   ["password", "Admin password", "Change the password you sign in with"]
 ];
@@ -712,6 +713,7 @@ function Settings({ view, go }) {
     whatsapp: d.whatsapp?.ready ? "Connected" : "Not connected",
     delivery: `₹${f.shipping_fee || 50}, free from ₹${Number(f.free_shipping_above || 1000).toLocaleString("en-IN")}`,
     contact: `${filled} of ${CONTACT_FIELDS.length} filled`,
+    messages: "Editable",
     password: ""
   };
 
@@ -767,6 +769,18 @@ function Settings({ view, go }) {
           <h2>Contact details on the website</h2>
           <p className="muted small">Shown in the footer, About and policy pages. Leave a field empty to hide it.</p>
           {CONTACT_FIELDS.map(([k, label, ph]) => <label className="field" key={k}><span>{label}</span><input {...input(k)} placeholder={ph} /></label>)}
+          {saveBtn}
+        </form>
+      )}
+      {view === "messages" && (
+        <form className="co-panel" onSubmit={save}>
+          <h2>Order email and WhatsApp greeting</h2>
+          <p className="muted small">These settings customize the illustrated order alert and the default message opened by the website's WhatsApp buttons.</p>
+          <label className="field"><span>Email headline</span><input {...input("order_email_subject")} maxLength={120} placeholder="A new order is in the pantry!" /></label>
+          <label className="field"><span>Email introduction</span><textarea {...input("order_email_intro")} rows={3} maxLength={500} placeholder="Fresh order received. Here are the details to prepare and deliver it." /></label>
+          <label className="field"><span>Email sign-off</span><textarea {...input("order_email_footer")} rows={2} maxLength={500} placeholder="Made with love in Hyderabad · Norurey" /></label>
+          <label className="field"><span>Default WhatsApp message</span><textarea {...input("whatsapp_default_message")} rows={3} maxLength={500} placeholder="Hi Norurey! I'd like to know more." /></label>
+          <p className="muted small">Product and order-specific WhatsApp links keep their own details. This greeting is used by general “Message us on WhatsApp” links.</p>
           {saveBtn}
         </form>
       )}

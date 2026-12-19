@@ -155,7 +155,7 @@ router.post("/whatsapp-test", wrap(async (req, res) => {
 
 router.put("/settings", wrap(async (req, res) => {
   const b = req.body || {}, patch = {};
-  for (const k of SETTING_KEYS) if (typeof b[k] === "string") patch[k] = clean(b[k], k === "contact_address" ? 200 : 120);
+  for (const k of SETTING_KEYS) if (typeof b[k] === "string") patch[k] = clean(b[k], ["order_email_subject", "order_email_intro", "order_email_footer", "whatsapp_default_message"].includes(k) ? 500 : k === "contact_address" ? 200 : 120);
   if (patch.callmebot_key?.startsWith("••••")) delete patch.callmebot_key; // unchanged (masked) value sent back
   if (patch.owner_whatsapp && !/^(91)?[6-9]\d{9}$/.test(patch.owner_whatsapp.replace(/\D/g, ""))) return bad(res, "Owner WhatsApp: a 10-digit Indian mobile number.");
   if (patch.contact_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(patch.contact_email)) return bad(res, "Enter a valid contact email.");

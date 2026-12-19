@@ -25,4 +25,4 @@ export const waNumber = () => {
   const n = digits(SITE.contact.whatsapp || SITE.contact.phone);
   return n.length === 10 ? "91" + n : n;
 };
-export const waHref = (text) => (waNumber() ? "https://wa.me/" + waNumber() + (text ? "?text=" + encodeURIComponent(text) : "") : null);
+export const waHref = (text = SITE.contact.whatsappMessage) => (waNumber() ? "https://wa.me/" + waNumber() + (text ? "?text=" + encodeURIComponent(text) : "") : null);

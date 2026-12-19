@@ -98,7 +98,7 @@ export default function Home() {
             <p className="lead hero-lead">Murukulu, sakinalu, laddus and fresh podis, made by hand in small batches and shipped across India.</p>
             <div className="hero-ctas">
               <Link to="/#shop" className="btn btn-primary btn-lg">Shop now</Link>
-              {waHref() && <a href={waHref("Hi Norurey!")} className="link-arrow" target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>}
+              {waHref() && <a href={waHref()} className="link-arrow" target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>}
             </div>
           </div>
         </div>
@@ -205,7 +205,7 @@ export default function Home() {
         <div className="container cta-inner" data-reveal>
           <h2>Prefer to order on <em>WhatsApp?</em></h2>
           <p className="cta-text">Send us what you'd like and your pincode. Bulk and festival orders welcome.</p>
-          <a href={waHref("Hi Norurey, I'd like to place an order.")} target="_blank" rel="noopener noreferrer" className="btn btn-dark btn-lg">Message us on WhatsApp</a>
+          <a href={waHref()} target="_blank" rel="noopener noreferrer" className="btn btn-dark btn-lg">Message us on WhatsApp</a>
         </div>
       </section>}
 
