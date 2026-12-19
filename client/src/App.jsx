@@ -16,10 +16,10 @@ import Admin from "./pages/Admin.jsx";
 import Policy from "./pages/Policy.jsx";
 import { ADMIN_PATH } from "./adminPath.js";
 
-// Shortcut for the shop owner: typing the 10-digit admin code anywhere (outside form fields) opens the admin portal; on phones (no
+// Shortcut for the shop owner: typing 881720 anywhere (outside form fields) opens the admin portal; on phones (no
 // keyboard) tapping the header logo 5 times within 3 seconds does the same.
 // Not a security measure: the admin portal still asks for the admin sign-in.
-const ADMIN_CODE = ADMIN_PATH.slice(1);
+const ADMIN_CODE = "881720";
 const TAPS = 5, TAP_WINDOW = 3000;
 function useAdminShortcut() {
   const navigate = useNavigate();
