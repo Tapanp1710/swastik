@@ -138,6 +138,9 @@ const maskKey = (k) => (k ? "•••• " + k.slice(-3) : "");
 const formSettings = (s) => ({
   ...Object.fromEntries(SETTING_KEYS.map((k) => [k, s[k] || ""])),
   callmebot_key: maskKey(s.callmebot_key),
+  order_email_subject: s.order_email_subject || "A new order is in the pantry!",
+  order_email_intro: s.order_email_intro || "Fresh order received. Here are the details to prepare and deliver it.",
+  order_email_footer: s.order_email_footer || "Made with love in Hyderabad · Norurey",
   whatsapp_floating_message: s.whatsapp_floating_message || "Hi Norurey! I have a question about your snacks.",
   whatsapp_contact_message: s.whatsapp_contact_message || s.whatsapp_default_message || "Hi Norurey! I'd like to know more.",
   whatsapp_order_message: s.whatsapp_order_message || "Hi Norurey, I'd like to order: {{items}}"
