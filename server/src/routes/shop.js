@@ -134,35 +134,38 @@ router.post("/coupons/check", limit(60, TEN_MIN), async (req, res, next) => {
 router.post("/orders", limit(10, TEN_MIN), async (req, res, next) => {
   try {
     if (ordersOffline) return bad(res, "Online ordering opens shortly. Please message us on WhatsApp to order.", 503);
-    const { items, notes, coupon: code } = req.body || {};
+    const { items, notes, customer = {}, coupon: code } = req.body || {};
     const { lines, subtotal, error } = await priceCart(items);
     if (error) return bad(res, error);
     const coupon = code ? await applyCoupon(code, subtotal) : null;
     if (coupon?.error) return bad(res, coupon.error);   // never charge more than the shopper was shown
-    const total = subtotal - (coupon?.discount || 0);
     if (!razorpay) return bad(res, "Online ordering opens shortly. Please message us on WhatsApp to order.", 503);
+    const c = {
+      name: clean(customer.name, 80), phone: last10(customer.phone), email: clean(customer.email, 120),
+      address: clean(customer.address, 400), city: clean(customer.city, 80), pincode: clean(customer.pincode, 6)
+    };
+    if (c.name.length < 2) return bad(res, "Please enter your name.");
+    if (!/^[6-9]\d{9}$/.test(c.phone)) return bad(res, "Please enter a valid 10-digit mobile number.");
+    if (c.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) return bad(res, "Please enter a valid email.");
+    if (c.address.length < 8 || !c.city || !/^\d{6}$/.test(c.pincode)) return bad(res, "Please enter a complete delivery address and 6-digit PIN code.");
+    const shipping = shippingFor(subtotal - (coupon?.discount || 0), await shippingRules());
+    const total = subtotal - (coupon?.discount || 0) + shipping;
     const number = checkoutRef();
-    // Razorpay collects name, phone (OTP) and address, and adds the delivery fee from /magic/shipping-info
     const rzp = await razorpay.orders.create({
-      amount: total * 100, currency: "INR", receipt: number, notes: { order_number: number, ...(coupon && { coupon: coupon.code }) },
-      line_items_total: total * 100,   // Razorpay's rule for discounts: both totals reduced, line items at their own prices
-      line_items: lines.map((l) => ({
-        sku: l.id, variant_id: `${l.id}-${l.w}${l.vegan ? "-vegan" : ""}`, name: `${l.name} ${l.w}${l.vegan ? " (vegan)" : ""}`,
-        description: `${l.name}, ${l.w} pack`, price: l.unit * 100, offer_price: l.unit * 100, quantity: l.qty,
-        image_url: l.image || undefined, product_url: `https://norurey.in/products/${l.id}`
-      }))
+      amount: total * 100, currency: "INR", receipt: number,
+      notes: { order_number: number, customer_name: c.name, phone: c.phone, pincode: c.pincode, ...(coupon && { coupon: coupon.code }) }
     });
 
     const order = await insertOrder({
-      order_number: number, customer_name: "(Razorpay checkout)", phone: "", email: null,
-      address: "", city: null, pincode: "", notes: clean(notes, 400) || null,
-      items: lines.map(({ image, ...l }) => ({ ...l, ...(coupon && { coupon: coupon.code }) })), subtotal, shipping: 0, total, currency: "INR",
+      order_number: number, customer_name: c.name, phone: c.phone, email: c.email || null,
+      address: c.address, city: c.city, pincode: c.pincode, notes: clean(notes, 400) || null,
+      items: lines.map(({ image, ...l }) => ({ ...l, ...(coupon && { coupon: coupon.code }) })), subtotal, shipping, total, currency: "INR",
       status: "pending", payment_provider: "razorpay", payment_order_id: rzp.id
     });
 
     res.status(201).json({
       order: publicOrder(order),
-      payment: { keyId: config.razorpay.keyId, orderId: rzp.id, amount: total * 100, currency: "INR" }
+      payment: { keyId: config.razorpay.keyId, orderId: rzp.id, amount: total * 100, currency: "INR", prefill: { name: c.name, contact: "+91" + c.phone, email: c.email || undefined } }
     });
   } catch (e) { next(e); }
 });
