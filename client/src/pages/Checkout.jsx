@@ -47,7 +47,7 @@ export default function Checkout() {
     </button>
   );
 
-  const [customer, setCustomer] = useState({ name: "", phone: "", email: "", address: "", city: "", pincode: "" });
+  // Razorpay Magic Checkout collects the name, phone (OTP), address and payment
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState(false); // animated screen while the order is created and Razorpay loads
@@ -70,7 +70,7 @@ export default function Checkout() {
     try {
       const res = await api("/orders", {
         method: "POST",
-        body: { items, notes, customer, coupon: coupon?.code }
+        body: { items, notes, coupon: coupon?.code }
       });
 
       const Razorpay = await loadRazorpay();
@@ -82,12 +82,9 @@ export default function Checkout() {
         name: SITE.brand,
         image: "https://norurey.in/icon-512.png", // logo in the Razorpay window
         description: "Homemade Telugu food",
-        prefill: {
-          name: customer.name,
-          contact: "+91" + customer.phone.replace(/\D/g, "").slice(-10),
-          email: customer.email || undefined,
-          ...(res.order.discount > 0 && { prediscount: [{ label: res.order.coupon, value: formatPrice(res.order.discount) }] })
-        },
+        one_click_checkout: true,
+        show_coupons: false,   // coupons are added on this page; Razorpay's window only lists the discount
+        ...(res.order.discount > 0 && { prefill: { prediscount: [{ label: res.order.coupon, value: formatPrice(res.order.discount) }] } }),
         theme: { color: "#F77622", backdrop_color: "rgba(59, 10, 23, 0.6)" },
         handler: async (resp) => {
           try {
@@ -178,15 +175,7 @@ export default function Checkout() {
       <form className="co-grid" onSubmit={pay} noValidate>
         <div className="co-panel co-form">
           <h2>Delivery and payment</h2>
-          <p className="muted">Enter your delivery details here, then pay securely by UPI, card or net banking.</p>
-          <label className="field"><span>Full name *</span><input required autoComplete="name" value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} /></label>
-          <label className="field"><span>Mobile number *</span><input required type="tel" inputMode="numeric" autoComplete="tel" maxLength={10} value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value.replace(/\D/g, "").slice(-10) })} /></label>
-          <label className="field"><span>Email</span><input type="email" autoComplete="email" value={customer.email} onChange={(e) => setCustomer({ ...customer, email: e.target.value })} /></label>
-          <label className="field"><span>Delivery address *</span><textarea required rows={2} autoComplete="street-address" value={customer.address} onChange={(e) => setCustomer({ ...customer, address: e.target.value })} /></label>
-          <div className="field-row">
-            <label className="field"><span>City *</span><input required autoComplete="address-level2" value={customer.city} onChange={(e) => setCustomer({ ...customer, city: e.target.value })} /></label>
-            <label className="field"><span>PIN code *</span><input required inputMode="numeric" autoComplete="postal-code" maxLength={6} value={customer.pincode} onChange={(e) => setCustomer({ ...customer, pincode: e.target.value.replace(/\D/g, "").slice(0, 6) })} /></label>
-          </div>
+          <p className="muted">When you continue, a secure Razorpay window opens. Enter your mobile number (verified with a one-time code), your delivery address and pay with UPI, card or net banking. Saved addresses fill in automatically. Order updates come to that number on WhatsApp.</p>
           <label className="field"><span>Order notes</span><input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={400} placeholder="Less spicy, gift message…" /></label>
 
           <div className="pay-methods" aria-hidden="true">

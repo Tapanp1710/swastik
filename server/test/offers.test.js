@@ -16,7 +16,7 @@ const { saveCoupon, couponProblem, couponDiscount, readCoupon } = await import("
 const server = app.listen(0);
 const base = `http://127.0.0.1:${server.address().port}/api`;
 after(() => server.close());
-const post = async (path, body) => { const payload = path === "/orders" ? { customer: { name: "Test Customer", phone: "9876543210", email: "test@example.com", address: "1 Test Street", city: "Hyderabad", pincode: "500098" }, ...body } : body; const r = await fetch(base + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }); return { status: r.status, ...(await r.json()) }; };
+const post = async (path, body) => { const r = await fetch(base + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); return { status: r.status, ...(await r.json()) }; };
 
 const ten = { code: "WELCOME10", type: "percent", value: 10, max: 100, min: 300, until: "", limit: 1, show: true, active: true };
 const items = [{ id: "murukulu", w: "250g", qty: 2 }, { id: "laddulu", w: "250g", qty: 1, vegan: true }];   // 180 x 2 + (240 - 10)
@@ -67,10 +67,11 @@ test("a coupon reduces what Razorpay charges, is kept on the order with delivery
 
   const { order, payment } = await post("/orders", { items, coupon: "WELCOME10" });
   const sent = rz.get(payment.orderId);
-  assert.deepEqual([payment.amount, sent.amount], [58100, 58100]);   // discounted total plus the configured delivery charge
-  assert.deepEqual([order.subtotal, order.discount, order.shipping, order.total, order.coupon], [590, 59, 50, 581, "WELCOME10"]);
+  assert.deepEqual([payment.amount, sent.amount, sent.line_items_total], [53100, 53100, 53100]);   // (590 - 59) in paise
+  assert.equal(sent.line_items[1].offer_price, 23000);
+  assert.deepEqual([order.subtotal, order.discount, order.total, order.coupon], [590, 59, 531, "WELCOME10"]);
 
-  Object.assign(sent, { status: "paid" });
+  Object.assign(sent, { status: "paid", amount: 53100 + 5000 });                        // Razorpay adds Rs 50 delivery
   const sig = crypto.createHmac("sha256", "secret").update(payment.orderId + "|pay_1").digest("hex");
   const paid = (await post("/payments/verify", { orderId: order.id, razorpay_payment_id: "pay_1", razorpay_signature: sig })).order;
   assert.deepEqual([paid.status, paid.subtotal, paid.discount, paid.shipping, paid.total], ["paid", 590, 59, 50, 581]);
@@ -79,7 +80,7 @@ test("a coupon reduces what Razorpay charges, is kept on the order with delivery
   assert.deepEqual((await (await fetch(base + "/config")).json()).offers, []);
 });
 
-test("an order without a coupon includes configured delivery", async () => {
+test("an order without a coupon is priced as before", async () => {
   const { order, payment } = await post("/orders", { items: [items[0]] });
-  assert.deepEqual([payment.amount, order.subtotal, order.discount, order.shipping, order.total, order.coupon], [41000, 360, 0, 50, 410, null]);
+  assert.deepEqual([payment.amount, order.subtotal, order.discount, order.total, order.coupon], [36000, 360, 0, 360, null]);
 });
