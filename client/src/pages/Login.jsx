@@ -3,9 +3,10 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useMeta } from "../lib/seo.js";
+import { ADMIN_PATH } from "../adminPath.js";
 
 // only same-site paths: "/x" but not "//evil.com", "/\evil.com", or anything with spaces/control characters
-const safeNext = (n) => (typeof n === "string" && /^\/(?![/\\])[^\s\\]*$/.test(n) ? n : "/admin");
+const safeNext = (n) => (typeof n === "string" && /^\/(?![/\\])[^\s\\]*$/.test(n) ? n : ADMIN_PATH);
 const nice = (msg) =>
   /invalid login|credentials/i.test(msg) ? "Wrong email or password."
   : /signup|not allowed|not found|user/i.test(msg) ? "This email isn't an admin account."

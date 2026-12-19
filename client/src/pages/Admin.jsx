@@ -9,6 +9,7 @@ import { supabase } from "../lib/supabase.js";
 import { useShop } from "../context/ShopContext.jsx";
 import Reports from "./AdminReports.jsx";
 import Offers from "./AdminOffers.jsx";
+import { ADMIN_PATH } from "../adminPath.js";
 
 const REPORT_VIEWS = [["overview", "Overview"], ["products", "Products"], ["cities", "Cities"], ["packs", "Pack sizes"], ["status", "Order status"], ["table", "All numbers"]];
 const SETTINGS_ROWS = [
@@ -25,11 +26,11 @@ const PAYMENT = (o) => (o.payment_provider === "manual" ? "Pay by UPI / on deliv
   : o.payment_provider === "demo" ? "TEST order, no money taken" : `Razorpay ${o.payment_id || "(not paid yet)"}`);
 
 export default function Admin() {
-  useMeta({ title: "Admin · Norurey", path: "/admin", noindex: true });
+  useMeta({ title: "Admin · Norurey", path: ADMIN_PATH, noindex: true });
   const { enabled, loading, user, me } = useAuth();
   if (!enabled) return <Gate>Sign-in isn't connected yet. Set up Supabase first (README → Admin portal).</Gate>;
   if (loading) return <Gate>Loading…</Gate>;
-  if (!user) return <Navigate to="/login?next=/admin" replace />;
+  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(ADMIN_PATH)}`} replace />;
   if (me?.error) return <Gate>{me.error}</Gate>;
   if (!me?.isAdmin) return <Gate>{user.email || "This account"} isn't an admin. Add it to ADMIN_EMAILS on the server, then reload. <button className="link-btn" onClick={() => supabase.auth.signOut()}>Sign out</button></Gate>;
   return <AdminApp />;

@@ -14,11 +14,12 @@ import Login from "./pages/Login.jsx";
 import Track from "./pages/Track.jsx";
 import Admin from "./pages/Admin.jsx";
 import Policy from "./pages/Policy.jsx";
+import { ADMIN_PATH } from "./adminPath.js";
 
-// Shortcut for the shop owner: typing 81720 anywhere (outside form fields) opens the admin portal; on phones (no
+// Shortcut for the shop owner: typing the 10-digit admin code anywhere (outside form fields) opens the admin portal; on phones (no
 // keyboard) tapping the header logo 5 times within 3 seconds does the same.
 // Not a security measure: the admin portal still asks for the admin sign-in.
-const ADMIN_CODE = "81720";
+const ADMIN_CODE = ADMIN_PATH.slice(1);
 const TAPS = 5, TAP_WINDOW = 3000;
 function useAdminShortcut() {
   const navigate = useNavigate();
@@ -28,7 +29,7 @@ function useAdminShortcut() {
       const t = e.target;
       if (e.ctrlKey || e.metaKey || e.altKey || t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
       typed = (typed + e.key).slice(-ADMIN_CODE.length);
-      if (typed === ADMIN_CODE) { typed = ""; navigate("/admin"); }
+      if (typed === ADMIN_CODE) { typed = ""; navigate(ADMIN_PATH); }
     };
     // A single tap on the logo still goes home, after a short pause so quick repeat taps can stay on the page and count.
     let home = 0;
@@ -38,7 +39,7 @@ function useAdminShortcut() {
       const now = Date.now();
       taps = [...taps.filter((t) => now - t < TAP_WINDOW), now];
       clearTimeout(home);
-      if (taps.length >= TAPS) { taps = []; navigate("/admin"); return; }
+      if (taps.length >= TAPS) { taps = []; navigate(ADMIN_PATH); return; }
       home = setTimeout(() => { navigate("/"); window.scrollTo(0, 0); }, 450);
     };
     window.addEventListener("keydown", onKey);
@@ -67,7 +68,7 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/track" element={<Track />} />
             <Route path="/account" element={<Navigate to="/track" replace />} />
-            <Route path="/admin" element={<Admin />} />
+            <Route path={ADMIN_PATH} element={<Admin />} />
             <Route path="/contact" element={<About />} />
             {["terms", "privacy", "refunds", "shipping"].map((p) => <Route key={p} path={"/" + p} element={<Policy page={p} />} />)}
             <Route path="*" element={<Home />} />

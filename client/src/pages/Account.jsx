@@ -5,6 +5,7 @@ import { useMeta } from "../lib/seo.js";
 import { api } from "../lib/api.js";
 import { formatPrice, waHref } from "../config.js";
 import { useShop } from "../context/ShopContext.jsx";
+import { ADMIN_PATH } from "../adminPath.js";
 
 export const STATUS = {
   pending: "Awaiting payment", failed: "Payment failed", placed: "Order received", paid: "Confirmed · preparing",
@@ -35,7 +36,7 @@ export default function Account() {
           <p className="muted">Signed in as +91 {phone}</p>
         </div>
         <div className="hero-ctas">
-          {me?.isAdmin && <Link to="/admin" className="btn btn-primary">Admin portal</Link>}
+          {me?.isAdmin && <Link to={ADMIN_PATH} className="btn btn-primary">Admin portal</Link>}
           <button className="btn btn-outline" onClick={signOut}>Sign out</button>
         </div>
       </div>

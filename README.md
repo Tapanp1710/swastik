@@ -17,7 +17,7 @@ Live at **https://norurey.in**. Hosted on Vercel (project `norurey`), database a
 | `/checkout` | Guest checkout (no account). Delivery form + Razorpay, or Razorpay Magic Checkout when enabled. `?buy=1` = Buy Now |
 | `/track` | Track an order with its order number + the phone number used |
 | `/login` | Admin sign-in (emailed one-time link) |
-| `/admin` | Admin portal (admin numbers only): order overview, orders, products, messages, settings |
+| `/8129632710` | Admin portal (admin numbers only): order overview, orders, products, messages, settings |
 | `/terms` `/privacy` `/refunds` `/shipping` | Store policies (Razorpay checks these before going live) |
 
 ## Run locally
@@ -30,7 +30,7 @@ Without Supabase it uses `shared/catalogue.json` and keeps orders in memory (loc
 ## Launch checklist (what's left for the owner)
 1. **Database key**: Supabase → Project Settings → API Keys → *Legacy API keys* → `service_role` → Copy. Vercel → project `norurey` → Settings → Environment Variables → add `SUPABASE_SERVICE_ROLE_KEY` (Production + Preview, *Sensitive*) → Deployments → Redeploy. Until then the site shows products but says "online ordering opens shortly".
 2. **Admin sign-in**: open `/login`, enter the admin email, click the link in the email. Only addresses in `ADMIN_EMAILS` (Vercel) get the portal; public sign-ups are switched off in Supabase.
-3. **WhatsApp order alerts**: sign in at `/admin` with an admin number → **Settings** → follow the two steps (one WhatsApp message to CallMeBot, paste the key) → *Send a test alert*.
+3. **WhatsApp order alerts**: sign in at `/8129632710` with an admin number → **Settings** → follow the two steps (one WhatsApp message to CallMeBot, paste the key) → *Send a test alert*.
 4. **Contact details**: Admin → Settings → phone, email, address, hours (shown in the footer, About and policy pages).
 5. **Payments** (later): see below.
 
@@ -59,7 +59,7 @@ Customers track orders at `/track` with the order number and phone. Limit: 10 ch
 3. Dashboard → Magic Checkout → Try Magic Checkout → Platform Setup → **Custom E-Commerce Platform**; Shipping Setup → **API** → `https://norurey.in/api/magic/shipping-info`. Coupon codes are handled on our own checkout page, so Razorpay's coupon box stays off; if the dashboard asks for coupon URLs use `https://norurey.in/api/magic/promotions` and `https://norurey.in/api/magic/apply-promotion`.
 4. For cash on delivery, switch COD on in Razorpay → Magic Checkout, then set `MAGIC_COD=true` in Vercel and redeploy.
 
-Admin portal (`/admin`):
+Admin portal (`/8129632710`):
 - **Dashboard**: new orders waiting to ship, today / 7-day / 30-day / all-time orders and sales, latest orders, messages, setup checklist. New orders appear instantly: the server sends a Supabase Realtime ping (no order data) the moment an order is confirmed, and the portal reloads through the admin API. The browser tab shows "(n) New orders" and a chime plays.
 - **Orders**: filter by status, search by order number, name or phone; set status, courier and tracking number and a private note; one tap to WhatsApp the customer with a ready message; export CSV.
 - **Products**: add, edit or delete products. Every product needs: English and Telugu name, category, short and full description, at least one pack size (quantity) with a price, and at least one photo. Add, remove or reorder photos (first = main). Tick **Always vegan** for products with no ghee or dairy (they count in the shop's Vegan filter; no tag is shown on the product), or **Offer a vegan version** to let customers choose. Drag products by their handle to set the order they appear in the shop. Set each product's status straight from the list: **Available**, **Coming soon** or **Out of stock** (both shown in the shop, can't be ordered), or **Hidden**.
@@ -70,15 +70,15 @@ Admin portal (`/admin`):
 ## Connect payments (Razorpay)
 Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in `server/.env`. Also add a webhook in the Razorpay dashboard: URL `https://<your-site>/api/payments/webhook`, events `payment.captured`, `order.paid` and `order.placed`. Put its secret in `RAZORPAY_WEBHOOK_SECRET`. It confirms orders even when the shopper closes the tab before returning. The server creates the Razorpay order, the checkout opens Magic Checkout, and the server verifies the signature before marking the order `paid`.
 
-## New-order alerts (WhatsApp and email)
-Every new order (paid, or cash on delivery, through Razorpay) is sent to the first working WhatsApp channel and, when configured, emailed to the owner. The primary channel is saved on the order (`notified_via`).
+## New-order alerts (WhatsApp, then email)
+Every new order (paid, or cash on delivery, through Razorpay) is sent to the owner's WhatsApp. Channels are tried in order and the first that works wins; the channel used is saved on the order (`notified_via`).
 
 1. **CallMeBot** (free, personal; set up in Admin → Settings). The owner's number defaults to the first `ADMIN_PHONES` entry.
 2. **WhatsApp Cloud API** (official): `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` and the approved template `norurey_new_order` (see *WhatsApp messages to customers* below). Tried first when set.
-3. **Email** via Resend: set `RESEND_API_KEY`, `OWNER_EMAIL` and `EMAIL_FROM` to a sender verified with Resend. Email is attempted for every order, even when a WhatsApp alert succeeds.
+3. **Email** via Resend (optional): `RESEND_API_KEY`, `OWNER_EMAIL`.
 
 ## WhatsApp messages to customers (WhatsApp Business Cloud API)
-Built in `server/src/whatsapp.js`: the customer gets a WhatsApp message when the order is **confirmed** (paid, or cash on delivery), and when the admin sets it to **shipped** (with the courier and tracking number), **delivered** or **cancelled** (the admin can untick "Send the customer a WhatsApp update"). The shop owner gets every new order over WhatsApp and email when both are configured. Every customer message is logged on the order (`orders.wa_log`, migration 008) and shown in Admin → Orders; the webhook updates it to delivered/read and puts customer replies in Admin → Messages. Admin → Settings → *WhatsApp Business messages* shows the status, the exact template texts (with copy buttons) and a test sender.
+Built in `server/src/whatsapp.js`: the customer gets a WhatsApp message when the order is **confirmed** (paid, or cash on delivery), and when the admin sets it to **shipped** (with the courier and tracking number), **delivered** or **cancelled** (the admin can untick "Send the customer a WhatsApp update"). The shop owner gets every new order (`norurey_new_order`, then CallMeBot, then email as fallbacks). Every message is logged on the order (`orders.wa_log`, migration 008) and shown in Admin → Orders; the webhook updates it to delivered/read and puts customer replies in Admin → Messages. Admin → Settings → *WhatsApp Business messages* shows the status, the exact template texts (with copy buttons) and a test sender.
 
 To connect: **Admin → Settings → WhatsApp Business messages** has the steps and one form (access token, phone number ID, WhatsApp Business Account ID, app secret, 6-digit PIN). No Vercel change or redeploy is needed. Pressing *Connect* checks the keys with Meta (nothing is saved if they're wrong), saves them as `wa_…` rows in the server-only `settings` table, registers the number, subscribes to its messages and submits the five templates for approval. The owner then pastes the callback URL and verify token shown there into Meta app → WhatsApp → Configuration (Meta has no API for this step), switches on `messages`, publishes the app and adds a payment card. The page shows each template's approval status.
 - The keys never go back to the browser. The old `WHATSAPP_*` env vars still work as a fallback; keys saved in the admin win.
