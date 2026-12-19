@@ -248,7 +248,8 @@ router.get("/orders", wrap(async (req, res) => {
   else if (status === "new") query = query.in("status", TO_HANDLE);
   else if (STATUSES.includes(status)) query = query.eq("status", status);
   if (search) query = query.or(`order_number.ilike.%${search}%,phone.ilike.%${search}%,customer_name.ilike.%${search}%`);
-  res.json({ orders: await q(query) });
+  const orders = await q(query), settings = await getSettings();
+  res.json({ orders: orders.map((o) => ({ ...o, pack_coupon: settings[`order_reward:${o.id}`] || null })) });
 }));
 
 router.patch("/orders/:id", wrap(async (req, res) => {

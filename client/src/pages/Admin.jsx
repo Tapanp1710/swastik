@@ -324,6 +324,7 @@ function AdminOrder({ o, open, toggle, onSaved }) {
               {o.email && <> · <a href={"mailto:" + o.email}>{o.email}</a></>}
             </p>
             {o.notes && <p className="vegan-note">Customer note: {o.notes}</p>}
+            {o.pack_coupon && <p className="vegan-note"><strong>Add this coupon card to the parcel:</strong> {o.pack_coupon} · 10% off a ₹500+ order · one use · expires in 30 days</p>}
             {o.notified_via && <p className="muted small">Shop alerted via {CHANNEL[o.notified_via] || o.notified_via}.</p>}
             <WaLog log={o.wa_log} />
           </div>
