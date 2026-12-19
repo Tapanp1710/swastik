@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { setMeta, setJsonLd, productTitle, productDesc, productLd, ORIGIN } from "../lib/seo.js";
 import { useShop, buyNow } from "../context/ShopContext.jsx";
-import { waHref, formatPrice, SITE } from "../config.js";
+import { waHref, waMessage, formatPrice, SITE } from "../config.js";
 import ProductCard from "../components/ProductCard.jsx";
 import ProductModal from "../components/ProductModal.jsx";
 import FlipWord from "../components/FlipWord.jsx";
@@ -98,7 +98,7 @@ export default function Home() {
             <p className="lead hero-lead">Murukulu, sakinalu, laddus and fresh podis, made by hand in small batches and shipped across India.</p>
             <div className="hero-ctas">
               <Link to="/#shop" className="btn btn-primary btn-lg">Shop now</Link>
-              {waHref() && <a href={waHref()} className="link-arrow" target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>}
+              {waHref() && <a href={waHref(waMessage("contact"))} className="link-arrow" target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>}
             </div>
           </div>
         </div>
@@ -205,7 +205,7 @@ export default function Home() {
         <div className="container cta-inner" data-reveal>
           <h2>Prefer to order on <em>WhatsApp?</em></h2>
           <p className="cta-text">Send us what you'd like and your pincode. Bulk and festival orders welcome.</p>
-          <a href={waHref()} target="_blank" rel="noopener noreferrer" className="btn btn-dark btn-lg">Message us on WhatsApp</a>
+          <a href={waHref(waMessage("contact"))} target="_blank" rel="noopener noreferrer" className="btn btn-dark btn-lg">Message us on WhatsApp</a>
         </div>
       </section>}
 

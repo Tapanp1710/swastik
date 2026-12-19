@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useShop, buyNow } from "../context/ShopContext.jsx";
 import { api, loadRazorpay } from "../lib/api.js";
-import { formatPrice, SITE, waHref } from "../config.js";
+import { formatPrice, SITE, waHref, waMessage } from "../config.js";
 import FoodArt from "../components/FoodArt.jsx";
 import { VeganNote, VeganSwitch } from "../components/CartDrawer.jsx";
 import { useMeta } from "../lib/seo.js";
@@ -159,7 +159,7 @@ export default function Checkout() {
         <div className="success-card co-panel">
           <h1>Online ordering opens shortly</h1>
           <p className="lead">We're switching on online orders. Meanwhile, send us your order on WhatsApp.</p>
-          {waHref() && <a className="btn btn-primary" href={waHref("Hi Norurey, I'd like to order: " + lines.map((l) => `${l.product.name} ${l.w} × ${l.qty}`).join(", "))} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>}
+          {waHref() && <a className="btn btn-primary" href={waHref(waMessage("order", { items: lines.map((l) => `${l.product.name} ${l.w} × ${l.qty}`).join(", ") }))} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>}
         </div>
       </div>
     );

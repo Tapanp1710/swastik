@@ -197,7 +197,8 @@ export async function insertMessage(msg) {
 /* ---------- Shop settings (Admin → Settings): WhatsApp alert setup and public contact details ---------- */
 export const SETTING_KEYS = ["owner_whatsapp", "callmebot_key", "contact_phone", "contact_whatsapp", "contact_email",
   "contact_address", "contact_hours", "contact_instagram", "shipping_fee", "free_shipping_above",
-  "order_email_subject", "order_email_intro", "order_email_footer", "whatsapp_default_message"];
+  "order_email_subject", "order_email_intro", "order_email_footer", "whatsapp_default_message",
+  "whatsapp_floating_message", "whatsapp_contact_message", "whatsapp_order_message"];
 const memorySettings = {};
 let settingsCache = { at: 0, data: null };
 

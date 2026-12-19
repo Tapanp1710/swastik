@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api } from "../lib/api.js";
-import { telHref, waHref } from "../config.js";
+import { telHref, waHref, waMessage } from "../config.js";
 import { useShop } from "../context/ShopContext.jsx";
 import { useMeta } from "../lib/seo.js";
 
@@ -53,7 +53,7 @@ export default function About() {
           <h2 className="section-title" data-reveal>Get in <em>touch</em></h2>
           <ul className="contact-list">
             {c.phone && <li><span>Phone</span><a href={telHref(c.phone)}>{c.phone}</a></li>}
-            {waHref() && <li><span>WhatsApp</span><a href={waHref("Hi Norurey!")} target="_blank" rel="noopener noreferrer">Message us</a></li>}
+            {waHref() && <li><span>WhatsApp</span><a href={waHref(waMessage("contact"))} target="_blank" rel="noopener noreferrer">Message us</a></li>}
             {c.email && <li><span>Email</span><a href={"mailto:" + c.email}>{c.email}</a></li>}
             <li><span>Kitchen</span><span>{c.address}</span></li>
             {c.instagram && <li><span>Instagram</span><a href={c.instagram} target="_blank" rel="noopener noreferrer">Follow us</a></li>}

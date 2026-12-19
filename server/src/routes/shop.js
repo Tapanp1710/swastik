@@ -96,7 +96,14 @@ router.get("/config", async (_req, res, next) => {
       payments: { provider: "razorpay", live: paymentsLive },
       ordersOpen: !ordersOffline && paymentsLive,
       offers: await publicOffers(),
-      contact: { ...Object.fromEntries(CONTACT.map((k) => [k, s["contact_" + k] || ""])), whatsappMessage: s.whatsapp_default_message || "Hi Norurey! I'd like to know more." }
+      contact: {
+        ...Object.fromEntries(CONTACT.map((k) => [k, s["contact_" + k] || ""])),
+        whatsappMessages: {
+          floating: s.whatsapp_floating_message || "Hi Norurey! I have a question about your snacks.",
+          contact: s.whatsapp_contact_message || s.whatsapp_default_message || "Hi Norurey! I'd like to know more.",
+          order: s.whatsapp_order_message || "Hi Norurey, I'd like to order: {{items}}"
+        }
+      }
     });
   } catch (e) { next(e); }
 });

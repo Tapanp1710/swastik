@@ -779,8 +779,10 @@ function Settings({ view, go }) {
           <label className="field"><span>Email headline</span><input {...input("order_email_subject")} maxLength={120} placeholder="A new order is in the pantry!" /></label>
           <label className="field"><span>Email introduction</span><textarea {...input("order_email_intro")} rows={3} maxLength={500} placeholder="Fresh order received. Here are the details to prepare and deliver it." /></label>
           <label className="field"><span>Email sign-off</span><textarea {...input("order_email_footer")} rows={2} maxLength={500} placeholder="Made with love in Hyderabad · Norurey" /></label>
-          <label className="field"><span>Default WhatsApp message</span><textarea {...input("whatsapp_default_message")} rows={3} maxLength={500} placeholder="Hi Norurey! I'd like to know more." /></label>
-          <p className="muted small">Product and order-specific WhatsApp links keep their own details. This greeting is used by general “Message us on WhatsApp” links.</p>
+          <label className="field"><span>Floating WhatsApp button message</span><textarea {...input("whatsapp_floating_message")} rows={3} maxLength={500} placeholder="Hi Norurey! I have a question about your snacks." /></label>
+          <label className="field"><span>Contact and footer button message</span><textarea {...input("whatsapp_contact_message")} rows={3} maxLength={500} placeholder="Hi Norurey! I'd like to know more." /></label>
+          <label className="field"><span>Order on WhatsApp button message</span><textarea {...input("whatsapp_order_message")} rows={3} maxLength={500} placeholder="Hi Norurey, I'd like to order: {{items}}" /></label>
+          <p className="muted small">Use <code>{"{{items}}"}</code> in the order message to insert the products in the customer's cart.</p>
           {saveBtn}
         </form>
       )}

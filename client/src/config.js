@@ -25,4 +25,9 @@ export const waNumber = () => {
   const n = digits(SITE.contact.whatsapp || SITE.contact.phone);
   return n.length === 10 ? "91" + n : n;
 };
+export const waMessage = (kind = "contact", values = {}) => {
+  const templates = SITE.contact.whatsappMessages || {};
+  const template = templates[kind] || SITE.contact.whatsappMessage || "Hi Norurey! I'd like to know more.";
+  return template.replace(/\{\{([a-z_]+)\}\}/gi, (_, key) => String(values[key] ?? ""));
+};
 export const waHref = (text = SITE.contact.whatsappMessage) => (waNumber() ? "https://wa.me/" + waNumber() + (text ? "?text=" + encodeURIComponent(text) : "") : null);
