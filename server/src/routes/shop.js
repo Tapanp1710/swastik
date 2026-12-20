@@ -102,7 +102,7 @@ router.get("/config", async (_req, res, next) => {
     res.json({
       shipping: await shippingRules(),
       payments: { provider: "razorpay", live: paymentsLive, cod: magicCod },
-      ordersOpen: !ordersOffline,
+      ordersOpen: !ordersOffline && paymentsLive,
       offers: await publicOffers(),
       contact: {
         ...Object.fromEntries(CONTACT.map((k) => [k, s["contact_" + k] || ""])),
@@ -149,28 +149,14 @@ router.post("/coupons/check", limit(60, TEN_MIN), async (req, res, next) => {
 router.post("/orders", limit(10, TEN_MIN), async (req, res, next) => {
   try {
     if (ordersOffline) return bad(res, "Online ordering opens shortly. Please message us on WhatsApp to order.", 503);
-    const { items, notes, coupon: code, paymentMethod = "razorpay" } = req.body || {};
-    const customer = req.body?.customer || {};
+    const { items, notes, coupon: code } = req.body || {};
     const { lines, subtotal, error } = await priceCart(items);
     if (error) return bad(res, error);
     const coupon = code ? await applyCoupon(code, subtotal) : null;
     if (coupon?.error) return bad(res, coupon.error);   // never charge more than the shopper was shown
     const total = subtotal - (coupon?.discount || 0);
-    const number = checkoutRef();
-    if (paymentMethod === "cod") {
-      const customer_name = clean(customer.name, 80), phone = last10(customer.phone), address = clean(customer.address, 400);
-      const city = clean(customer.city, 80), pincode = String(customer.pincode || "").replace(/\D/g, "").slice(0, 6);
-      if (!customer_name || phone.length !== 10 || address.length < 5 || !city || pincode.length !== 6) return bad(res, "Enter your name, 10-digit phone number, delivery address, city and 6-digit PIN code.");
-      const rules = await shippingRules(), shipping = shippingFor(total, rules);
-      const order = await insertOrder({ order_number: number, customer_name, phone, email: clean(customer.email, 120) || null,
-        address, city, pincode, notes: clean(notes, 400) || null,
-        items: lines.map(({ image, ...l }) => ({ ...l, ...(coupon && { coupon: coupon.code }) })), subtotal, shipping,
-        total: total + shipping, currency: "INR", status: "pending", payment_provider: "cod" });
-      const saved = await confirm(order, { payment_provider: "cod" }, "placed");
-      return res.status(201).json({ order: publicOrder(saved) });
-    }
-    if (paymentMethod !== "razorpay") return bad(res, "Choose a valid payment method.");
     if (!razorpay) return bad(res, "Online ordering opens shortly. Please message us on WhatsApp to order.", 503);
+    const number = checkoutRef();
     // Razorpay collects name, phone (OTP) and address, and adds the delivery fee from /magic/shipping-info
     const rzp = await razorpay.orders.create({
       amount: total * 100, currency: "INR", receipt: number, partial_payment: false,

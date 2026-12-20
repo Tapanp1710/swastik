@@ -53,9 +53,6 @@ export default function Checkout() {
   const [opening, setOpening] = useState(false); // animated screen while the order is created and Razorpay loads
   const [error, setError] = useState("");
   const [done, setDone] = useState(null);   // confirmed order
-  const [paymentMethod, setPaymentMethod] = useState("cod");
-  const [customer, setCustomer] = useState({ name: "", phone: "", address: "", city: "", pincode: "", email: "" });
-  const setCustomerField = (key) => (e) => setCustomer((c) => ({ ...c, [key]: e.target.value }));
 
   const finish = (order) => {
     setDone(order);
@@ -71,11 +68,6 @@ export default function Checkout() {
     setBusy(true);
     setOpening(true);
     try {
-      if (paymentMethod === "cod") {
-        const res = await api("/orders", { method: "POST", body: { items, notes, coupon: coupon?.code, paymentMethod, customer } });
-        finish(res.order);
-        return;
-      }
       const res = await api("/orders", {
         method: "POST",
         body: { items, notes, coupon: coupon?.code }
@@ -125,7 +117,7 @@ export default function Checkout() {
             <path className="tick-path" d="M15 27l7 7 15-16" fill="none" stroke="#FFF7EF" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="60" />
           </svg>
           <h1>Thank you, {done.customerName.split(" ")[0]}!</h1>
-          {done.status === "placed" && ["razorpay-cod", "cod"].includes(done.payment)
+          {done.status === "placed" && done.payment === "razorpay-cod"
             ? <p className="lead">Your order <strong>{done.orderNumber}</strong> is confirmed. Please keep {formatPrice(done.total)} ready to pay on delivery.</p>
             : <p className="lead">Your order <strong>{done.orderNumber}</strong> is confirmed. We'll confirm on WhatsApp or phone before it ships.</p>}
           <div className="success-lines">
@@ -133,7 +125,7 @@ export default function Checkout() {
               <div className="row" key={l.id + l.w + l.vegan}><span>{l.name} · {l.w}{l.vegan ? " · Vegan" : ""} × {l.qty}</span><span>{formatPrice(l.total)}</span></div>
             ))}
             {done.discount > 0 && <div className="row"><span>Coupon {done.coupon}</span><span>−{formatPrice(done.discount)}</span></div>}
-            <div className="row total"><span>{["razorpay-cod", "cod"].includes(done.payment) ? "Total to pay on delivery" : "Total paid"}</span><strong>{formatPrice(done.total)}</strong></div>
+            <div className="row total"><span>{done.payment === "razorpay-cod" ? "Total to pay on delivery" : "Total paid"}</span><strong>{formatPrice(done.total)}</strong></div>
           </div>
           <p className="muted small">Save your order number. We'll message you on WhatsApp when your order ships.</p>
           <div className="hero-ctas center">
@@ -183,23 +175,12 @@ export default function Checkout() {
       <form className="co-grid" onSubmit={pay} noValidate>
         <div className="co-panel co-form">
           <h2>Delivery and payment</h2>
-          <p className="muted">Choose how you’d like to pay. Order updates come to your phone on WhatsApp.</p>
-          <fieldset className="field" style={{ border: 0, padding: 0 }}><legend className="field"><span>Payment method</span></legend>
-            {shopConfig.paymentsLive && <label className="payment-choice"><input type="radio" name="payment" value="razorpay" checked={paymentMethod === "razorpay"} onChange={() => setPaymentMethod("razorpay")} /> Razorpay checkout <small>UPI, cards, net banking{shopConfig.codAvailable ? `, or COD with a ${formatPrice(50)} fee` : " and wallets"}</small></label>}
-            <label className="payment-choice"><input type="radio" name="payment" value="cod" checked={paymentMethod === "cod"} onChange={() => setPaymentMethod("cod")} /> Cash on delivery <small>Pay the full total when your order arrives. No advance payment.</small></label>
-          </fieldset>
-          {paymentMethod === "cod" && <>
-            <label className="field"><span>Full name *</span><input required value={customer.name} onChange={setCustomerField("name")} autoComplete="name" maxLength={80} /></label>
-            <label className="field"><span>Mobile number *</span><input required type="tel" inputMode="numeric" value={customer.phone} onChange={setCustomerField("phone")} autoComplete="tel" maxLength={15} /></label>
-            <label className="field"><span>Delivery address *</span><textarea required value={customer.address} onChange={setCustomerField("address")} autoComplete="street-address" maxLength={400} rows={2} /></label>
-            <div className="field-row"><label className="field"><span>City *</span><input required value={customer.city} onChange={setCustomerField("city")} autoComplete="address-level2" maxLength={80} /></label><label className="field"><span>PIN code *</span><input required inputMode="numeric" value={customer.pincode} onChange={setCustomerField("pincode")} autoComplete="postal-code" maxLength={6} /></label></div>
-            <label className="field"><span>Email</span><input type="email" value={customer.email} onChange={setCustomerField("email")} autoComplete="email" maxLength={120} /></label>
-          </>}
+          <p className="muted">When you continue, a secure Razorpay window opens. Enter your mobile number (verified with a one-time code) and delivery address. Saved addresses fill in automatically. Pay online with UPI, card or net banking{shopConfig.codAvailable ? `, or choose cash on delivery with a ${formatPrice(50)} COD fee` : ""}. Order updates come to that number on WhatsApp.</p>
           <label className="field"><span>Order notes</span><input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={400} placeholder="Less spicy, gift message…" /></label>
 
-          {paymentMethod === "razorpay" && <div className="pay-methods" aria-hidden="true">
+          <div className="pay-methods" aria-hidden="true">
             <span>UPI</span><span>Cards</span><span>Net Banking</span><span>Wallets</span>
-          </div>}
+          </div>
         </div>
 
         <aside className="co-panel co-summary">
@@ -235,9 +216,9 @@ export default function Checkout() {
           <div className="row total"><span>Total</span><strong>{formatPrice(t.total - (coupon?.discount || 0))}</strong></div>
           {error && <p className="form-msg is-error">{error}</p>}
           <button className="btn btn-primary btn-block btn-lg" disabled={busy}>
-            {busy ? "Processing…" : <><svg viewBox="0 0 24 24" aria-hidden="true" style={{ fill: "currentColor", stroke: "none" }}><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z" /></svg>{paymentMethod === "cod" ? "Place order · pay on delivery" : "Continue to secure checkout"}</>}
+            {busy ? "Processing…" : <><svg viewBox="0 0 24 24" aria-hidden="true" style={{ fill: "currentColor", stroke: "none" }}><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z" /></svg>Continue to secure checkout</>}
           </button>
-          <p className="muted small center">{paymentMethod === "cod" ? "No payment is taken now · Prices verified at checkout" : "Secure payment by Razorpay · Prices verified at checkout"}</p>
+          <p className="muted small center">Secure payment by Razorpay · Prices verified at checkout</p>
         </aside>
       </form>
 

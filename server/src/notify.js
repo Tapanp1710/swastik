@@ -9,7 +9,7 @@ const inr = (n) => "₹" + Number(n).toLocaleString("en-IN");
 const oneLine = (s, max = 400) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 const digits = (v) => String(v || "").replace(/\D/g, "");
 const addressLine = (o) => [o.address, o.city, o.pincode].filter(Boolean).join(", ");
-const PAYMENT = { demo: " (TEST order)", manual: " (PAYMENT PENDING: collect by UPI or on delivery)", cod: " (CASH ON DELIVERY: collect full amount on delivery)", "razorpay-cod": " (CASH ON DELIVERY: collect on delivery)" };
+const PAYMENT = { demo: " (TEST order)", manual: " (PAYMENT PENDING: collect by UPI or on delivery)", "razorpay-cod": " (CASH ON DELIVERY: collect on delivery)" };
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const nl = (v) => esc(v).replace(/\n/g, "<br>");
 
