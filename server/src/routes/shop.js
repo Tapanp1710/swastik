@@ -232,14 +232,18 @@ router.all("/magic/shipping-info", limit(600, TEN_MIN), express.json({ type: () 
     const list = Array.isArray(b.addresses) ? b.addresses : [];
     // only pincodes and countries are logged (no names, phones or emails)
     console.log("[magic] shipping-info", req.method, req.get("content-type"), JSON.stringify(list.map((a) => [a?.zipcode, a?.country])));
-    const addresses = list.slice(0, 20).map((a) => ({
-      id: a?.id ?? "0", zipcode: a?.zipcode ?? "", state_code: a?.state_code ?? "", country: a?.country || "IN",
-      shipping_methods: [{
-        id: "standard", name: "Standard delivery (3–6 working days)",
-        description: fee ? `Free on orders of ₹${rules.freeAbove} or more` : "Free delivery",
-        serviceable: true, shipping_fee: fee * 100, cod: magicCod, cod_fee: magicCod ? 5000 : 0
-      }]
-    }));
+    const addresses = list.slice(0, 20).map((a) => {
+      const rawCountry = clean(a?.country, 16).toUpperCase();
+      const country = rawCountry.length === 2 ? rawCountry : "IN";
+      return {
+        id: String(a?.id ?? "0"), zipcode: String(a?.zipcode ?? ""), state_code: clean(a?.state_code, 2), country,
+        shipping_methods: [{
+          id: "standard", name: "Standard delivery (3–6 working days)",
+          description: fee ? `Free on orders of ₹${rules.freeAbove} or more` : "Free delivery",
+          serviceable: true, shipping_fee: fee * 100, cod: magicCod, cod_fee: magicCod ? 5000 : 0
+        }]
+      };
+    });
     res.json({ addresses });
   } catch (e) { next(e); }
 });
