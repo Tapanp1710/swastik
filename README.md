@@ -14,7 +14,7 @@ Live at **https://norurey.in**. Hosted on Vercel (project `norurey`), database a
 |---|---|
 | `/` | Hero, shop with category filters / search / sort, quick view, why-us, WhatsApp CTA |
 | `/about` | Story, values, contact cards, contact form (saved to Supabase), FAQ |
-| `/checkout` | Guest checkout (no account). Delivery form + Razorpay, or Razorpay Magic Checkout when enabled. `?buy=1` = Buy Now |
+| `/checkout` | Guest checkout (no account). Choose full cash on delivery or pay online through Razorpay Magic Checkout. `?buy=1` = Buy Now |
 | `/track` | Track an order with its order number + the phone number used |
 | `/login` | Admin sign-in (emailed one-time link) |
 | `/admin` | Admin portal (admin numbers only): order overview, orders, products, messages, settings |
@@ -45,8 +45,8 @@ Server env (Vercel): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (secret, server
 
 ## Checkout, order flow and admin sign-in
 Customers don't need accounts (guest checkout, like most Indian D2C shops).
-1. `POST /api/orders` recomputes prices, saves the order as `pending` and creates a Razorpay order.
-2. The browser opens Razorpay **Magic Checkout**: Razorpay collects the phone (verified by OTP), address and payment. Without Razorpay keys online ordering is closed and the checkout points shoppers to WhatsApp.
+1. `POST /api/orders` recomputes prices. Cash on delivery saves a confirmed `placed` order with the full amount due on delivery; online payment saves it as `pending` and creates a Razorpay order.
+2. For online payment, the browser opens Razorpay **Magic Checkout**: Razorpay collects the phone (verified by OTP), address and payment. Cash on delivery can be selected directly on our checkout and does not take an advance payment. Without Razorpay keys, cash on delivery remains available.
 3. `/api/payments/verify` (and the Razorpay webhook as a backup) ask **Razorpay itself** for the order status: `paid`, or `placed` for cash on delivery. Only then is the order confirmed, the owner gets the WhatsApp alert and the admin portal updates instantly.
 
 Customers track orders at `/track` with the order number and phone. Limit: 10 checkouts per 10 minutes per connection.

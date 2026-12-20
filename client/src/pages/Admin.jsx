@@ -19,10 +19,10 @@ const SETTINGS_ROWS = [
   ["contact", "Contact details", "Phone, WhatsApp, email, address and hours shown on the website"],
   ["password", "Admin password", "Change the password you sign in with"]
 ];
-const STATUS = { placed: "New · payment pending", paid: "Paid · to ship", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", pending: "Awaiting online payment", failed: "Payment failed" };
+const STATUS = { placed: "New · pay on delivery / pending", paid: "Paid · to ship", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", pending: "Awaiting online payment", failed: "Payment failed" };
 const FILTERS = [["new", "New / to ship"], ["shipped", "Shipped"], ["delivered", "Delivered"], ["cancelled", "Cancelled"], ["unpaid", "Unpaid online"], ["all", "All orders"]];
 const CHANNEL = { whatsapp: "WhatsApp", "whatsapp-callmebot": "WhatsApp (CallMeBot)", email: "Email", none: "nothing (no alert channel worked)" };
-const PAYMENT = (o) => (o.payment_provider === "manual" ? "Pay by UPI / on delivery (collect payment)"
+const PAYMENT = (o) => (o.payment_provider === "cod" ? "Cash on delivery (full amount due)" : o.payment_provider === "manual" ? "Pay by UPI / on delivery (collect payment)"
   : o.payment_provider === "demo" ? "TEST order, no money taken" : `Razorpay ${o.payment_id || "(not paid yet)"}`);
 
 export default function Admin() {
