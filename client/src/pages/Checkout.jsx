@@ -175,7 +175,7 @@ export default function Checkout() {
       <form className="co-grid" onSubmit={pay} noValidate>
         <div className="co-panel co-form">
           <h2>Delivery and payment</h2>
-          <p className="muted">When you continue, a secure Razorpay window opens. Enter your mobile number (verified with a one-time code), your delivery address and pay with UPI, card or net banking. Saved addresses fill in automatically. Order updates come to that number on WhatsApp.</p>
+          <p className="muted">When you continue, a secure Razorpay window opens. Enter your mobile number (verified with a one-time code) and delivery address. Saved addresses fill in automatically. Pay online with UPI, card or net banking, or choose cash on delivery if available. Order updates come to that number on WhatsApp.{shopConfig.codAvailable && <> Cash on delivery requires no advance payment and adds a {formatPrice(50)} COD fee to the delivery amount.</>}</p>
           <label className="field"><span>Order notes</span><input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={400} placeholder="Less spicy, gift message…" /></label>
 
           <div className="pay-methods" aria-hidden="true">

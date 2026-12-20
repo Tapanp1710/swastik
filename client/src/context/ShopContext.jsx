@@ -18,7 +18,7 @@ export function ShopProvider({ children }) {
   const [productsReady, setProductsReady] = useState(false);   // the bundled list's photos are out of date: the pantry waits for the live list
   const [shipping, setShipping] = useState(SITE.shipping);
   const [contact, setContact] = useState(SITE.contact);  // set in Admin → Settings
-  const [shopConfig, setShopConfig] = useState({ ordersOpen: true, paymentsLive: false, offers: [] });
+  const [shopConfig, setShopConfig] = useState({ ordersOpen: true, paymentsLive: false, codAvailable: false, offers: [] });
   const [items, setItems] = useState(readCart);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
@@ -37,7 +37,7 @@ export function ShopProvider({ children }) {
         Object.assign(SITE.contact, c); // waHref/telHref read SITE.contact
         setContact({ ...SITE.contact });
       }
-      setShopConfig({ ordersOpen: d.ordersOpen !== false, paymentsLive: !!d.payments?.live, offers: d.offers || [] });
+      setShopConfig({ ordersOpen: d.ordersOpen !== false, paymentsLive: !!d.payments?.live, codAvailable: !!d.payments?.cod, offers: d.offers || [] });
     }).catch(() => {});
     return () => { alive = false; };
   }, []);

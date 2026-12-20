@@ -101,7 +101,7 @@ router.get("/config", async (_req, res, next) => {
     res.set("Cache-Control", "public, max-age=60");
     res.json({
       shipping: await shippingRules(),
-      payments: { provider: "razorpay", live: paymentsLive },
+      payments: { provider: "razorpay", live: paymentsLive, cod: magicCod },
       ordersOpen: !ordersOffline && paymentsLive,
       offers: await publicOffers(),
       contact: {
@@ -159,7 +159,8 @@ router.post("/orders", limit(10, TEN_MIN), async (req, res, next) => {
     const number = checkoutRef();
     // Razorpay collects name, phone (OTP) and address, and adds the delivery fee from /magic/shipping-info
     const rzp = await razorpay.orders.create({
-      amount: total * 100, currency: "INR", receipt: number, notes: { order_number: number, ...(coupon && { coupon: coupon.code }) },
+      amount: total * 100, currency: "INR", receipt: number, partial_payment: false,
+      notes: { order_number: number, ...(coupon && { coupon: coupon.code }) },
       line_items_total: total * 100,   // Razorpay's rule for discounts: both totals reduced, line items at their own prices
       line_items: lines.map((l) => ({
         sku: l.id, variant_id: `${l.id}-${l.w}${l.vegan ? "-vegan" : ""}`, name: `${l.name} ${l.w}${l.vegan ? " (vegan)" : ""}`,
@@ -236,7 +237,7 @@ router.all("/magic/shipping-info", limit(600, TEN_MIN), express.json({ type: () 
       shipping_methods: [{
         id: "standard", name: "Standard delivery (3–6 working days)",
         description: fee ? `Free on orders of ₹${rules.freeAbove} or more` : "Free delivery",
-        serviceable: true, shipping_fee: fee * 100, cod: magicCod, cod_fee: 0
+        serviceable: true, shipping_fee: fee * 100, cod: magicCod, cod_fee: magicCod ? 5000 : 0
       }]
     }));
     res.json({ addresses });
