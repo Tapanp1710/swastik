@@ -12,7 +12,9 @@ import { requireAdmin } from "./src/auth.js";
 
 const app = express();
 app.disable("x-powered-by");
-app.use(express.json({ limit: "64kb", verify: (req, _res, buf) => { req.rawBody = buf; } })); // raw body: Razorpay webhook signature
+const jsonBody = express.json({ limit: "64kb", verify: (req, _res, buf) => { req.rawBody = buf; } }); // raw body: Razorpay webhook signature
+// Razorpay Magic Checkout calls (/api/magic/…) read their own body, so a body in any format gets an answer, never an error
+app.use((req, res, next) => (req.path.startsWith("/api/magic/") ? next() : jsonBody(req, res, next)));
 app.use("/api", cors({ origin: config.corsOrigins }));
 
 // Sitemap for search engines: home, about, policies and every product (including ones added in the admin portal)

@@ -63,6 +63,16 @@ test("Magic Checkout shipping API delivers to every address, whatever the conten
   assert.equal(d.addresses[0].shipping_methods[0].shipping_fee, 5000); // paise: ₹50
   const t = await (await fetch(base + "/magic/shipping-info", { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(body) })).json();
   assert.equal(t.addresses.length, 2);
+  // Razorpay matches its addresses on these, so they go back exactly as sent
+  assert.deepEqual(d.addresses.map(({ id, zipcode, country }) => [id, zipcode, country]), [["0", "500016", "in"], ["1", 110001, "IN"]]);
+  const f = await (await fetch(base + "/magic/shipping-info", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ razorpay_order_id: "x", addresses: JSON.stringify(body.addresses) }) })).json();
+  assert.equal(f.addresses.length, 2);
+  const broken = await fetch(base + "/magic/shipping-info", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{not json" });
+  assert.ok(broken.status < 500, "a bad body must not crash the shipping API");
+  const m = d.addresses[0].shipping_methods[0];
+  assert.equal(typeof m.cod, "boolean");
+  assert.ok(Number.isInteger(m.shipping_fee) && Number.isInteger(m.cod_fee));
 });
 
 test("the old demo payment endpoint is gone", async () => {
@@ -76,7 +86,7 @@ test("admin API refuses anonymous callers", async () => {
 
 test("public config exposes contact details but no secrets", async () => {
   const c = await (await fetch(base + "/config")).json();
-  assert.deepEqual(Object.keys(c.contact).sort(), ["address", "email", "hours", "instagram", "phone", "whatsapp"]);
+  assert.deepEqual(Object.keys(c.contact).sort(), ["address", "email", "hours", "instagram", "phone", "whatsapp", "whatsappMessages"]);
   assert.ok(!JSON.stringify(c).includes("callmebot"));
 });
 

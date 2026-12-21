@@ -1,4 +1,4 @@
-// node --test: the owner alert tries WhatsApp first and falls back to email.
+// node --test: the owner alert goes to the first WhatsApp channel that works, and is emailed on every order.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -19,14 +19,14 @@ const stubFetch = (callmebotReply) => {
 test("WhatsApp is used when it works", async () => {
   const urls = stubFetch("Message queued. You will receive it in a few seconds.");
   assert.equal(await notifyOrder(order), "whatsapp-callmebot");
-  assert.equal(urls.length, 1);
-  assert.match(urls[0], /phone=919876543210/);
+  assert.ok(urls.some((u) => /phone=919876543210/.test(u)));
+  assert.ok(urls.some((u) => /api\.resend\.com/.test(u)), "the owner is also emailed");
 });
 
 test("falls back to email when WhatsApp fails", async () => {
   const urls = stubFetch("APIKey is invalid");
   assert.equal(await notifyOrder(order), "email");
-  assert.match(urls[1], /api\.resend\.com/);
+  assert.ok(urls.some((u) => /api\.resend\.com/.test(u)));
 });
 
 test("order text has the essentials", () => {

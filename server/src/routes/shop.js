@@ -222,32 +222,45 @@ router.post("/payments/webhook", async (req, res, next) => {
 
 /* ---------- Magic Checkout: Razorpay asks us for delivery options for the customer's pincode ----------
    Configured in Razorpay Dashboard → Magic Checkout → Shipping Setup → API → https://norurey.in/api/magic/shipping-info */
-// We deliver everywhere, so every address is serviceable. Accepts the body whatever content type Razorpay sends.
-router.all("/magic/shipping-info", limit(600, TEN_MIN), express.json({ type: () => true, limit: "64kb" }), async (req, res, next) => {
+// We deliver everywhere, so every address is serviceable. Accepts the body whatever content type Razorpay sends,
+// never fails (a failed answer shows "Unable to save details" in Razorpay's window and hides COD), and echoes each
+// address's id, zipcode, state_code and country back exactly as Razorpay sent them: Razorpay matches its addresses on them.
+const COD_FEE = 50; // ₹, added by Razorpay when the shopper picks cash on delivery
+const rawText = express.text({ type: () => true, limit: "64kb" });
+function readBody(req) {
+  let b = req.body;
+  if (typeof b === "string") {
+    try { b = JSON.parse(b); } catch { b = Object.fromEntries(new URLSearchParams(b)); }
+  }
+  if (!b || typeof b !== "object") b = {};
+  if (typeof b.addresses === "string") try { b.addresses = JSON.parse(b.addresses); } catch { b.addresses = []; }
+  return b;
+}
+router.all("/magic/shipping-info", limit(600, TEN_MIN), (req, res, next) => rawText(req, res, (err) => next(err && err.type !== "entity.too.large" ? undefined : err)), async (req, res) => {
+  const b = readBody(req);
+  const list = Array.isArray(b.addresses) ? b.addresses : [];
+  let fee = config.shipping.fee;
+  let freeAbove = config.shipping.freeAbove;
   try {
-    let b = req.body || {};
-    if (typeof b === "string") try { b = JSON.parse(b); } catch { b = {}; }
     const rzId = clean(b.razorpay_order_id || b.order_id, 40);
-    const order = rzId && await getOrderByPaymentOrderId(rzId.startsWith("order_") ? rzId : "order_" + rzId).catch(() => null);
-    const rules = await shippingRules();
-    const fee = order ? shippingFor(order.subtotal, rules) : rules.fee;
-    const list = Array.isArray(b.addresses) ? b.addresses : [];
-    // only pincodes and countries are logged (no names, phones or emails)
-    console.log("[magic] shipping-info", req.method, req.get("content-type"), JSON.stringify(list.map((a) => [a?.zipcode, a?.country])));
-    const addresses = list.slice(0, 20).map((a) => {
-      const rawCountry = clean(a?.country, 16).toUpperCase();
-      const country = rawCountry.length === 2 ? rawCountry : "IN";
-      return {
-        id: String(a?.id ?? "0"), zipcode: String(a?.zipcode ?? ""), state_code: clean(a?.state_code, 2), country,
-        shipping_methods: [{
-          id: "standard", name: "Standard delivery (3–6 working days)",
-          description: fee ? `Free on orders of ₹${rules.freeAbove} or more` : "Free delivery",
-          serviceable: true, shipping_fee: fee * 100, cod: magicCod, cod_fee: magicCod ? 5000 : 0
-        }]
-      };
-    });
-    res.json({ addresses });
-  } catch (e) { next(e); }
+    const [order, rules] = await Promise.all([
+      rzId ? getOrderByPaymentOrderId(rzId.startsWith("order_") ? rzId : "order_" + rzId).catch(() => null) : null,
+      shippingRules()
+    ]);
+    freeAbove = rules.freeAbove;
+    fee = order ? shippingFor(order.subtotal, rules) : rules.fee;
+  } catch (e) { console.error("[magic] shipping-info rules", e.message); }
+  // only pincodes and countries are logged (no names, phones or emails)
+  console.log("[magic] shipping-info", req.method, req.get("content-type"), JSON.stringify(list.map((a) => [a?.zipcode, a?.country])));
+  const addresses = list.slice(0, 20).map((a) => ({
+    id: a?.id ?? "0", zipcode: a?.zipcode ?? "", state_code: a?.state_code ?? "", country: a?.country ?? "IN",
+    shipping_methods: [{
+      id: "standard", name: "Standard delivery",
+      description: fee ? `3-6 working days. Free on orders of Rs ${freeAbove} or more` : "3-6 working days",
+      serviceable: true, shipping_fee: Math.round(fee * 100), cod: magicCod, cod_fee: magicCod ? COD_FEE * 100 : 0
+    }]
+  }));
+  res.json({ addresses });
 });
 // Coupons are entered on our own checkout page, so Razorpay's coupon box is off (show_coupons: false); these answer politely if it calls anyway.
 router.all("/magic/promotions", (_req, res) => res.json({ promotions: [] }));
