@@ -57,7 +57,7 @@ Customers track orders at `/track` with the order number and phone. Limit: 10 ch
 1. Get the Razorpay account activated (KYC + website), add `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` in Vercel.
 2. Webhook: `https://norurey.in/api/payments/webhook`, events `payment.captured`, `order.paid`, `order.placed`.
 3. Dashboard → Magic Checkout → Try Magic Checkout → Platform Setup → **Custom E-Commerce Platform**; Shipping Setup → **API** → `https://norurey.in/api/magic/shipping-info`. Coupon codes are handled on our own checkout page, so Razorpay's coupon box stays off; if the dashboard asks for coupon URLs use `https://norurey.in/api/magic/promotions` and `https://norurey.in/api/magic/apply-promotion`.
-4. For cash on delivery, switch COD on in Razorpay → Magic Checkout, then set `MAGIC_COD=true` in Vercel and redeploy.
+4. For cash on delivery, switch COD on in Razorpay → Magic Checkout. It is offered by the app by default when live Razorpay keys are configured; set `MAGIC_COD=false` in Vercel to disable it, then redeploy.
 
 Admin portal (`/admin`):
 - **Dashboard**: new orders waiting to ship, today / 7-day / 30-day / all-time orders and sales, latest orders, messages, setup checklist. New orders appear instantly: the server sends a Supabase Realtime ping (no order data) the moment an order is confirmed, and the portal reloads through the admin API. The browser tab shows "(n) New orders" and a chime plays.

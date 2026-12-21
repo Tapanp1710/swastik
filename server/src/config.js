@@ -48,5 +48,6 @@ export const config = {
 
 export const paymentsLive = Boolean(config.razorpay.keyId && config.razorpay.keySecret);
 // Checkout is Razorpay Magic Checkout (Razorpay collects phone with OTP, address and payment).
-// MAGIC_COD=true offers cash on delivery (switch COD on in Razorpay → Magic Checkout first).
-export const magicCod = paymentsLive && env.MAGIC_COD === "true";
+// COD is on by default for live payments; set MAGIC_COD=false to disable it.
+// COD must also be enabled in Razorpay → Magic Checkout.
+export const magicCod = paymentsLive && env.MAGIC_COD !== "false";
