@@ -14,7 +14,7 @@ Live at **https://norurey.in**. Hosted on Vercel (project `norurey`), database a
 |---|---|
 | `/` | Hero, shop with category filters / search / sort, quick view, why-us, WhatsApp CTA |
 | `/about` | Story, values, contact cards, contact form (saved to Supabase), FAQ |
-| `/checkout` | Guest checkout (no account). Delivery form + Razorpay, or Razorpay Magic Checkout when enabled. `?buy=1` = Buy Now |
+| `/checkout` | Guest checkout (no account). Razorpay Magic Checkout for online payment or cash on delivery. `?buy=1` = Buy Now |
 | `/track` | Track an order with its order number + the phone number used |
 | `/login` | Admin sign-in (emailed one-time link) |
 | `/8129632710` | Admin portal (admin numbers only): order overview, orders, products, messages, settings |
@@ -45,8 +45,8 @@ Server env (Vercel): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (secret, server
 
 ## Checkout, order flow and admin sign-in
 Customers don't need accounts (guest checkout, like most Indian D2C shops).
-1. `POST /api/orders` recomputes prices, saves the order as `pending` and creates a Razorpay order.
-2. The browser opens Razorpay **Magic Checkout**: Razorpay collects the phone (verified by OTP), address and payment. Without Razorpay keys online ordering is closed and the checkout points shoppers to WhatsApp.
+1. `POST /api/orders` recomputes prices, saves the order as `pending` and creates a Razorpay order with partial payment disabled.
+2. The browser opens Razorpay **Magic Checkout**: Razorpay collects the phone (verified by OTP), address and payment. When COD is enabled in Razorpay, shoppers can choose to pay the full amount on delivery. Without Razorpay keys online ordering is closed and the checkout points shoppers to WhatsApp.
 3. `/api/payments/verify` (and the Razorpay webhook as a backup) ask **Razorpay itself** for the order status: `paid`, or `placed` for cash on delivery. Only then is the order confirmed, the owner gets the WhatsApp alert and the admin portal updates instantly.
 
 Customers track orders at `/track` with the order number and phone. Limit: 10 checkouts per 10 minutes per connection.
@@ -57,7 +57,7 @@ Customers track orders at `/track` with the order number and phone. Limit: 10 ch
 1. Get the Razorpay account activated (KYC + website), add `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` in Vercel.
 2. Webhook: `https://norurey.in/api/payments/webhook`, events `payment.captured`, `order.paid`, `order.placed`.
 3. Dashboard → Magic Checkout → Try Magic Checkout → Platform Setup → **Custom E-Commerce Platform**; Shipping Setup → **API** → `https://norurey.in/api/magic/shipping-info`. Coupon codes are handled on our own checkout page, so Razorpay's coupon box stays off; if the dashboard asks for coupon URLs use `https://norurey.in/api/magic/promotions` and `https://norurey.in/api/magic/apply-promotion`.
-4. For cash on delivery, switch COD on in Razorpay → Magic Checkout, then set `MAGIC_COD=true` in Vercel and redeploy.
+4. For cash on delivery, switch COD on in Razorpay → Magic Checkout. It is offered by the app by default when live Razorpay keys are configured; set `MAGIC_COD=false` in Vercel to disable it, then redeploy.
 
 Admin portal (`/8129632710`):
 - **Dashboard**: new orders waiting to ship, today / 7-day / 30-day / all-time orders and sales, latest orders, messages, setup checklist. New orders appear instantly: the server sends a Supabase Realtime ping (no order data) the moment an order is confirmed, and the portal reloads through the admin API. The browser tab shows "(n) New orders" and a chime plays.

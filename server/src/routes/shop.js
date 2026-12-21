@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import Razorpay from "razorpay";
 import { config, paymentsLive, magicCod } from "../config.js";
 import { ordersOffline, getProducts, insertOrder, getOrder, getOrderByNumber, getOrderByPaymentOrderId, markPaid, updateOrder, insertMessage, publicOrder, orderDiscount, getSettings, saveSettings, setWaStatus } from "../db.js";
-import { applyCoupon, publicOffers } from "../offers.js";
+import { applyCoupon, publicOffers, createOrderReward } from "../offers.js";
 import { notifyOrder } from "../notify.js";
 import { messageCustomer, verifyWebhook, signatureOk, readWebhook } from "../whatsapp.js";
 import { limit } from "../limit.js";
@@ -44,9 +44,17 @@ const sameHex = (a, b) => typeof b === "string" && a.length === b.length && cryp
 // Confirms the order (once) and alerts the shop owner. `status` is "paid" or, for cash on delivery, "placed".
 async function confirm(order, patch, status = "paid") {
   const row = await markPaid(order.id, patch, status);
-  if (!row) return getOrder(order.id); // already confirmed by the other path (browser or webhook)
+  if (!row) {
+    const prior = await getOrder(order.id); // already confirmed by the other path (browser or webhook)
+    if (!prior || !["paid", "placed"].includes(prior.status)) return prior;
+    try { await createOrderReward(prior.customer_name, prior.order_number, prior.id); return prior; }
+    catch (e) { console.error("[offers] order reward could not be created:", e.message); return prior; }
+  }
+  try { await createOrderReward(row.customer_name, row.order_number, row.id); }
+  catch (e) { console.error("[offers] order reward could not be created:", e.message); }
   const [via, wa] = await Promise.all([notifyOrder(row), messageCustomer(row, "confirmed")]);   // the shop owner and the customer, together
-  return (await updateOrder(row.id, { notified_via: via, wa_log: [...(row.wa_log || []), wa] }).catch((e) => { console.error("[notify] save", e.message); })) || row;
+  const saved = (await updateOrder(row.id, { notified_via: via, wa_log: [...(row.wa_log || []), wa] }).catch((e) => { console.error("[notify] save", e.message); })) || row;
+  return saved;
 }
 
 // Asks Razorpay for the truth about an order. Copies the customer's details for Magic Checkout orders.
@@ -93,10 +101,17 @@ router.get("/config", async (_req, res, next) => {
     res.set("Cache-Control", "public, max-age=60");
     res.json({
       shipping: await shippingRules(),
-      payments: { provider: "razorpay", live: paymentsLive },
+      payments: { provider: "razorpay", live: paymentsLive, cod: magicCod },
       ordersOpen: !ordersOffline && paymentsLive,
       offers: await publicOffers(),
-      contact: Object.fromEntries(CONTACT.map((k) => [k, s["contact_" + k] || ""]))
+      contact: {
+        ...Object.fromEntries(CONTACT.map((k) => [k, s["contact_" + k] || ""])),
+        whatsappMessages: {
+          floating: s.whatsapp_floating_message || "Hi Norurey! I have a question about your snacks.",
+          contact: s.whatsapp_contact_message || s.whatsapp_default_message || "Hi Norurey! I'd like to know more.",
+          order: s.whatsapp_order_message || "Hi Norurey, I'd like to order: {{items}}"
+        }
+      }
     });
   } catch (e) { next(e); }
 });
@@ -144,7 +159,8 @@ router.post("/orders", limit(10, TEN_MIN), async (req, res, next) => {
     const number = checkoutRef();
     // Razorpay collects name, phone (OTP) and address, and adds the delivery fee from /magic/shipping-info
     const rzp = await razorpay.orders.create({
-      amount: total * 100, currency: "INR", receipt: number, notes: { order_number: number, ...(coupon && { coupon: coupon.code }) },
+      amount: total * 100, currency: "INR", receipt: number, partial_payment: false,
+      notes: { order_number: number, ...(coupon && { coupon: coupon.code }) },
       line_items_total: total * 100,   // Razorpay's rule for discounts: both totals reduced, line items at their own prices
       line_items: lines.map((l) => ({
         sku: l.id, variant_id: `${l.id}-${l.w}${l.vegan ? "-vegan" : ""}`, name: `${l.name} ${l.w}${l.vegan ? " (vegan)" : ""}`,
@@ -218,14 +234,18 @@ router.all("/magic/shipping-info", limit(600, TEN_MIN), express.json({ type: () 
     const list = Array.isArray(b.addresses) ? b.addresses : [];
     // only pincodes and countries are logged (no names, phones or emails)
     console.log("[magic] shipping-info", req.method, req.get("content-type"), JSON.stringify(list.map((a) => [a?.zipcode, a?.country])));
-    const addresses = list.slice(0, 20).map((a) => ({
-      id: a?.id ?? "0", zipcode: a?.zipcode ?? "", state_code: a?.state_code ?? "", country: a?.country || "IN",
-      shipping_methods: [{
-        id: "standard", name: "Standard delivery (3–6 working days)",
-        description: fee ? `Free on orders of ₹${rules.freeAbove} or more` : "Free delivery",
-        serviceable: true, shipping_fee: fee * 100, cod: magicCod, cod_fee: 0
-      }]
-    }));
+    const addresses = list.slice(0, 20).map((a) => {
+      const rawCountry = clean(a?.country, 16).toUpperCase();
+      const country = rawCountry.length === 2 ? rawCountry : "IN";
+      return {
+        id: String(a?.id ?? "0"), zipcode: String(a?.zipcode ?? ""), state_code: clean(a?.state_code, 2), country,
+        shipping_methods: [{
+          id: "standard", name: "Standard delivery (3–6 working days)",
+          description: fee ? `Free on orders of ₹${rules.freeAbove} or more` : "Free delivery",
+          serviceable: true, shipping_fee: fee * 100, cod: magicCod, cod_fee: magicCod ? 5000 : 0
+        }]
+      };
+    });
     res.json({ addresses });
   } catch (e) { next(e); }
 });

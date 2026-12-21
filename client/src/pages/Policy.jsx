@@ -1,6 +1,6 @@
 import { Link, Navigate } from "react-router-dom";
 import { useShop } from "../context/ShopContext.jsx";
-import { SITE, formatPrice, waHref } from "../config.js";
+import { SITE, formatPrice, waHref, waMessage } from "../config.js";
 import { useMeta } from "../lib/seo.js";
 
 /* Store policies (also what Razorpay checks before switching on live payments). */
@@ -12,7 +12,7 @@ function Contact() {
     <p>
       Questions? <Link to="/about#contact">Contact us</Link>
       {c.phone && <> · call {c.phone}</>}
-      {waHref() && <> · <a href={waHref("Hi Norurey!")} target="_blank" rel="noopener noreferrer">WhatsApp</a></>}
+      {waHref() && <> · <a href={waHref(waMessage("contact"))} target="_blank" rel="noopener noreferrer">WhatsApp</a></>}
       {c.email && <> · <a href={"mailto:" + c.email}>{c.email}</a></>}.
     </p>
   );

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useShop } from "../context/ShopContext.jsx";
-import { SITE, telHref, waHref } from "../config.js";
+import { SITE, telHref, waHref, waMessage } from "../config.js";
 import { Brand } from "./Header.jsx";
 
 export function Toasts() {
@@ -35,7 +35,7 @@ export function WhatsAppButton() {
     observer.observe(products);
     return () => observer.disconnect();
   }, [pathname]);
-  const href = waHref("Hi Norurey! I have a question about your snacks.");
+  const href = waHref(waMessage("floating"));
   if (!href || !inShop || /^\/(admin|login)/.test(pathname)) return null;
   return (
     <a className="wa-float" href={href} target="_blank" rel="noopener noreferrer" aria-label="Chat with us on WhatsApp" title="Chat with us on WhatsApp">
@@ -62,7 +62,7 @@ export function Footer() {
         <div>
           <h4>Reach us</h4>
           {c.phone && <a href={telHref(c.phone)}>{c.phone}</a>}
-          {waHref() && <a href={waHref("Hi Norurey!")} target="_blank" rel="noopener noreferrer">WhatsApp us</a>}
+          {waHref() && <a href={waHref(waMessage("contact"))} target="_blank" rel="noopener noreferrer">WhatsApp us</a>}
           {c.email && <a href={"mailto:" + c.email}>{c.email}</a>}
           <span>{c.address}</span>
         </div>

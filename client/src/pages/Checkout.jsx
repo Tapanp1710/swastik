@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useShop, buyNow } from "../context/ShopContext.jsx";
 import { api, loadRazorpay } from "../lib/api.js";
-import { formatPrice, SITE, waHref } from "../config.js";
+import { formatPrice, SITE, waHref, waMessage } from "../config.js";
 import FoodArt from "../components/FoodArt.jsx";
 import { VeganNote, VeganSwitch } from "../components/CartDrawer.jsx";
 import { useMeta } from "../lib/seo.js";
@@ -137,7 +137,7 @@ export default function Checkout() {
               <div className="row" key={l.id + l.w + l.vegan}><span>{l.name} · {l.w}{l.vegan ? " · Vegan" : ""} × {l.qty}</span><span>{formatPrice(l.total)}</span></div>
             ))}
             {done.discount > 0 && <div className="row"><span>Coupon {done.coupon}</span><span>−{formatPrice(done.discount)}</span></div>}
-            <div className="row total"><span>{done.payment === "razorpay-cod" ? "Total to pay" : "Total paid"}</span><strong>{formatPrice(done.total)}</strong></div>
+            <div className="row total"><span>{done.payment === "razorpay-cod" ? "Total to pay on delivery" : "Total paid"}</span><strong>{formatPrice(done.total)}</strong></div>
           </div>
           <p className="muted small">Save your order number. We'll message you on WhatsApp when your order ships.</p>
           <div className="hero-ctas center">
@@ -171,7 +171,7 @@ export default function Checkout() {
         <div className="success-card co-panel">
           <h1>Online ordering opens shortly</h1>
           <p className="lead">We're switching on online orders. Meanwhile, send us your order on WhatsApp.</p>
-          {waHref() && <a className="btn btn-primary" href={waHref("Hi Norurey, I'd like to order: " + lines.map((l) => `${l.product.name} ${l.w} × ${l.qty}`).join(", "))} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>}
+          {waHref() && <a className="btn btn-primary" href={waHref(waMessage("order", { items: lines.map((l) => `${l.product.name} ${l.w} × ${l.qty}`).join(", ") }))} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>}
         </div>
       </div>
     );
@@ -187,7 +187,7 @@ export default function Checkout() {
       <form className="co-grid" onSubmit={pay} noValidate>
         <div className="co-panel co-form">
           <h2>Delivery and payment</h2>
-          <p className="muted">When you continue, a secure Razorpay window opens. Enter your mobile number (verified with a one-time code), your delivery address and pay with UPI, card or net banking. Saved addresses fill in automatically. Order updates come to that number on WhatsApp.</p>
+          <p className="muted">When you continue, a secure Razorpay window opens. Enter your mobile number (verified with a one-time code) and delivery address. Saved addresses fill in automatically. Pay online with UPI, card or net banking{shopConfig.codAvailable ? `, or choose cash on delivery with a ${formatPrice(50)} COD fee` : ""}. Order updates come to that number on WhatsApp.</p>
           <label className="field"><span>Order notes</span><input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={400} placeholder="Less spicy, gift message…" /></label>
 
           <div className="pay-methods" aria-hidden="true">

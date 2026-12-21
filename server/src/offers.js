@@ -11,6 +11,29 @@ export async function getCoupons() {
 }
 export const saveCoupon = (code, coupon) => saveSettings({ ["coupon:" + code]: coupon ? JSON.stringify(coupon) : "" });   // "" = deleted
 
+// Each confirmed order gets a private, single-use 10% reward for the customer's next order.
+export async function createOrderReward(customerName, orderNumber, orderId, now = new Date()) {
+  const settings = await getSettings();
+  const priorCode = settings[`order_reward:${orderId}`];
+  if (priorCode) {
+    const prior = (await getCoupons()).find((c) => c.code === priorCode);
+    if (prior) return { code: prior.code, discount: "10% off your next order of ₹500 or more", until: prior.until };
+  }
+  const first = couponCode(String(customerName || "").trim().split(/\s+/)[0]).slice(0, 15) || "NORUREY";
+  const base = first + "10";
+  const existing = new Set((await getCoupons()).map((c) => c.code));
+  let code = base, suffix = 2;
+  while (existing.has(code)) {
+    code = first.slice(0, Math.max(3, 17 - String(suffix).length)) + "10" + suffix++;
+  }
+  const expires = new Date(now);
+  expires.setDate(expires.getDate() + 30);
+  const until = expires.toISOString().slice(0, 10);
+  const coupon = { code, type: "percent", value: 10, max: 0, min: 500, until, limit: 1, show: false, active: true };
+  await saveSettings({ ["coupon:" + code]: JSON.stringify(coupon), [`order_reward:${orderId}`]: code });
+  return { code, discount: "10% off your next order of ₹500 or more", until };
+}
+
 export const couponLabel = (c) => (c.type === "percent" ? `${c.value}% off${c.max ? ` (up to ${inr(c.max)})` : ""}` : `${inr(c.value)} off`)
   + (c.min ? ` on orders from ${inr(c.min)}` : "");
 

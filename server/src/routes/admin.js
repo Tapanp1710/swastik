@@ -135,7 +135,16 @@ router.get("/reports", wrap(async (req, res) => {
 /* ---------- Settings: WhatsApp alerts + contact details shown on the site ---------- */
 const maskKey = (k) => (k ? "•••• " + k.slice(-3) : "");
 // only these rows: the table also holds the WhatsApp keys, which never leave the server
-const formSettings = (s) => ({ ...Object.fromEntries(SETTING_KEYS.map((k) => [k, s[k] || ""])), callmebot_key: maskKey(s.callmebot_key) });
+const formSettings = (s) => ({
+  ...Object.fromEntries(SETTING_KEYS.map((k) => [k, s[k] || ""])),
+  callmebot_key: maskKey(s.callmebot_key),
+  order_email_subject: s.order_email_subject || "A new order is in the pantry!",
+  order_email_intro: s.order_email_intro || "Fresh order received. Here are the details to prepare and deliver it.",
+  order_email_footer: s.order_email_footer || "Made with love in Hyderabad · Norurey",
+  whatsapp_floating_message: s.whatsapp_floating_message || "Hi Norurey! I have a question about your snacks.",
+  whatsapp_contact_message: s.whatsapp_contact_message || s.whatsapp_default_message || "Hi Norurey! I'd like to know more.",
+  whatsapp_order_message: s.whatsapp_order_message || "Hi Norurey, I'd like to order: {{items}}"
+});
 router.get("/settings", wrap(async (_req, res) => {
   res.json({ settings: formSettings(await getSettings()), defaultOwner: config.notify.whatsappTo, whatsapp: { ready: await whatsappReady() } });
 }));
@@ -155,7 +164,7 @@ router.post("/whatsapp-test", wrap(async (req, res) => {
 
 router.put("/settings", wrap(async (req, res) => {
   const b = req.body || {}, patch = {};
-  for (const k of SETTING_KEYS) if (typeof b[k] === "string") patch[k] = clean(b[k], k === "contact_address" ? 200 : 120);
+  for (const k of SETTING_KEYS) if (typeof b[k] === "string") patch[k] = clean(b[k], ["order_email_subject", "order_email_intro", "order_email_footer", "whatsapp_default_message", "whatsapp_floating_message", "whatsapp_contact_message", "whatsapp_order_message"].includes(k) ? 500 : k === "contact_address" ? 200 : 120);
   if (patch.callmebot_key?.startsWith("••••")) delete patch.callmebot_key; // unchanged (masked) value sent back
   if (patch.owner_whatsapp && !/^(91)?[6-9]\d{9}$/.test(patch.owner_whatsapp.replace(/\D/g, ""))) return bad(res, "Owner WhatsApp: a 10-digit Indian mobile number.");
   if (patch.contact_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(patch.contact_email)) return bad(res, "Enter a valid contact email.");
@@ -239,7 +248,8 @@ router.get("/orders", wrap(async (req, res) => {
   else if (status === "new") query = query.in("status", TO_HANDLE);
   else if (STATUSES.includes(status)) query = query.eq("status", status);
   if (search) query = query.or(`order_number.ilike.%${search}%,phone.ilike.%${search}%,customer_name.ilike.%${search}%`);
-  res.json({ orders: await q(query) });
+  const orders = await q(query), settings = await getSettings();
+  res.json({ orders: orders.map((o) => ({ ...o, pack_coupon: settings[`order_reward:${o.id}`] || null })) });
 }));
 
 router.patch("/orders/:id", wrap(async (req, res) => {
