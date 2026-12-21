@@ -1,4 +1,4 @@
-# Norurey
+# Norurey!
 
 Storefront for **Norurey: Authentic Telugu Homemade Food**. Homemade Telugu snacks, sweets and podis.
 
