@@ -23,7 +23,8 @@ const SETTINGS_ROWS = [
 const STATUS = { placed: "New · payment pending", paid: "Paid · to ship", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", pending: "Awaiting online payment", failed: "Payment failed" };
 const FILTERS = [["new", "New / to ship"], ["shipped", "Shipped"], ["delivered", "Delivered"], ["cancelled", "Cancelled"], ["unpaid", "Unpaid online"], ["all", "All orders"]];
 const CHANNEL = { whatsapp: "WhatsApp", "whatsapp-callmebot": "WhatsApp (CallMeBot)", email: "Email", none: "nothing (no alert channel worked)" };
-const PAYMENT = (o) => (o.payment_provider === "manual" ? "Pay by UPI / on delivery (collect payment)"
+const PAYMENT = (o) => (o.payment_provider === "razorpay-cod" ? `Cash on delivery: collect ${formatPrice(o.total)}`
+  : o.payment_provider === "manual" ? "Pay by UPI / on delivery (collect payment)"
   : o.payment_provider === "demo" ? "TEST order, no money taken" : `Razorpay ${o.payment_id || "(not paid yet)"}`);
 
 export default function Admin() {
@@ -315,7 +316,7 @@ function AdminOrder({ o, open, toggle, onSaved }) {
               {o.items.map((l) => <li key={l.id + l.w + l.vegan}><span>{l.name} · {l.w}{l.vegan ? " · Vegan" : ""} × {l.qty}</span><span>{formatPrice(l.total)}</span></li>)}
             </ul>
             <p className="muted small">
-              Subtotal {formatPrice(o.subtotal)} · {off > 0 && <>Coupon {o.items[0].coupon} −{formatPrice(off)} · </>}Delivery {o.shipping ? formatPrice(o.shipping) : "free"} ·{" "}
+              Subtotal {formatPrice(o.subtotal)} · {off > 0 && <>Coupon {o.items[0].coupon} −{formatPrice(off)} · </>}Delivery {fees(o).delivery ? formatPrice(fees(o).delivery) : "free"} · {fees(o).codFee > 0 && <>COD fee {formatPrice(fees(o).codFee)} · </>}Total {formatPrice(o.total)} ·{" "}
               {PAYMENT(o)}
             </p>
             <h3>Deliver to</h3>
@@ -351,16 +352,23 @@ function AdminOrder({ o, open, toggle, onSaved }) {
 }
 
 // what a coupon took off: total = subtotal - coupon + delivery
+// `shipping` = delivery fee + the COD fee for cash on delivery orders (the server adds both at checkout)
+const COD_FEE = 50;
+const fees = (o) => {
+  const extra = Math.max(0, o.shipping || 0);
+  const codFee = o.payment_provider === "razorpay-cod" ? Math.min(COD_FEE, extra) : 0;
+  return { delivery: extra - codFee, codFee };
+};
 const couponOff = (o) => Math.max(0, o.subtotal + o.shipping - o.total);
 
 function exportCsv(orders) {
-  const cols = ["order_number", "created_at", "status", "customer_name", "phone", "email", "address", "city", "pincode", "items", "subtotal", "coupon", "discount", "shipping", "total", "tracking", "notes"];
+  const cols = ["order_number", "created_at", "status", "customer_name", "phone", "email", "address", "city", "pincode", "items", "subtotal", "coupon", "discount", "delivery", "cod_fee", "total", "payment", "tracking", "notes"];
   const cell = (v) => {
     const s = String(v ?? "");
     return '"' + (/^[=+\-@]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"'; // ' stops spreadsheet formulas
   };
   const items = (o) => o.items.map((l) => `${l.name} ${l.w}${l.vegan ? " vegan" : ""} x${l.qty}`).join("; ");
-  const rows = orders.map((o) => cols.map((c) => cell(c === "items" ? items(o) : c === "coupon" ? o.items[0]?.coupon : c === "discount" ? couponOff(o) : o[c])).join(","));
+  const rows = orders.map((o) => cols.map((c) => cell(c === "items" ? items(o) : c === "coupon" ? o.items[0]?.coupon : c === "discount" ? couponOff(o) : c === "delivery" ? fees(o).delivery : c === "cod_fee" ? fees(o).codFee : c === "payment" ? (o.payment_provider === "razorpay-cod" ? "Cash on delivery" : o.payment_provider) : o[c])).join(","));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["﻿" + [cols.join(","), ...rows].join("\n")], { type: "text/csv" }));
   a.download = `norurey-orders-${new Date().toISOString().slice(0, 10)}.csv`;
