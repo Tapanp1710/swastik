@@ -1084,3 +1084,17 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 @media (prefers-reduced-motion: no-preference) and (min-width: 900px) and (min-height: 520px) {
   .hero-mode .hero { padding-top: 18px; }
 }
+
+/* Checkout: "How would you like to pay?" pop-up (online vs cash on delivery) */
+.pay-choice-card { position: relative; width: 100%; display: grid; gap: 12px; }
+.pay-choice-card h3 { margin: 0 36px 0 0; color: var(--maroon); }
+.pay-choice-card > p { margin: 0; }
+.pay-choice-x { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; }
+.pay-option { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 16px 18px; text-align: left; font: inherit; color: var(--ink); background: var(--paper); border: 2px solid var(--line); border-radius: 16px; cursor: pointer; transition: border-color .2s, background .2s, transform .2s var(--ease); }
+.pay-option:hover, .pay-option:focus-visible { border-color: var(--orange); background: #FFF7EF; transform: translateY(-1px); outline: none; }
+.pay-option.is-best { border-color: var(--maroon); }
+.pay-option span { display: grid; gap: 2px; }
+.pay-option small { color: var(--muted, #7a6a64); font-size: .85rem; }
+.pay-option-amt { justify-items: end; text-align: right; }
+.pay-option-amt strong { font-size: 1.15rem; color: var(--maroon); }
+.pay-option-amt em { font-style: normal; font-size: .75rem; font-weight: 700; color: #16814e; }

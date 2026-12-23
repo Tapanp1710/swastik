@@ -17,6 +17,7 @@ export default function Checkout() {
   const buyItem = useMemo(() => (isBuyNow ? buyNow.get() : null), [isBuyNow, buyRev]);
   const lines = useMemo(() => (buyItem ? expand([buyItem]) : cartLines).filter((l) => !l.stock), [buyItem, cartLines, expand]);
   const t = totals(lines);
+  const codFee = shopConfig.codAvailable ? shopConfig.codFee : 0;
   const switchVegan = (l, on) => {
     if (buyItem) { buyNow.set(l.id, l.w, l.qty, on); setBuyRev((n) => n + 1); }
     else setVegan(l.key, on);
@@ -38,6 +39,7 @@ export default function Checkout() {
   // the order changed (vegan switched): work the discount out again
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (coupon && items.length) applyCode(coupon.code); }, [JSON.stringify(items)]);
+  const payNow = t.total - (coupon?.discount || 0);
   const offers = shopConfig.offers.filter((o) => o.code !== coupon?.code);
   const navigate = useNavigate();
   // X: back to the shop list
@@ -63,11 +65,28 @@ export default function Checkout() {
     window.scrollTo(0, 0);
   };
 
+  const [choosing, setChoosing] = useState(false); // the "how would you like to pay?" pop-up
+  useEffect(() => {
+    if (!choosing) return;
+    const onKey = (ev) => { if (ev.key === "Escape") setChoosing(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [choosing]);
+
   const pay = async (e) => {
     e.preventDefault();
     setError("");
     if (!lines.length) return;
     if (code.trim() && !couponMsg) return applyCode(code);   // typed but not applied yet: show the new total before paying
+    // with cash on delivery on, ask how they'd like to pay first: the COD fee is shown before Razorpay opens
+    if (codFee > 0) { setChoosing(true); return; }
+    return start("online");
+  };
+
+  // method: "online" or "cod". For COD, Razorpay opens with cash on delivery as the first, selected option.
+  const start = async (method) => {
+    setChoosing(false);
+    setError("");
     setBusy(true);
     setOpening(true);
     try {
@@ -77,7 +96,13 @@ export default function Checkout() {
       });
 
       const Razorpay = await loadRazorpay();
-      const rzp = new Razorpay({
+      const codFirst = method === "cod" && {
+        config: { display: {
+          blocks: { cod: { name: `Cash on delivery (+${formatPrice(codFee)} COD fee)`, instruments: [{ method: "cod" }] } },
+          sequence: ["block.cod"], preferences: { show_default_blocks: true }
+        } }
+      };
+      const options = {
         key: res.payment.keyId,
         amount: res.payment.amount,
         currency: res.payment.currency,
@@ -104,8 +129,12 @@ export default function Checkout() {
           setBusy(false);
           setError(`Razorpay returned your payment, but confirmation is taking longer than usual. Please don't pay again. We'll keep checking and update your order once it is confirmed. Payment reference: ${resp.razorpay_payment_id || "not available"}.`);
         },
-        modal: { animation: true, ondismiss: () => { setBusy(false); setOpening(false); setConfirming(false); } }
-      });
+        modal: { animation: true, ondismiss: () => { setBusy(false); setOpening(false); setConfirming(false); } },
+        ...codFirst
+      };
+      let rzp;
+      try { rzp = new Razorpay(options); }
+      catch { const { config: _skip, ...plain } = options; rzp = new Razorpay(plain); }   // if Razorpay rejects the COD-first layout, open it normally
       rzp.on("payment.failed", (r) => setError(r?.error?.description || "Payment failed. Please try again."));
       rzp.open();
       setTimeout(() => setOpening(false), 400); // Razorpay's window is drawn over ours, then ours goes
@@ -130,13 +159,15 @@ export default function Checkout() {
           </svg>
           <h1>Thank you, {done.customerName.split(" ")[0]}!</h1>
           {done.status === "placed" && done.payment === "razorpay-cod"
-            ? <p className="lead">Your order <strong>{done.orderNumber}</strong> is confirmed. Please keep {formatPrice(done.total)} ready to pay on delivery.</p>
+            ? <p className="lead">Your order <strong>{done.orderNumber}</strong> is confirmed. Please keep {formatPrice(done.total)} ready to pay on delivery{done.codFee > 0 ? ` (includes the ${formatPrice(done.codFee)} cash on delivery fee)` : ""}.</p>
             : <p className="lead">Your order <strong>{done.orderNumber}</strong> is confirmed. We'll confirm on WhatsApp or phone before it ships.</p>}
           <div className="success-lines">
             {done.items.map((l) => (
               <div className="row" key={l.id + l.w + l.vegan}><span>{l.name} · {l.w}{l.vegan ? " · Vegan" : ""} × {l.qty}</span><span>{formatPrice(l.total)}</span></div>
             ))}
             {done.discount > 0 && <div className="row"><span>Coupon {done.coupon}</span><span>−{formatPrice(done.discount)}</span></div>}
+            <div className="row"><span>Delivery</span><span>{done.delivery ? formatPrice(done.delivery) : "FREE"}</span></div>
+            {done.codFee > 0 && <div className="row"><span>Cash on delivery fee</span><span>{formatPrice(done.codFee)}</span></div>}
             <div className="row total"><span>{done.payment === "razorpay-cod" ? "Total to pay on delivery" : "Total paid"}</span><strong>{formatPrice(done.total)}</strong></div>
           </div>
           <p className="muted small">Save your order number. We'll message you on WhatsApp when your order ships.</p>
@@ -187,7 +218,7 @@ export default function Checkout() {
       <form className="co-grid" onSubmit={pay} noValidate>
         <div className="co-panel co-form">
           <h2>Delivery and payment</h2>
-          <p className="muted">When you continue, a secure Razorpay window opens. Enter your mobile number (verified with a one-time code) and delivery address. Saved addresses fill in automatically. Pay online with UPI, card or net banking{shopConfig.codAvailable ? `, or choose cash on delivery with a ${formatPrice(50)} COD fee` : ""}. Order updates come to that number on WhatsApp.</p>
+          <p className="muted">When you continue, a secure Razorpay window opens. Enter your mobile number (verified with a one-time code) and delivery address. Saved addresses fill in automatically. Pay online with UPI, card or net banking{shopConfig.codAvailable ? `, or choose cash on delivery with a ${formatPrice(shopConfig.codFee)} COD fee` : ""}. Order updates come to that number on WhatsApp.</p>
           <label className="field"><span>Order notes</span><input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={400} placeholder="Less spicy, gift message…" /></label>
 
           <div className="pay-methods" aria-hidden="true">
@@ -225,7 +256,11 @@ export default function Checkout() {
           <div className="row"><span>Subtotal</span><span>{formatPrice(t.subtotal)}</span></div>
           {coupon && <div className="row is-off"><span>Coupon {coupon.code}</span><span>−{formatPrice(coupon.discount)}</span></div>}
           <div className="row"><span>Delivery</span><span>{t.shipping ? formatPrice(t.shipping) : "FREE"}</span></div>
-          <div className="row total"><span>Total</span><strong>{formatPrice(t.total - (coupon?.discount || 0))}</strong></div>
+          <div className="row total"><span>{codFee > 0 ? "Total if you pay online" : "Total"}</span><strong>{formatPrice(payNow)}</strong></div>
+          {codFee > 0 && <>
+            <div className="row"><span>Cash on delivery fee</span><span>+{formatPrice(codFee)}</span></div>
+            <div className="row total"><span>Total if you pay on delivery</span><strong>{formatPrice(payNow + codFee)}</strong></div>
+          </>}
           {error && <p className="form-msg is-error">{error}</p>}
           <button className="btn btn-primary btn-block btn-lg" disabled={busy}>
             {busy ? "Processing…" : <><svg viewBox="0 0 24 24" aria-hidden="true" style={{ fill: "currentColor", stroke: "none" }}><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z" /></svg>Continue to secure checkout</>}
@@ -233,6 +268,27 @@ export default function Checkout() {
           <p className="muted small center">Secure payment by Razorpay · Prices verified at checkout</p>
         </aside>
       </form>
+
+      {choosing && (
+        <div className="modal pay-choice" role="dialog" aria-modal="true" aria-labelledby="pay-choice-title" onClick={(ev) => { if (ev.target === ev.currentTarget) setChoosing(false); }}>
+          <div className="modal-card pay-choice-card">
+            <button type="button" className="icon-btn pay-choice-x" onClick={() => setChoosing(false)} aria-label="Close">
+              <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+            <h3 id="pay-choice-title">How would you like to pay?</h3>
+            <p className="muted">Cash on delivery costs {formatPrice(codFee)} more than paying online.</p>
+            <button type="button" className="pay-option is-best" onClick={() => start("online")} autoFocus>
+              <span><strong>Pay online</strong><small>UPI, cards, net banking, wallets</small></span>
+              <span className="pay-option-amt"><strong>{formatPrice(payNow)}</strong><em>Save {formatPrice(codFee)}</em></span>
+            </button>
+            <button type="button" className="pay-option" onClick={() => start("cod")}>
+              <span><strong>Cash on delivery</strong><small>Includes the {formatPrice(codFee)} COD fee</small></span>
+              <span className="pay-option-amt"><strong>{formatPrice(payNow + codFee)}</strong></span>
+            </button>
+            <p className="muted small center">Delivery charges, if any, are already included. Final amount is confirmed in the secure Razorpay window.</p>
+          </div>
+        </div>
+      )}
 
       {opening && (
         <div className="co-opening" role="status" aria-live="polite">

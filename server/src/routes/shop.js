@@ -57,6 +57,18 @@ async function confirm(order, patch, status = "paid") {
   return saved;
 }
 
+// Writes the order's charges into the Razorpay order's notes (shown in Razorpay Dashboard → Orders). Never blocks the order.
+async function labelFees(rz, f) {
+  if (rz.notes?.delivery_fee !== undefined) return;   // already done (browser and webhook both confirm)
+  const inr = (n) => "Rs " + Math.max(0, Math.round(n));
+  const notes = {
+    ...(rz.notes && !Array.isArray(rz.notes) ? rz.notes : {}),
+    items_total: inr(f.items), delivery_fee: inr(f.delivery), cod_fee: inr(f.codFee),
+    payment_method: f.cod ? "Cash on delivery" : "Paid online", order_total: inr(f.total)
+  };
+  await razorpay.orders.edit(rz.id, { notes }).catch((e) => console.error("[payments] could not label Razorpay order fees:", e.error?.description || e.message));
+}
+
 // Asks Razorpay for the truth about an order. Copies the customer's details for Magic Checkout orders.
 // Returns the confirmed order, or null when Razorpay says it isn't paid/placed yet.
 async function settle(order, paymentId) {
@@ -71,17 +83,27 @@ async function settle(order, paymentId) {
       city: clean(a.city, 80) || order.city, pincode: clean(a.zipcode, 6) || order.pincode, phone_verified: true
     });
   }
-  if (rz.amount && rz.amount / 100 !== order.total) { // Magic Checkout adds shipping / COD fee at checkout
-    patch.total = Math.round(rz.amount / 100);
-    patch.shipping = patch.total - (order.subtotal - orderDiscount(order));
-  }
-  if (rz.status === "placed") return confirm(order, { ...patch, payment_provider: "razorpay-cod" }, "placed"); // COD
+  // Magic Checkout adds the delivery fee (and the COD fee for cash on delivery) at checkout. `shipping` stores both,
+  // so the COD fee is always part of the total and can be shown on its own line (orderFees in db.js).
+  const cod = rz.status === "placed";
+  const net = order.subtotal - orderDiscount(order);   // items after the coupon
+  const paise = (v) => (v === undefined || v === null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v) / 100);
+  const codFee = cod ? paise(rz.cod_fee) ?? config.codFee : 0;
+  const delivery = paise(rz.shipping_fee);
+  let total = rz.amount ? Math.round(rz.amount / 100) : order.total;
+  if (delivery !== null) total = Math.max(total, net + delivery + codFee);
+  else if (cod) total = Math.max(total, net + shippingFor(order.subtotal, await shippingRules()) + codFee);
+  if (total !== order.total) { patch.total = total; patch.shipping = total - net; }
+  // name the charges on the Razorpay order too, so its dashboard lists them as delivery / COD fee, not an unnamed extra
+  const label = () => labelFees(rz, { items: net, delivery: total - net - codFee, codFee, total, cod });
+  if (cod) { await label(); return confirm(order, { ...patch, payment_provider: "razorpay-cod" }, "placed"); } // COD
   let paid = rz.status === "paid";
   if (!paid && paymentId) {
     const p = await razorpay.payments.fetch(paymentId).catch(() => null);
     paid = p?.order_id === order.payment_order_id && p.status === "captured";
   }
   if (!paid) return null;
+  await label();
   return confirm(order, { ...patch, payment_id: paymentId || order.payment_id, paid_at: new Date().toISOString() });
 }
 
@@ -101,7 +123,7 @@ router.get("/config", async (_req, res, next) => {
     res.set("Cache-Control", "public, max-age=60");
     res.json({
       shipping: await shippingRules(),
-      payments: { provider: "razorpay", live: paymentsLive, cod: magicCod },
+      payments: { provider: "razorpay", live: paymentsLive, cod: magicCod, codFee: magicCod ? config.codFee : 0 },
       ordersOpen: !ordersOffline && paymentsLive,
       offers: await publicOffers(),
       contact: {
@@ -225,7 +247,6 @@ router.post("/payments/webhook", async (req, res, next) => {
 // We deliver everywhere, so every address is serviceable. Accepts the body whatever content type Razorpay sends,
 // never fails (a failed answer shows "Unable to save details" in Razorpay's window and hides COD), and echoes each
 // address's id, zipcode, state_code and country back exactly as Razorpay sent them: Razorpay matches its addresses on them.
-const COD_FEE = 50; // ₹, added by Razorpay when the shopper picks cash on delivery
 const rawText = express.text({ type: () => true, limit: "64kb" });
 function readBody(req) {
   let b = req.body;
@@ -257,7 +278,7 @@ router.all("/magic/shipping-info", limit(600, TEN_MIN), (req, res, next) => rawT
     shipping_methods: [{
       id: "standard", name: "Standard delivery",
       description: fee ? `3-6 working days. Free on orders of Rs ${freeAbove} or more` : "3-6 working days",
-      serviceable: true, shipping_fee: Math.round(fee * 100), cod: magicCod, cod_fee: magicCod ? COD_FEE * 100 : 0
+      serviceable: true, shipping_fee: Math.round(fee * 100), cod: magicCod, cod_fee: magicCod ? Math.round(config.codFee * 100) : 0
     }]
   }));
   res.json({ addresses });
