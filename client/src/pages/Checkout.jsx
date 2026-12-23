@@ -256,11 +256,7 @@ export default function Checkout() {
           <div className="row"><span>Subtotal</span><span>{formatPrice(t.subtotal)}</span></div>
           {coupon && <div className="row is-off"><span>Coupon {coupon.code}</span><span>−{formatPrice(coupon.discount)}</span></div>}
           <div className="row"><span>Delivery</span><span>{t.shipping ? formatPrice(t.shipping) : "FREE"}</span></div>
-          <div className="row total"><span>{codFee > 0 ? "Total if you pay online" : "Total"}</span><strong>{formatPrice(payNow)}</strong></div>
-          {codFee > 0 && <>
-            <div className="row"><span>Cash on delivery fee</span><span>+{formatPrice(codFee)}</span></div>
-            <div className="row total"><span>Total if you pay on delivery</span><strong>{formatPrice(payNow + codFee)}</strong></div>
-          </>}
+          <div className="row total"><span>Total</span><strong>{formatPrice(payNow)}</strong></div>
           {error && <p className="form-msg is-error">{error}</p>}
           <button className="btn btn-primary btn-block btn-lg" disabled={busy}>
             {busy ? "Processing…" : <><svg viewBox="0 0 24 24" aria-hidden="true" style={{ fill: "currentColor", stroke: "none" }}><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z" /></svg>Continue to secure checkout</>}
