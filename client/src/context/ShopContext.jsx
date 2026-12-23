@@ -37,7 +37,7 @@ export function ShopProvider({ children }) {
         Object.assign(SITE.contact, c); // waHref/telHref read SITE.contact
         setContact({ ...SITE.contact });
       }
-      setShopConfig({ ordersOpen: d.ordersOpen !== false, paymentsLive: !!d.payments?.live, codAvailable: !!d.payments?.cod, codFee: Number(d.payments?.codFee) || 0, offers: d.offers || [] });
+      setShopConfig({ ordersOpen: d.ordersOpen !== false, paymentsLive: !!d.payments?.live, codAvailable: !!d.payments?.cod, offers: d.offers || [] });
     }).catch(() => {});
     return () => { alive = false; };
   }, []);

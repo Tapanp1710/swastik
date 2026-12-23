@@ -60,7 +60,7 @@ export default function Account() {
               {o.items.map((l) => <li key={l.id + l.w + l.vegan}><span>{l.name} · {l.w}{l.vegan ? " · Vegan" : ""} × {l.qty}</span><span>{formatPrice(l.total)}</span></li>)}
             </ul>
             <footer>
-              <span>Total <strong>{formatPrice(o.total)}</strong>{o.codFee > 0 && <small className="muted"> · incl. {formatPrice(o.codFee)} COD fee, pay on delivery</small>}</span>
+              <span>Total <strong>{formatPrice(o.total)}</strong></span>
               {o.tracking && <span className="small">Tracking: <strong>{o.tracking}</strong></span>}
               {waHref() && <a className="link-btn" href={waHref(`Hi Norurey, about my order ${o.orderNumber}:`)} target="_blank" rel="noopener noreferrer">Ask about this order</a>}
             </footer>

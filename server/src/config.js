@@ -43,9 +43,7 @@ export const config = {
   shipping: {
     freeAbove: Number(env.FREE_SHIPPING_ABOVE) || 1000,
     fee: Number(env.SHIPPING_FEE) || 50
-  },
-  // ₹ added when the shopper picks cash on delivery in Razorpay Magic Checkout
-  codFee: Number.isFinite(Number(env.COD_FEE)) && env.COD_FEE !== undefined && env.COD_FEE !== "" ? Number(env.COD_FEE) : 50
+  }
 };
 
 export const paymentsLive = Boolean(config.razorpay.keyId && config.razorpay.keySecret);

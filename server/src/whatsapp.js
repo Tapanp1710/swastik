@@ -7,17 +7,13 @@
    server-only). The WHATSAPP_* env vars still work as a fallback. Without either nothing is sent and nothing breaks. */
 import crypto from "node:crypto";
 import { config } from "./config.js";
-import { getSettings, saveSettings, orderFees } from "./db.js";
+import { getSettings, saveSettings } from "./db.js";
 
 const inr = (n) => "₹" + Number(n).toLocaleString("en-IN");
 const oneLine = (s, max = 300) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, max) || "-";
 const firstName = (o) => oneLine(String(o.customer_name || "").split(" ")[0], 40).replace(/^\(.*$/, "there");
 const itemsLine = (o) => (o.items || []).map((l) => `${l.name} ${l.w}${l.vegan ? " (vegan)" : ""} x${l.qty}`).join(", ");
-const paymentNote = (o) => {
-  if (o.payment_provider !== "razorpay-cod") return "paid online";
-  const { codFee } = orderFees(o);
-  return `cash on delivery${codFee ? `, includes ${inr(codFee)} COD fee` : ""}, please keep ${inr(o.total)} ready`;
-};
+const paymentNote = (o) => (o.payment_provider === "razorpay-cod" ? `cash on delivery, please keep ${inr(o.total)} ready` : "paid online");
 
 /* Template name → body text with {{n}} placeholders → the values for one order. The text is what to submit in
    WhatsApp Manager (category: Utility, language: English). Names can be changed with env vars if Meta asks. */

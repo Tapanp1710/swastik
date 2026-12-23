@@ -45,19 +45,12 @@ catalogue.products = catalogue.products.map((p) => withVeganPrice(p));
 
 // What a coupon took off an order (nothing extra is stored: total = subtotal - coupon + delivery), and its code
 export const orderDiscount = (o) => Math.max(0, o.subtotal + o.shipping - o.total);
-// `shipping` holds every charge added at checkout: the delivery fee plus, for cash on delivery, the COD fee.
-export function orderFees(o) {
-  const extra = Math.max(0, Number(o.shipping) || 0);
-  const codFee = o.payment_provider === "razorpay-cod" ? Math.min(config.codFee, extra) : 0;
-  return { delivery: extra - codFee, codFee };
-}
 export const orderCoupon = (o) => o.items?.[0]?.coupon || null;
 
 export function publicOrder(o) {
   return {
     id: o.id, orderNumber: o.order_number, status: o.status, items: o.items,
     subtotal: o.subtotal, shipping: o.shipping, total: o.total, currency: o.currency, discount: orderDiscount(o), coupon: orderCoupon(o),
-    ...orderFees(o),
     customerName: o.customer_name, createdAt: o.created_at, paidAt: o.paid_at, tracking: o.tracking || null,
     payment: o.payment_provider
   };
