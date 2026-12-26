@@ -103,7 +103,7 @@ Tests: `npm test -w server`.
 ## Brand (from "Norurey brand kit.pdf")
 - Colours (CSS variables in `client/src/styles.css`): Blush Pink #FFD0E5, Hot Pink #EF0065, Deep Burgundy #860024, Tangerine Orange #F77622, Marigold Yellow #FFC702, Olive Gold #C8B740, Deep Olive Green #454411.
 - Fonts: Adumu (English headings) and Glacial Indifference (text), self-hosted in `client/public/fonts` (SIL OFL); Ravi Prakash (Telugu) from Google Fonts.
-- Logos: wide badge `logo.webp` / `logo-lg.webp` / `logo.png`; short "నో" logo for the tab and app icons (`favicon*`, `icon-*`, `apple-touch-icon.png`) and the Razorpay checkout; `og-norurey.png` (link preview) is the badge on marigold. Patterns: `patterns/muggu*.webp`, `patterns/flowers.webp`; flowers `lotus.webp`, `marigold.webp`.
+- Logos: wide badge `logo.webp` / `logo-lg.webp` / `logo.png`; short "నో" logo for the tab and app icons (`favicon*`, `icon-*`, `apple-touch-icon.png`) and the Razorpay checkout; `og-norurey.png` (link preview) is the badge on marigold. Patterns: `patterns/muggu*.webp`, `patterns/flowers.webp`; flowers `lotus.webp`, `marigold.webp`; snacks in the moving bar `ribbon-*.webp`.
 
 ## Customise
 - Contact details, WhatsApp number: Admin → Settings

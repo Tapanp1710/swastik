@@ -283,7 +283,10 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .ribbon:hover .ribbon-track { animation-play-state: paused; }
 .ribbon ul { display: flex; list-style: none; margin: 0; padding: 0; }
 .ribbon li { display: flex; align-items: center; gap: 26px; padding-right: 26px; font-family: var(--display); font-size: 1.12rem; letter-spacing: .02em; white-space: nowrap; }
-.ribbon li::after { content: ""; width: 24px; height: 24px; background: url("/marigold.webp") center / contain no-repeat; }
+/* between the sentences: kajjikaya, laddu and murukku in turn (the negative margin keeps the bar's height unchanged) */
+.ribbon li::after { content: ""; width: 36px; height: 32px; margin-block: -4px; background: url("/ribbon-kajjikaya.webp") center / contain no-repeat; }
+.ribbon li:nth-child(3n+2)::after { background-image: url("/ribbon-laddu.webp"); }
+.ribbon li:nth-child(3n)::after { background-image: url("/ribbon-murukku.webp"); }
 @keyframes ribbon { to { transform: translateX(-50%); } }
 
 /* ---------- Shop ---------- */
