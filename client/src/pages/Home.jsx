@@ -12,9 +12,9 @@ const TELUGU = ["తెలుగు", "Telugu"]; // stable array: FlipWord resta
 const RIBBON = ["Made with love, jaggery & sesame", "Ships across India", null /* free delivery, from the shop settings */, "Made by hand in Hyderabad", "No preservatives"];
 
 const POINTS = [
-  { title: "Made at home", text: "Everything is made by hand in our kitchen in Hyderabad, in small batches." },
-  { title: "No preservatives", text: "Rice flour, ghee, jaggery, sesame and spices. Nothing else goes in." },
-  { title: "Packed the week it's made", text: "Sealed airtight soon after frying, so it reaches you crisp." }
+  { art: "kajjikaya", title: "Made at home", text: "Everything is made by hand in our kitchen in Hyderabad, in small batches." },
+  { art: "laddu", title: "No preservatives", text: "Rice flour, ghee, jaggery, sesame and spices. Nothing else goes in." },
+  { art: "murukku", title: "Packed the week it's made", text: "Sealed airtight soon after frying, so it reaches you crisp." }
 ];
 
 export default function Home() {
@@ -182,7 +182,7 @@ export default function Home() {
             <ol className="story-steps">
               {POINTS.map((p) => (
                 <li key={p.title}>
-                  <img className="story-lotus" src="/lotus.webp" alt="" aria-hidden="true" />
+                  <img className="story-snack" src={`/ribbon-${p.art}.webp`} alt="" aria-hidden="true" />
                   <div>
                     <h3>{p.title}</h3>
                     <p>{p.text}</p>
