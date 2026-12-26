@@ -342,7 +342,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .card-skeleton .card-body span { display: block; height: 14px; border-radius: 99px; }
 .card-skeleton .card-body span:nth-child(1) { width: 40%; } .card-skeleton .card-body span:nth-child(2) { width: 70%; height: 22px; } .card-skeleton .card-body span:nth-child(3) { width: 90%; }
 @keyframes shimmer { to { background-position: -150% 0, 0 0; } }
-.card:hover .card-media .food-photo { transform: scale(1.06); }
+.card-media:hover .food-photo { transform: scale(1.06); }   /* only the photo zooms, and only when the pointer is on it; the card itself stays still */
 .co-thumb .food-photo, .cart-thumb .food-photo { border-radius: 50%; }
 .badge { position: absolute; z-index: 1; left: 50%; bottom: 14px; translate: -50% 0; padding: 5px 12px; border-radius: 3px; background: var(--ivory); color: var(--maroon); font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
 /* "Bestseller", "Festive Special": on the right, centred beside the Telugu and English names together */
@@ -1028,7 +1028,6 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   box-shadow: 0 14px 30px -18px rgba(74, 2, 24, .6);
   transition: transform .45s var(--ease), box-shadow .45s var(--ease);
 }
-.product-grid .card:hover { transform: translateY(-4px); box-shadow: 0 22px 40px -20px rgba(74, 2, 24, .7); }
 .product-grid .card-media { background: var(--ivory-2); }
 .product-grid .card-body { padding: 16px 6px 0; }
 .product-grid .te { color: var(--maroon-deep); }
