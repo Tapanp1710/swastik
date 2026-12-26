@@ -108,7 +108,7 @@ Tests: `npm test -w server`.
 ## Customise
 - Contact details, WhatsApp number: Admin → Settings
 - Shipping rules: `FREE_SHIPPING_ABOVE`, `SHIPPING_FEE` in `server/.env`
-- Products and photos: Admin → Products
+- Products and photos: Admin → Products (the switch at the top shows or hides the descriptions on all product cards)
 - Colours: CSS variables at the top of `client/src/styles.css`
 
 ## Deploy

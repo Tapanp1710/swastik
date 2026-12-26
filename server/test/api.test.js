@@ -96,6 +96,20 @@ test("products are served", async () => {
   assert.match(d.products[0].image, /\.webp$/);
 });
 
+test("descriptions on the product cards can be switched off for all products", async () => {
+  const { saveSettings } = await import("../src/db.js");
+  const get = async () => (await fetch(base + "/products")).json();
+  assert.equal((await get()).showDescriptions, true);   // shown until switched off
+  try {
+    await saveSettings({ product_descriptions: "off" });
+    const d = await get();
+    assert.equal(d.showDescriptions, false);
+    assert.ok(d.products[0].desc);   // the text is kept: the product pop-up still shows it
+  } finally { await saveSettings({ product_descriptions: "on" }); }
+  assert.equal((await get()).showDescriptions, true);
+  assert.equal((await fetch(base + "/admin/product-descriptions", { method: "PUT", headers: { "Content-Type": "application/json" }, body: '{"show":false}' })).status, 401);
+});
+
 test("sitemap lists home, products and policies", async () => {
   const xml = await (await fetch(base.replace("/api", "") + "/sitemap.xml")).text();
   for (const s of ["https://norurey.in/</loc>", "/products/murukulu</loc>", "/refunds</loc>"]) assert.ok(xml.includes(s), s);

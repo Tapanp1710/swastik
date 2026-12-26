@@ -2,7 +2,7 @@ import express, { Router } from "express";
 import crypto from "node:crypto";
 import Razorpay from "razorpay";
 import { config, paymentsLive, magicCod } from "../config.js";
-import { ordersOffline, getProducts, insertOrder, getOrder, getOrderByNumber, getOrderByPaymentOrderId, markPaid, updateOrder, insertMessage, publicOrder, orderDiscount, getSettings, saveSettings, setWaStatus } from "../db.js";
+import { ordersOffline, getProducts, showDescriptions, insertOrder, getOrder, getOrderByNumber, getOrderByPaymentOrderId, markPaid, updateOrder, insertMessage, publicOrder, orderDiscount, getSettings, saveSettings, setWaStatus } from "../db.js";
 import { applyCoupon, publicOffers, createOrderReward } from "../offers.js";
 import { notifyOrder } from "../notify.js";
 import { messageCustomer, verifyWebhook, signatureOk, readWebhook } from "../whatsapp.js";
@@ -111,7 +111,8 @@ async function settle(order, paymentId) {
 router.get("/products", async (_req, res, next) => {
   try {
     res.set("Cache-Control", "public, max-age=60");
-    res.json({ products: await getProducts() });
+    const [products, descriptions] = await Promise.all([getProducts(), showDescriptions()]);
+    res.json({ products, showDescriptions: descriptions });
   } catch (e) { next(e); }
 });
 

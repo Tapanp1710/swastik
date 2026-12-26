@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { formatPrice, packPrice, STOCK_LABEL } from "../config.js";
 import FoodArt from "./FoodArt.jsx";
 
-export default function ProductCard({ product, preferVegan = false, onAdd, onBuy, onView, index = 0 }) {
+export default function ProductCard({ product, preferVegan = false, showDesc = true, onAdd, onBuy, onView, index = 0 }) {
   const [w, setW] = useState(product.variants[0].w);
   const [vegan, setVegan] = useState(preferVegan);
   useEffect(() => { setVegan(preferVegan); }, [preferVegan]); // the shop's Vegan toggle ticks (or clears) the card's own box
@@ -34,7 +34,7 @@ export default function ProductCard({ product, preferVegan = false, onAdd, onBuy
           </div>
           {product.badge && <span className="name-tag">{product.badge}</span>}
         </div>
-        <p className="desc">{product.desc}</p>
+        {showDesc && <p className="desc">{product.desc}</p>}
         <div className="variants" role="radiogroup" aria-label={`${product.name} pack size`}>
           {product.variants.map((v) => (
             <button key={v.w} role="radio" aria-checked={v.w === w} className={"variant" + (v.w === w ? " is-active" : "")} onClick={() => setW(v.w)}>

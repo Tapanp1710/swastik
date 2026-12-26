@@ -1,7 +1,7 @@
 /* Admin portal API. Mounted behind requireAdmin; needs Supabase (sign-in does too). */
 import express, { Router } from "express";
 import crypto from "node:crypto";
-import { supabase, clearProductCache, fromRow, getExtras, saveExtras, getSettings, saveSettings, SETTING_KEYS, appendWaLog, couponUses, sizeKey } from "../db.js";
+import { supabase, clearProductCache, fromRow, getExtras, saveExtras, getSettings, saveSettings, showDescriptions, SETTING_KEYS, appendWaLog, couponUses, sizeKey } from "../db.js";
 import { getCoupons, saveCoupon, readCoupon, couponCode, couponLabel, couponProblem } from "../offers.js";
 import { TEMPLATES, SAMPLE_ORDER, whatsappReady, whatsappStatus, connectWhatsApp, sendText, messageCustomer, toWhatsAppNumber } from "../whatsapp.js";
 import { config, paymentsLive } from "../config.js";
@@ -272,10 +272,17 @@ router.patch("/orders/:id", wrap(async (req, res) => {
 
 /* ---------- Products ---------- */
 router.get("/products", wrap(async (_req, res) => {
-  const [rows, extras] = await Promise.all([q(supabase.from("products").select("*").order("sort_order")), getExtras()]);
+  const [rows, extras, descriptions] = await Promise.all([q(supabase.from("products").select("*").order("sort_order")), getExtras(), showDescriptions({ fresh: true })]);
   // weights with a vegan version but no reduction chosen yet: the portal asks for them
   const veganUnset = veganSizes(rows, extras.veganOff).filter((s) => s.vegan && s.off === null).map((s) => s.size);
-  res.json({ products: rows.map((r) => adminProduct(r, extras)), veganUnset });
+  res.json({ products: rows.map((r) => adminProduct(r, extras)), veganUnset, showDescriptions: descriptions });
+}));
+
+// Descriptions on the shop's product cards: on or off for every product at once (the texts themselves are kept)
+router.put("/product-descriptions", wrap(async (req, res) => {
+  if (typeof req.body?.show !== "boolean") return bad(res, "Choose on or off.");
+  await saveSettings({ product_descriptions: req.body.show ? "on" : "off" });
+  res.json({ showDescriptions: req.body.show });
 }));
 
 // New order after dragging in the product list: every product's id, first to last

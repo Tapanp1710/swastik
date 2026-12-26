@@ -18,7 +18,7 @@ const POINTS = [
 ];
 
 export default function Home() {
-  const { products, categories, productsReady, add, toast, openCart, shipping } = useShop();
+  const { products, categories, productsReady, showDescriptions, add, toast, openCart, shipping } = useShop();
   const ribbon = RIBBON.map((t) => t ?? (shipping.fee ? `Free delivery from ${formatPrice(shipping.freeAbove)}` : "Free delivery"));
   const heroRef = useRef(null), slotRef = useRef(null), flyRef = useRef(null);
   useHeroLogo(heroRef, slotRef, flyRef);
@@ -156,7 +156,7 @@ export default function Home() {
 
           <div className="product-grid">
             {productsReady
-              ? list.map((p, i) => <ProductCard key={p.id} index={i} product={p} onAdd={onAdd} onBuy={onBuy} onView={setViewing} />)
+              ? list.map((p, i) => <ProductCard key={p.id} index={i} product={p} showDesc={showDescriptions} onAdd={onAdd} onBuy={onBuy} onView={setViewing} />)
               : products.map((p) => (   /* soft placeholders while the live list loads, same size as the cards: no jump */
                 <div key={p.id} className="card card-skeleton" aria-hidden="true">
                   <div className="card-media" /><div className="card-body"><span /><span /><span /></div>

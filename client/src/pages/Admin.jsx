@@ -438,7 +438,18 @@ function Products({ go }) {
     } catch (e) { setMsg(`${p.name}: ${e.message}`); }
     setSaving("");
   };
-  const { toast } = useShop();
+  const { toast, setShowDescriptions } = useShop();
+  const [savingDesc, setSavingDesc] = useState(false);
+  const toggleDescriptions = async (show) => {
+    setSavingDesc(true); setMsg("");
+    try {
+      const r = await api("/admin/product-descriptions", { method: "PUT", body: { show } });
+      update((cur) => ({ ...cur, showDescriptions: r.showDescriptions }));
+      setShowDescriptions(r.showDescriptions);   // the shop in this tab follows at once
+      toast(r.showDescriptions ? "Descriptions are on" : "Descriptions are off");
+    } catch (e) { setMsg(`Descriptions weren't changed. ${e.message}`); }
+    setSavingDesc(false);
+  };
   const queue = useRef(Promise.resolve());   // one save at a time, so quick moves can't be stored out of order
   const reorder = useReorder(d?.products.map((p) => p.id) || [], (ids) => {
     setMsg("");
@@ -454,6 +465,12 @@ function Products({ go }) {
       </div>
       <Loading error={error} data={d} />
       {msg && <p className="form-msg is-error">{msg}</p>}
+      {d && (
+        <label className="co-panel desc-switch">
+          <span><strong>Show descriptions on the website</strong><small>For all products at once, in the shop's product section. The full product pop-up always shows them.</small></span>
+          <input type="checkbox" role="switch" checked={d.showDescriptions !== false} disabled={savingDesc} onChange={(e) => toggleDescriptions(e.target.checked)} />
+        </label>
+      )}
       {d?.veganUnset?.length > 0 && <p className="vegan-note is-ask">How much less should the vegan version of <strong>{d.veganUnset.join(", ")}</strong> packs cost? Until you choose, it's the same price. <button type="button" className="link-btn" onClick={() => go("offers")}>Set it in Offers</button></p>}
       <div className="prod-list" ref={reorder.list}>
         {d?.products.map((p) => (

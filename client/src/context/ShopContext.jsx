@@ -16,6 +16,7 @@ function readCart() {
 export function ShopProvider({ children }) {
   const [products, setProducts] = useState(catalogue.products);
   const [productsReady, setProductsReady] = useState(false);   // the bundled list's photos are out of date: the pantry waits for the live list
+  const [showDescriptions, setShowDescriptions] = useState(true);   // on the product cards; switched in Admin → Products
   const [shipping, setShipping] = useState(SITE.shipping);
   const [contact, setContact] = useState(SITE.contact);  // set in Admin → Settings
   const [shopConfig, setShopConfig] = useState({ ordersOpen: true, paymentsLive: false, codAvailable: false, offers: [] });
@@ -27,7 +28,7 @@ export function ShopProvider({ children }) {
   // Products + shipping come from the Node API (backed by Supabase); bundled catalogue is the fallback.
   useEffect(() => {
     let alive = true;
-    api("/products").then((d) => { if (alive && d.products?.length) setProducts(d.products); })
+    api("/products").then((d) => { if (!alive) return; if (d.products?.length) setProducts(d.products); setShowDescriptions(d.showDescriptions !== false); })
       .catch(() => {}).finally(() => { if (alive) setProductsReady(true); });
     api("/config").then((d) => {
       if (!alive) return;
@@ -107,7 +108,7 @@ export function ShopProvider({ children }) {
   const count = useMemo(() => items.reduce((s, l) => s + l.qty, 0), [items]);
 
   const value = {
-    products, productsReady, categories: catalogue.categories, product, shipping, contact, shopConfig,
+    products, productsReady, showDescriptions, setShowDescriptions, categories: catalogue.categories, product, shipping, contact, shopConfig,
     lines, count, totals, expand, add, remove, setQty, setVegan, clear,
     drawerOpen, openCart: () => setDrawerOpen(true), closeCart: () => setDrawerOpen(false),
     toasts, toast, dismissToast, cartBtnRef

@@ -219,6 +219,9 @@ export async function getSettings({ fresh = false } = {}) {
   return settingsCache.data;
 }
 
+// Descriptions on the shop's product cards, all products at once (Admin → Products). Shown until switched off.
+export const showDescriptions = async (opts) => (await getSettings(opts)).product_descriptions !== "off";
+
 export async function saveSettings(patch) {
   const rows = Object.entries(patch)
     .map(([key, value]) => ({ key, value: String(value ?? ""), updated_at: new Date().toISOString() }));
