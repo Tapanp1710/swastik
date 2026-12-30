@@ -196,7 +196,7 @@ export default function Home() {
         </div>
       </section>
 
-      <Reviews />
+      <Reviews onView={setViewing} />
 
       {waHref() && <section className="cta">
         <div className="container cta-inner" data-reveal>

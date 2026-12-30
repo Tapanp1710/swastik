@@ -8,7 +8,7 @@ const STAR = "M12 2l3 6.6 7.2.8-5.4 4.8 1.5 7.1L12 17.7l-6.3 3.6 1.5-7.1L1.8 9.4
 const Stars = () => [1, 2, 3, 4, 5].map((n) => <svg key={n} viewBox="0 0 24 24" aria-hidden="true"><path d={STAR} /></svg>);
 
 /* Three reviews side by side on laptops, two on tablets, one on phones; swipe or use the arrows for the rest */
-export default function Reviews() {
+export default function Reviews({ onView }) {
   const { products } = useShop();
   const track = useRef(null);
   const [at, setAt] = useState({ start: true, end: false });
@@ -28,6 +28,12 @@ export default function Reviews() {
   const move = (dir) => {
     const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     track.current.scrollBy({ left: dir * track.current.clientWidth, behavior: smooth ? "smooth" : "auto" });
+  };
+  // opens the product's pop-up; Cmd/Ctrl-click still opens its own page in a new tab
+  const view = (e, p) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    onView(p);
   };
   const arrow = (dir, label, off) => (
     <button type="button" className="icon-btn" onClick={() => move(dir)} disabled={off} aria-label={label}>
@@ -57,8 +63,12 @@ export default function Reviews() {
                 {r.text && <p className="review-text">{r.text}</p>}
                 {bought.length > 0 && (
                   <div className="review-product">
-                    {bought.map((p) => <span className="review-photo" key={p.id}><FoodArt product={p} /></span>)}
-                    <span>{bought.map((p) => p.name).join(" & ")}</span>
+                    {bought.map((p) => (
+                      <a key={p.id} href={"/products/" + p.id} onClick={(e) => view(e, p)}>
+                        <span className="review-photo" aria-hidden="true"><FoodArt product={p} /></span>
+                        <span className="review-name">{p.name}</span>
+                      </a>
+                    ))}
                   </div>
                 )}
               </li>
