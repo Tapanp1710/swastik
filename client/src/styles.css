@@ -625,8 +625,8 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .contact .section-title { margin-bottom: 20px; }
 /* phone, WhatsApp, Instagram and email as large cards */
 .contact-cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
-.contact-card { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border: 2px solid transparent; border-radius: 16px; background: var(--paper); color: var(--maroon); box-shadow: 0 16px 30px -24px rgba(59, 10, 23, .5); transition: border-color .25s, transform .25s var(--ease); }
-.contact-card:hover, .contact-card:focus-visible { border-color: var(--maroon); transform: translateY(-2px); }
+.contact-card { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border: 2px solid transparent; border-radius: 16px; background: var(--pink); color: var(--maroon); box-shadow: 0 16px 30px -24px rgba(59, 10, 23, .5); transition: border-color .25s, transform .25s var(--ease); }
+.contact-card:hover { border-color: var(--maroon); transform: translateY(-2px); }
 .contact-icon { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--maroon); color: #fff; }
 .contact-icon svg { width: 26px; height: 26px; fill: currentColor; stroke: none; }
 .is-whatsapp .contact-icon { background: #25D366; }
