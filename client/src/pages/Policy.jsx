@@ -4,7 +4,7 @@ import { SITE, formatPrice, waHref, waMessage } from "../config.js";
 import { useMeta } from "../lib/seo.js";
 
 /* Store policies (also what Razorpay checks before switching on live payments). */
-const UPDATED = "13 December 2026";
+const UPDATED = "30 December 2026";
 
 function Contact() {
   const { contact: c } = useShop();
@@ -27,7 +27,7 @@ const PAGES = {
         <h2>Who we are</h2>
         <p>{SITE.brand} is a small home kitchen in Hyderabad, Telangana, making Telugu snacks, sweets and podis in small batches. {SITE.brand} is run by <strong>Kolanu Nithin Reddy</strong>.</p>
         <h2>Ordering</h2>
-        <p>You don't need an account. Razorpay's secure checkout window asks for your name, mobile number (verified with a one-time code) and delivery address. After ordering you get an order number.</p>
+        <p>You don't need an account to order, but you can log in with Google to see your orders in one place. Razorpay's secure checkout window asks for your name, mobile number (verified with a one-time code) and delivery address. After ordering you get an order number.</p>
         <h2>Orders and prices</h2>
         <ul>
           <li>Prices are in Indian rupees (₹) and include applicable taxes. Prices are checked again when you place the order.</li>
@@ -54,15 +54,16 @@ const PAGES = {
           <li><strong>Mobile number</strong>: to contact you about your order (on WhatsApp or by phone).</li>
           <li><strong>Name, delivery address, pincode and optional email</strong>: to deliver your order and send a receipt.</li>
           <li><strong>Order details</strong>: what you bought, amounts and order status.</li>
+          <li><strong>Account details</strong>, only if you log in with Google: your name and email address from Google, and the mobile number you give us. We never see your Google password.</li>
           <li><strong>Messages</strong> you send us, for example on WhatsApp or by email.</li>
         </ul>
         <p>Card, UPI and bank details are entered on our payment partner Razorpay's secure checkout. We never see or store them.</p>
         <h2>How it's stored</h2>
         <p>Your data is stored in our database hosted by Supabase, with access limited to our server and the shop owner. Connections are encrypted (HTTPS). Your browser keeps your cart and checkout details on your device only.</p>
         <h2>Who we share it with</h2>
-        <p>Only the services needed to run the shop: Razorpay (payments and, at checkout, verifying your mobile number and saving your address if you choose), and our courier (your name, address and phone, to deliver).</p>
+        <p>Only the services needed to run the shop: Razorpay (payments and, at checkout, verifying your mobile number and saving your address if you choose), Google (only if you choose to log in with it), and our courier (your name, address and phone, to deliver).</p>
         <h2>Your choices</h2>
-        <p>You can ask us to correct or delete your data at any time. We'll delete it unless we must keep an order record by law (for example, tax records).</p>
+        <p>You can ask us to correct or delete your data, including your account, at any time. We'll delete it unless we must keep an order record by law (for example, tax records).</p>
       </>
     )
   },

@@ -111,6 +111,7 @@ function AdminApp() {
     { id: "orders", label: "Orders", icon: "M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10", badge: newCount, key: "status", def: "new" },   // its filters sit in a row across the top of the Orders page
     { id: "products", label: "Products", icon: "M20 12l-8 8-9-9V3h8l9 9zM7.5 7.5h.01" },
     { id: "offers", label: "Offers", icon: "M19 5L5 19M7 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM17 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" },
+    { id: "customers", label: "Customers", icon: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8" },
     { id: "messages", label: "Messages", icon: "M4 5h16v11H8l-4 4z", badge: summary?.unreadMessages },
     { id: "settings", label: "Settings", icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.3 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.3 2.5h4l.3-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4z", sub: SETTINGS_ROWS, key: "view" }
   ];
@@ -159,6 +160,7 @@ function AdminApp() {
           onFilter={(id) => setParams({ tab: "orders", status: id })} />}
         {tab === "products" && <Products go={open} />}
         {tab === "offers" && <Offers />}
+        {tab === "customers" && <Customers />}
         {tab === "messages" && <Messages />}
         {tab === "settings" && <Settings view={view} go={open} />}
       </section>
@@ -643,6 +645,42 @@ function ProductEditor({ product, onClose, onSaved }) {
 }
 
 /* ---------- Contact messages ---------- */
+// Everyone who has logged in on the website. A customer is added once, at their first login.
+function Customers() {
+  const [d, error] = useLoad("/admin/customers");
+  const [find, setFind] = useState("");
+  const words = find.trim().toLowerCase();
+  const list = d?.customers.filter((c) => !words || String(c.customer_no) === words.replace(/^#/, "") || [c.name, c.email, c.phone].some((v) => (v || "").toLowerCase().includes(words)));
+  return (
+    <>
+      <Loading error={error} data={d} />
+      {d?.customers.length === 0 && <p className="muted center">No customers yet. They appear here after their first login on the website.</p>}
+      {d?.customers.length > 0 && (
+        <>
+          <label className="field customer-find"><span>{d.customers.length} {d.customers.length === 1 ? "customer" : "customers"}</span>
+            <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search by ID, name, phone or email" /></label>
+          {list.length === 0 && <p className="muted center">No customer matches that.</p>}
+          <div className="order-list">
+            {list.map((c) => (
+              <article className="co-panel order-card" key={c.customer_no}>
+                <header>
+                  <div><strong>#{c.customer_no} · {c.name || "No name given"}</strong><p className="muted small">Joined {fmtDate(c.created_at)}</p></div>
+                  <span>{c.orders ? <>{c.orders} {c.orders === 1 ? "order" : "orders"} · <strong>{formatPrice(c.total)}</strong></> : <span className="muted">No orders yet</span>}</span>
+                </header>
+                <footer>
+                  {c.phone ? <a href={telHref(c.phone)}>{c.phone}</a> : <span className="muted small">Phone not given yet</span>}
+                  {c.phone && <a href={`https://wa.me/91${c.phone}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+                  {c.email && <a href={"mailto:" + c.email}>{c.email}</a>}
+                </footer>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
 function Messages() {
   const [d, error, reload, update] = useLoad("/admin/messages");
   const [msg, setMsg] = useState("");

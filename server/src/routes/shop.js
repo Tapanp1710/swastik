@@ -2,7 +2,8 @@ import express, { Router } from "express";
 import crypto from "node:crypto";
 import Razorpay from "razorpay";
 import { config, paymentsLive, magicCod } from "../config.js";
-import { ordersOffline, getProducts, showDescriptions, insertOrder, getOrder, getOrderByNumber, getOrderByPaymentOrderId, markPaid, updateOrder, insertMessage, publicOrder, orderDiscount, getSettings, saveSettings, setWaStatus } from "../db.js";
+import { ordersOffline, getProducts, showDescriptions, insertOrder, getOrder, getOrderByNumber, getOrderByPaymentOrderId, markPaid, updateOrder, insertMessage, publicOrder, orderDiscount, getSettings, saveSettings, setWaStatus, customerLoginOpen } from "../db.js";
+import { readUser } from "../auth.js";
 import { applyCoupon, publicOffers, createOrderReward } from "../offers.js";
 import { notifyOrder } from "../notify.js";
 import { messageCustomer, verifyWebhook, signatureOk, readWebhook } from "../whatsapp.js";
@@ -120,12 +121,13 @@ router.get("/products", async (_req, res, next) => {
 const CONTACT = ["phone", "whatsapp", "email", "address", "hours", "instagram"];
 router.get("/config", async (_req, res, next) => {
   try {
-    const s = await getSettings();
+    const [s, customerLogin] = await Promise.all([getSettings(), customerLoginOpen()]);
     res.set("Cache-Control", "public, max-age=60");
     res.json({
       shipping: await shippingRules(),
       payments: { provider: "razorpay", live: paymentsLive, cod: magicCod, codFee: magicCod ? config.codFee : 0 },
       ordersOpen: !ordersOffline && paymentsLive,
+      customerLogin,
       offers: await publicOffers(),
       contact: {
         ...Object.fromEntries(CONTACT.map((k) => [k, s["contact_" + k] || ""])),
@@ -180,6 +182,7 @@ router.post("/orders", limit(10, TEN_MIN), async (req, res, next) => {
     const total = subtotal - (coupon?.discount || 0);
     if (!razorpay) return bad(res, "Online ordering opens shortly. Please message us on WhatsApp to order.", 503);
     const number = checkoutRef();
+    const user = await readUser(req).catch(() => null);   // logged in: the order shows in their "My orders"; guests order as before
     // Razorpay collects name, phone (OTP) and address, and adds the delivery fee from /magic/shipping-info
     const rzp = await razorpay.orders.create({
       amount: total * 100, currency: "INR", receipt: number, partial_payment: false,
@@ -196,7 +199,8 @@ router.post("/orders", limit(10, TEN_MIN), async (req, res, next) => {
       order_number: number, customer_name: "(Razorpay checkout)", phone: "", email: null,
       address: "", city: null, pincode: "", notes: clean(notes, 400) || null,
       items: lines.map(({ image, ...l }) => ({ ...l, ...(coupon && { coupon: coupon.code }) })), subtotal, shipping: 0, total, currency: "INR",
-      status: "pending", payment_provider: "razorpay", payment_order_id: rzp.id
+      status: "pending", payment_provider: "razorpay", payment_order_id: rzp.id,
+      ...(user && { user_id: user.id })
     });
 
     res.status(201).json({

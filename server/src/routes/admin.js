@@ -375,6 +375,25 @@ router.post("/products/photo", express.raw({ type: ["image/jpeg", "image/png", "
   res.status(201).json({ url: supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl, bytes: webp.length });
 }));
 
+/* ---------- Customers: everyone who has logged in, newest first, with what they've ordered while logged in ---------- */
+async function allRows(build) {   // Supabase returns at most 1,000 rows at a time
+  const rows = [];
+  for (let from = 0; ; from += 1000) {
+    const page = await q(build().range(from, from + 999));
+    rows.push(...page);
+    if (page.length < 1000) return rows;
+  }
+}
+router.get("/customers", wrap(async (_req, res) => {
+  const [customers, orders] = await Promise.all([
+    allRows(() => supabase.from("customers").select("*").order("customer_no", { ascending: false })),
+    allRows(() => supabase.from("orders").select("user_id,total").in("status", SOLD).not("user_id", "is", null).order("id"))
+  ]);
+  const spent = new Map();
+  for (const o of orders) { const s = spent.get(o.user_id) || { orders: 0, total: 0 }; s.orders += 1; s.total += o.total; spent.set(o.user_id, s); }
+  res.json({ customers: customers.map(({ user_id, ...c }) => ({ ...c, ...(spent.get(user_id) || { orders: 0, total: 0 }) })) });
+}));
+
 /* ---------- Contact messages ---------- */
 router.get("/messages", wrap(async (_req, res) => {
   res.json({ messages: await q(supabase.from("contact_messages").select("*").order("created_at", { ascending: false }).limit(200)), canReply: await whatsappReady() });

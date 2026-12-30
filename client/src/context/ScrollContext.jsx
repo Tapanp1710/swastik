@@ -16,7 +16,7 @@ export function ScrollProvider({ children }) {
   // On route change: go to the #hash if there is one, otherwise to the top.
   useEffect(() => {
     const t = setTimeout(() => {
-      const el = location.hash && document.querySelector(location.hash);
+      const el = location.hash && document.getElementById(location.hash.slice(1));   // not a selector: after a login the hash holds other text
       if (el) el.scrollIntoView({ behavior: "smooth" });
       else window.scrollTo(0, 0);
     }, location.hash ? 60 : 0);

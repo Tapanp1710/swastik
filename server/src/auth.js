@@ -1,5 +1,5 @@
-/* Sign-in is Supabase Auth phone OTP (done in the browser). The browser sends its access token;
-   we check it with Supabase and treat numbers listed in ADMIN_PHONES as admins. */
+/* Sign-in is Supabase Auth, done in the browser: Google for customers, email + password for the admin. The browser
+   sends its access token; we check it with Supabase. Only addresses in ADMIN_EMAILS (or ADMIN_PHONES) are admins. */
 import { authClient } from "./db.js";
 import { config } from "./config.js";
 
@@ -17,7 +17,14 @@ export async function readUser(req) {
   if (hit && hit.until > Date.now()) return hit.user;
   const { data, error } = await authClient.auth.getUser(token);
   if (error || !data.user) return null;
-  const user = { id: data.user.id, phone: last10(data.user.phone), email: String(data.user.email || "").toLowerCase() };
+  const u = data.user, meta = u.user_metadata || {};
+  const user = {
+    id: u.id, phone: last10(u.phone),
+    // an address nobody has confirmed proves nothing, so it never counts (sign-ups are open to customers)
+    email: u.email_confirmed_at || u.confirmed_at ? String(u.email || "").toLowerCase() : "",
+    name: String(meta.full_name || meta.name || "").trim().slice(0, 80),
+    google: (u.app_metadata?.providers || []).includes("google")
+  };
   if (seen.size > 500) seen.clear();
   seen.set(token, { user, until: Date.now() + TTL });
   return user;

@@ -6,7 +6,7 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(supabase ? undefined : null); // undefined = still loading
-  const [me, setMe] = useState(null); // { phone, isAdmin } from the server
+  const [me, setMe] = useState(null); // { phone, isAdmin, customer } from the server
 
   useEffect(() => {
     if (!supabase) return;
@@ -26,6 +26,7 @@ export function AuthProvider({ children }) {
     user: session?.user || null,
     phone: (session?.user?.phone || "").slice(-10),
     me,
+    setCustomer: (customer) => setMe((m) => ({ ...m, customer })),
     signOut: () => supabase.auth.signOut()
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

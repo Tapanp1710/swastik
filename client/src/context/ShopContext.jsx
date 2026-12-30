@@ -38,8 +38,8 @@ export function ShopProvider({ children }) {
         Object.assign(SITE.contact, c); // waHref/telHref read SITE.contact
         setContact({ ...SITE.contact });
       }
-      setShopConfig({ ordersOpen: d.ordersOpen !== false, paymentsLive: !!d.payments?.live, codAvailable: !!d.payments?.cod, codFee: Number(d.payments?.codFee) || 0, offers: d.offers || [] });
-    }).catch(() => {});
+      setShopConfig({ ordersOpen: d.ordersOpen !== false, paymentsLive: !!d.payments?.live, codAvailable: !!d.payments?.cod, codFee: Number(d.payments?.codFee) || 0, offers: d.offers || [], customerLogin: Boolean(d.customerLogin) });
+    }).catch(() => { if (alive) setShopConfig((c) => ({ ...c, customerLogin: false })); });
     return () => { alive = false; };
   }, []);
 

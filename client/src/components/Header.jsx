@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useShop } from "../context/ShopContext.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
 import { useScroll } from "../context/ScrollContext.jsx";
 import { SITE } from "../config.js";
 
@@ -16,7 +17,8 @@ export function Brand({ footer = false }) {
 }
 
 export default function Header() {
-  const { count, openCart, cartBtnRef } = useShop();
+  const { count, openCart, cartBtnRef, shopConfig: { customerLogin } } = useShop();
+  const { user } = useAuth();
   const { scrollY } = useScroll();
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -35,6 +37,12 @@ export default function Header() {
         <NavLink to="/about">About</NavLink>
       </nav>
       <div className="header-actions">
+        {(user || customerLogin) && (
+          <Link to="/account" className="login-btn" aria-label={user ? "My account" : "Login"}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+            <span>{user ? "Account" : "Login"}</span>
+          </Link>
+        )}
         <button ref={cartBtnRef} className="cart-btn" aria-label={`Open cart, ${count} items`} onClick={openCart}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2" /><circle cx="10" cy="20" r="1.4" /><circle cx="17" cy="20" r="1.4" /></svg>
           <span className={"cart-count" + (count ? "" : " is-empty")}>{count}</span>

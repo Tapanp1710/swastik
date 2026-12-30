@@ -177,6 +177,47 @@ export async function couponUses(code) {
   return count || 0;
 }
 
+/* ---------- Customers (Google login; supabase/migrations/009_customers.sql) ---------- */
+// The customer's row, created on their first login only. Accounts that didn't come through Google (the admin) have none.
+export async function registerCustomer(user) {
+  if (!supabase || !user.google) return null;
+  const { data, error } = await supabase.rpc("register_customer", { p_user: user.id, p_name: user.name, p_email: user.email });
+  if (error) throw new Error(error.message);
+  return data[0] || null;
+}
+export async function updateCustomer(userId, patch) {
+  if (!supabase) return null;
+  const { data, error } = await supabase.from("customers").update(patch).eq("user_id", userId).select().maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
+}
+export async function customerOrders(userId) {
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("orders").select("*").eq("user_id", userId)
+    .not("status", "in", "(pending,failed)").order("created_at", { ascending: false }).limit(100);
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+// Is customer login ready? Google switched on and sign-ups open in Supabase, and the customers table created.
+// The website shows its Login button only then, so nobody meets a login that doesn't work.
+let loginCache = { at: 0, open: false };
+export async function customerLoginOpen() {
+  if (!supabase) return false;
+  if (Date.now() - loginCache.at < 5 * 60_000) return loginCache.open;
+  let open = false;
+  try {
+    const [r, table] = await Promise.all([
+      fetch(config.supabase.url.replace(/\/$/, "") + "/auth/v1/settings", { headers: { apikey: config.supabase.anonKey || config.supabase.serviceKey }, signal: AbortSignal.timeout(3000) }),
+      supabase.from("customers").select("customer_no").limit(1)
+    ]);
+    const s = r.ok ? await r.json() : {};
+    open = Boolean(s.external?.google && !s.disable_signup && !table.error);
+  } catch (e) { console.error("[customers] login check:", e.message); open = loginCache.open; }
+  loginCache = { at: Date.now(), open };
+  return open;
+}
+
 // WhatsApp log on an order (orders.wa_log): add an entry / update the entry with this WhatsApp message id
 export async function appendWaLog(id, entry) {
   const order = await getOrder(id);
