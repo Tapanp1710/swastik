@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useShop, buyNow } from "../context/ShopContext.jsx";
 import { useScroll } from "../context/ScrollContext.jsx";
@@ -35,6 +35,36 @@ export function VeganSwitch({ line, onChange }) {
     <label className="vegan-pick vegan-switch">
       <input type="checkbox" checked={line.vegan} onChange={(e) => onChange(e.target.checked)} /> Vegan{line.veganSave > 0 && <b>{formatPrice(line.veganSave)} less</b>}
     </label>
+  );
+}
+
+/* Coupon code in the cart: tap to copy it */
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* blocked or missing (some in-app browsers): use the older way */ }
+  const back = document.activeElement, box = document.createElement("textarea");
+  box.value = text; box.readOnly = true; box.style.cssText = "position:fixed;top:0;opacity:0";
+  document.body.append(box);
+  box.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch { /* not supported */ }
+  box.remove();
+  back?.focus?.({ preventScroll: true });
+  return ok;
+}
+function CopyCode({ code }) {
+  const [state, setState] = useState("");
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const copy = async () => {
+    setState(await copyText(code) ? "Copied" : "Failed");
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setState(""), 2000);
+  };
+  return (
+    <button type="button" className={"offer-copy" + (state === "Copied" ? " is-copied" : "")} onClick={copy} aria-label={`Copy code ${code}`}>
+      <strong>{code}</strong><span aria-hidden="true">{state || "Copy"}</span>
+      <span className="sr-only" role="status">{state && `${code}: ${state}`}</span>
+    </button>
   );
 }
 
@@ -116,9 +146,9 @@ export default function CartDrawer() {
         <footer className="drawer-foot">
           <div className="row"><span>Subtotal</span><strong>{formatPrice(t.subtotal)}</strong></div>
           {lines.length > 0 && shopConfig.offers.length > 0 && (
-            <ul className="offers">{shopConfig.offers.map((o) => <li key={o.code}><strong>{o.code}</strong> {o.label}</li>)}</ul>
+            <ul className="offers">{shopConfig.offers.map((o) => <li key={o.code}><CopyCode code={o.code} /><span>{o.label}</span></li>)}</ul>
           )}
-          <p className="muted small">{shopConfig.offers.length > 0 ? "Add your coupon at checkout. " : ""}Delivery calculated at checkout.</p>
+          <p className="muted small">{shopConfig.offers.length > 0 ? "Paste your coupon at checkout. " : ""}Delivery calculated at checkout.</p>
           <button className="btn btn-primary btn-block" disabled={lines.every((l) => l.stock)} onClick={checkout}>Checkout securely</button>
         </footer>
       </aside>

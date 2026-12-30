@@ -515,8 +515,14 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .offers { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; font-size: .88rem; color: var(--ink-2); }
 .coupon .offers { margin: 0; }
 .offers li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.drawer-foot .offers li { display: block; }
+.drawer-foot .offers li { justify-content: flex-start; align-items: center; }
 .offers strong { padding: 1px 7px; border-radius: 3px; border: 1px dashed var(--maroon); color: var(--maroon); letter-spacing: .04em; }
+/* cart: the code is a button that copies it */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.offer-copy { position: relative; flex: none; display: inline-flex; align-items: stretch; min-height: 36px; padding: 0; overflow: hidden; border: 1px dashed var(--maroon); border-radius: 4px; background: none; color: var(--maroon); font: inherit; cursor: pointer; }
+.offer-copy strong { display: flex; align-items: center; padding: 0 9px; border: 0; }
+.offer-copy > span:not(.sr-only) { display: grid; place-items: center; min-width: 4.6em; padding: 0 8px; background: var(--pink); font-size: .8rem; font-weight: 600; transition: background .2s, color .2s; }
+.offer-copy:hover > span:not(.sr-only), .offer-copy.is-copied > span:not(.sr-only) { background: var(--maroon); color: #fff; }
 .co-summary .row.is-off { color: var(--maroon); font-weight: 600; }
 .co-line { display: grid; grid-template-columns: 60px 1fr auto; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
 .co-thumb { position: relative; width: 60px; height: 60px; border-radius: 50%; background: var(--ivory); display: grid; place-items: center; }
