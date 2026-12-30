@@ -32,8 +32,8 @@ async function shippingRules() {
 }
 const shippingFor = (subtotal, r) => (subtotal >= r.freeAbove ? 0 : r.fee);
 
-// Temporary reference for a checkout. The serial order number (NOR260001, …) is given by the database when the
-// order is confirmed (supabase/migrations/007_order_serial.sql), so unpaid checkouts don't use one up.
+// Temporary reference for a checkout. The serial order number (NOR1, NOR2, …) is given by the database when the
+// order is confirmed (supabase/migrations/011_order_serial_short.sql), so unpaid checkouts don't use one up.
 function checkoutRef() {
   const ymd = new Date().toISOString().slice(2, 10).replace(/-/g, "");
   return "CHK-" + ymd + "-" + crypto.randomBytes(3).toString("hex").toUpperCase();
@@ -320,7 +320,7 @@ router.post("/track", limit(10, TEN_MIN), async (req, res, next) => {
   try {
     const number = clean(req.body?.orderNumber, 30).toUpperCase().replace(/[\s-]/g, "");
     const phone = last10(req.body?.phone);
-    const order = /^NOR\d{6,}$/.test(number) && phone.length === 10 ? await getOrderByNumber(number) : null;
+    const order = /^NOR\d+$/.test(number) && phone.length === 10 ? await getOrderByNumber(number) : null;
     if (!order || last10(order.phone) !== phone || ["pending", "failed"].includes(order.status)) {
       return bad(res, "We couldn't find an order with that number and phone. Check both and try again, or message us on WhatsApp.", 404);
     }

@@ -12,14 +12,6 @@ export const STATUS = {
   pending: "Awaiting payment", failed: "Payment failed", placed: "Order received", paid: "Confirmed · preparing",
   shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled"
 };
-// a little fun beside each order's status
-const STATUS_LINE = {
-  placed: "Being made with love, care and strict supervision from ammamma.",
-  paid: "Being made with love, care and strict supervision from ammamma.",
-  shipped: "Your snacks have left home. They promised to call when they reach.",
-  delivered: "It's home! Hide the box before the family finds it.",
-  cancelled: "This one got away. The laddus are a little heartbroken."
-};
 // how the order is paid for, in plain words
 const payLabel = (o) => (o.payment === "razorpay-cod" ? ["Cash on delivery", "is-cod"]
   : o.paidAt ? ["Prepaid · paid online", "is-prepaid"] : ["Payment to be confirmed", ""]);
@@ -150,7 +142,6 @@ export default function Account() {
                 <span className={"status-pill is-" + o.status}>{STATUS[o.status] || o.status}</span>
               </div>
             </header>
-            {STATUS_LINE[o.status] && <p className="order-line">{STATUS_LINE[o.status]}</p>}
             <ul className="order-items">
               {o.items.map((l) => <li key={l.id + l.w + l.vegan}><span>{l.name} · {l.w}{l.vegan ? " · Vegan" : ""} × {l.qty}</span><span>{formatPrice(l.total)}</span></li>)}
             </ul>

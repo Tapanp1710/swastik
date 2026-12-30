@@ -145,8 +145,8 @@ export async function markPaid(id, patch, status = "paid") {
   if (!supabase) {
     const row = memoryOrders.get(id);
     if (!row || !unpaid.includes(row.status)) return null;
-    // same serial numbering as the database trigger in 007_order_serial.sql
-    const serial = "NOR" + new Date().toISOString().slice(2, 4) + String(++memorySerial).padStart(4, "0");
+    // same serial numbering as the database trigger in 011_order_serial_short.sql
+    const serial = "NOR" + ++memorySerial;
     return Object.assign(row, patch, { status, order_number: serial });
   }
   const { data, error } = await supabase.from("orders").update({ ...patch, status })

@@ -52,7 +52,7 @@ export const OWNER_TEMPLATE = {
   params: (o) => [o.order_number, inr(o.total), `${o.customer_name} ${o.phone}`, itemsLine(o), [o.address, o.city, o.pincode].filter(Boolean).join(", ")]
 };
 // Example order: Meta needs a sample of every template, and the admin's test messages use it too
-export const SAMPLE_ORDER = { order_number: "NOR260000", customer_name: "Test Customer", phone: "9876543210", total: 600, payment_provider: "razorpay",
+export const SAMPLE_ORDER = { order_number: "NOR1", customer_name: "Test Customer", phone: "9876543210", total: 600, payment_provider: "razorpay",
   tracking: "DTDC D12345678", address: "12 Sample Street", city: "Hyderabad", pincode: "500001",
   items: [{ name: "Murukulu", w: "250g", qty: 2 }, { name: "Laddulu", w: "250g", qty: 1 }] };
 
