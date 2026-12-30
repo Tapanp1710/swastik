@@ -28,8 +28,7 @@ export default function About() {
     }
   };
   const field = (k) => ({ value: form[k], onChange: (e) => setForm((f) => ({ ...f, [k]: e.target.value })) });
-  const { contact: c, products } = useShop();
-  const aboutPic = products.find((p) => p.id === "laddulu")?.gallery?.[0] || products.find((p) => p.id === "laddulu")?.image;
+  const { contact: c } = useShop();
   useMeta({
     title: "About Norurey — Telugu Home Kitchen in Hyderabad | Contact",
     description: "Norurey is a family kitchen in Hyderabad making authentic Telugu snacks, sweets and podis by hand. Our story, how we cook, FAQs and how to contact us.",
@@ -45,7 +44,7 @@ export default function About() {
         <p>It started with festival cooking at home: murukulu frying, ariselu cooling on banana leaves, podi ground fresh for the week. Friends and neighbours kept asking for a box, so we started selling them. The recipes and the people making them haven't changed.</p>
         <p>We fry in small batches, use rice flour, sesame, jaggery and ghee from local suppliers, and pack everything airtight the same week it's made.</p>
         </div>
-        {aboutPic && <figure className="about-figure" data-reveal="image"><img src={aboutPic} alt="Homemade laddus" /></figure>}
+        <figure className="about-figure" data-reveal="image"><img src="/about-kitchen.webp" alt="A mother pressing murukulu by hand while her child watches" width="1080" height="620" /></figure>
       </section>
 
       <section className="contact container" id="contact">
