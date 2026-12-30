@@ -12,6 +12,21 @@ export const STATUS = {
   pending: "Awaiting payment", failed: "Payment failed", placed: "Order received", paid: "Confirmed · preparing",
   shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled"
 };
+// a little fun beside each order's status
+const STATUS_LINE = {
+  placed: "Being made with love, care and strict supervision from ammamma.",
+  paid: "Being made with love, care and strict supervision from ammamma.",
+  shipped: "Your snacks have left home. They promised to call when they reach.",
+  delivered: "It's home! Hide the box before the family finds it.",
+  cancelled: "This one got away. The laddus are a little heartbroken."
+};
+// how the order is paid for, in plain words
+const payLabel = (o) => (o.payment === "razorpay-cod" ? ["Cash on delivery", "is-cod"]
+  : o.paidAt ? ["Prepaid · paid online", "is-prepaid"] : ["Payment to be confirmed", ""]);
+const charges = (o) => {
+  const extra = [o.delivery > 0 && `${formatPrice(o.delivery)} delivery`, o.codFee > 0 && `${formatPrice(o.codFee)} COD fee`].filter(Boolean).join(" + ");
+  return [extra && `incl. ${extra}`, o.discount > 0 && `${formatPrice(o.discount)} off with ${o.coupon}`].filter(Boolean).join(" · ");
+};
 export const fmtDate = (d) => new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 
 // Google sends people back here with the reason in the address when a login didn't work
@@ -84,7 +99,13 @@ export default function Account() {
 
   useEffect(() => {
     setOrders(null);
-    if (user) api("/me/orders").then((d) => setOrders(d.orders)).catch((e) => setError(e.message));
+    if (!user) return;
+    const load = () => api("/me/orders").then((d) => { setOrders(d.orders); setError(""); }).catch((e) => setError(e.message));
+    load();
+    // coming back to this tab shows the latest status (shipped, delivered…) without a refresh
+    const onShow = () => { if (!document.hidden) load(); };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
   }, [user?.id]);
 
   if (!enabled || (!user && customerLogin === false)) return <Navigate to="/track" replace />;   // customer login isn't switched on
@@ -124,13 +145,17 @@ export default function Account() {
           <article className="co-panel order-card" key={o.id}>
             <header>
               <div><strong>{o.orderNumber}</strong><p className="muted small">{fmtDate(o.createdAt)}</p></div>
-              <span className={"status-pill is-" + o.status}>{STATUS[o.status] || o.status}</span>
+              <div className="order-pills">
+                <span className={"pay-pill " + payLabel(o)[1]}>{payLabel(o)[0]}</span>
+                <span className={"status-pill is-" + o.status}>{STATUS[o.status] || o.status}</span>
+              </div>
             </header>
+            {STATUS_LINE[o.status] && <p className="order-line">{STATUS_LINE[o.status]}</p>}
             <ul className="order-items">
               {o.items.map((l) => <li key={l.id + l.w + l.vegan}><span>{l.name} · {l.w}{l.vegan ? " · Vegan" : ""} × {l.qty}</span><span>{formatPrice(l.total)}</span></li>)}
             </ul>
             <footer>
-              <span>Total <strong>{formatPrice(o.total)}</strong>{o.codFee > 0 && <small className="muted"> · incl. {formatPrice(o.codFee)} COD fee, pay on delivery</small>}</span>
+              <span>Total <strong>{formatPrice(o.total)}</strong>{charges(o) && <small className="muted"> · {charges(o)}</small>}</span>
               {o.tracking && <span className="small">Tracking: <strong>{o.tracking}</strong></span>}
               {waHref() && <a className="link-btn" href={waHref(`Hi Norurey, about my order ${o.orderNumber}:`)} target="_blank" rel="noopener noreferrer">Ask about this order</a>}
             </footer>

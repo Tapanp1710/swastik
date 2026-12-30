@@ -1161,6 +1161,10 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .account-details { margin-bottom: 28px; }
 .account-details .hero-ctas { margin: 0; }
 .account-orders { font-size: 1.7rem; margin: 0 0 14px; }
+.order-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pay-pill { display: inline-block; padding: 3px 10px; border-radius: 3px; border: 1px solid var(--maroon); font-size: .72rem; font-weight: 700; letter-spacing: .04em; white-space: nowrap; color: var(--maroon); }
+.pay-pill.is-prepaid { background: var(--maroon); color: var(--ivory); }
+.order-line { margin: 12px 0 0; padding: 10px 14px; border-radius: var(--r); background: var(--ivory-2); color: var(--ink); font-weight: 600; }
 .no-orders h3 { font-size: 1.6rem; margin: 0 0 12px; overflow-wrap: anywhere; }
 .no-orders p { margin: 0 0 22px; }
 .customer-find { max-width: 420px; }
