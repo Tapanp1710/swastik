@@ -1157,6 +1157,8 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .account-details { margin-bottom: 28px; }
 .account-details .hero-ctas { margin: 0; }
 .account-orders { font-size: 1.7rem; margin: 0 0 14px; }
+.no-orders h3 { font-size: 1.6rem; margin: 0 0 12px; overflow-wrap: anywhere; }
+.no-orders p { margin: 0 0 22px; }
 .customer-find { max-width: 420px; }
 @media (max-width: 760px) {
   .login-btn { width: 42px; height: 42px; padding: 0; }

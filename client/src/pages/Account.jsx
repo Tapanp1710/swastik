@@ -91,12 +91,13 @@ export default function Account() {
   if (loading || (!user && customerLogin === undefined)) return <div className="auth container"><p className="muted center">Loading…</p></div>;
   if (!user) return <GoogleLogin />;
   const c = me?.customer;
+  const firstName = c?.name.trim().split(/\s+/)[0];
 
   return (
     <div className="account container">
       <div className="account-head">
         <div>
-          <h1 className="section-title">{c?.name ? `Hello, ${c.name.split(" ")[0]}` : "My account"}</h1>
+          <h1 className="section-title">{firstName ? `Hello, ${firstName}` : "My account"}</h1>
           {c && <p className="muted">Customer ID <strong>{c.number}</strong> · {c.email}{c.phone && <> · {c.phone} <button className="link-btn" onClick={() => setEditing(true)}>Edit</button></>}</p>}
           {!c && <p className="muted">{user.email}</p>}
         </div>
@@ -112,9 +113,9 @@ export default function Account() {
       {error && <p className="form-msg is-error">{error}</p>}
       {!orders && !error && <p className="muted">Loading your orders…</p>}
       {orders?.length === 0 && (
-        <div className="co-panel center">
-          <p>No orders yet. Orders you place while logged in will show here.</p>
-          <p className="muted small">Ordered as a guest before? <Link to="/track">Track your order</Link></p>
+        <div className="co-panel center no-orders">
+          <h3>{firstName ? `${firstName}, are you not hungry?` : "Are you not hungry?"}</h3>
+          <p>No orders yet! This page is emptier than a laddu box after the relatives leave.</p>
           <Link to="/#shop" className="btn btn-primary">Go to the shop</Link>
         </div>
       )}
