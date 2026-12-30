@@ -5,16 +5,29 @@ import { useScroll } from "../context/ScrollContext.jsx";
 import { formatPrice } from "../config.js";
 import FoodArt from "./FoodArt.jsx";
 
-export function EmptyJar() {
-  return (
-    <svg viewBox="0 0 80 100" aria-hidden="true">
-      <rect x="22" y="8" width="36" height="12" rx="3" fill="#EF0065" />
-      <path d="M18 24h44c4 0 6 3 6 7v56c0 5-4 9-9 9H21c-5 0-9-4-9-9V31c0-4 2-7 6-7z" fill="#FFF7EF" stroke="#F77622" strokeWidth="2" />
-      <rect x="12" y="46" width="56" height="24" rx="3" fill="#F77622" />
-      <text x="40" y="62" textAnchor="middle" fontSize="9" fontWeight="700" fill="#FFD0E5">Norurey</text>
-    </svg>
-  );
-}
+export // An empty woven basket in the brand colours, with a pink cloth over the rim
+const EmptyBasket = () => (
+  <svg viewBox="0 0 200 172" aria-hidden="true">
+    <defs>
+      <pattern id="basket-weave" width="24" height="18" patternUnits="userSpaceOnUse">
+        <rect width="24" height="18" fill="#C9500A" />
+        <rect x=".8" y=".8" width="14" height="7.4" rx="3.2" fill="#F77622" /><rect x="16.4" y=".8" width="6.8" height="7.4" rx="2.4" fill="#FFA45C" />
+        <rect x="12.8" y="9.8" width="14" height="7.4" rx="3.2" fill="#F77622" /><rect x="-11.2" y="9.8" width="14" height="7.4" rx="3.2" fill="#F77622" /><rect x="4.4" y="9.8" width="6.8" height="7.4" rx="2.4" fill="#FFA45C" />
+      </pattern>
+    </defs>
+    <ellipse cx="100" cy="163" rx="62" ry="6" fill="#860024" opacity=".14" />
+    <path d="M36 78C36 -16 164 -16 164 78" fill="none" stroke="#860024" strokeWidth="10" strokeLinecap="round" />
+    <path d="M36 78C36 -16 164 -16 164 78" fill="none" stroke="#FFD0E5" strokeWidth="4" strokeDasharray="7 8" />
+    <path d="M26 80L43 146Q46 160 60 160H140Q154 160 157 146L174 80Z" fill="url(#basket-weave)" />
+    <path d="M42.5 143L43 146Q46 160 60 160H140Q154 160 157 146L157.5 143Q100 153 42.5 143Z" fill="#860024" />
+    <ellipse cx="100" cy="80" rx="74" ry="17" fill="#4A0218" />
+    <path d="M36 84Q100 62 164 84Q140 97 100 97T36 84Z" fill="#860024" opacity=".55" />
+    <path d="M46 91.6 L52 92.9 L58 94.0 L64 94.9 L70 95.5 L76 96.1 L82 96.5 L88 96.8 L94 96.9 L100 97.0 L106 96.9 L112 96.8 L118 96.5 L124 96.1 L130 95.5 L136 94.9 L142 94.0 L148 92.9 L154 91.6 L154 102.6 Q145 121.5 136 111.9 Q127 123.8 118 113.5 Q109 124.9 100 114.0 Q91 124.9 82 113.5 Q73 123.8 64 111.9 Q55 121.5 46 102.6 Z" fill="#FFD0E5" stroke="#EC0868" strokeWidth="1.6" strokeLinejoin="round" />
+    <g fill="#F77622"><circle cx="55" cy="106.5" r="2.3" /><circle cx="73" cy="108.8" r="2.3" /><circle cx="91" cy="109.9" r="2.3" /><circle cx="109" cy="109.9" r="2.3" /><circle cx="127" cy="108.8" r="2.3" /><circle cx="145" cy="106.5" r="2.3" /></g>
+    <ellipse cx="100" cy="80" rx="74" ry="17" fill="none" stroke="#860024" strokeWidth="6" />
+    <ellipse cx="100" cy="80" rx="74" ry="17" fill="none" stroke="#FFB52E" strokeWidth="1.8" strokeDasharray="5 6" />
+  </svg>
+);
 
 /* Vegan reminder (cart + checkout): shown while any sweet in the order isn't vegan yet */
 const andList = new Intl.ListFormat("en", { type: "conjunction" });
@@ -115,7 +128,7 @@ export default function CartDrawer() {
         <div className="cart-lines">
           {lines.length === 0 ? (
             <div className="cart-empty">
-              <div className="cart-empty-art"><EmptyJar /></div>
+              <div className="cart-empty-art"><EmptyBasket /></div>
               <p><strong>Your cart is empty</strong></p>
               <p className="muted">Add something from the shop.</p>
               <Link to="/#shop" className="btn btn-outline" onClick={closeCart}>Start shopping</Link>

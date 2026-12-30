@@ -10,7 +10,7 @@ import Reviews from "../components/Reviews.jsx";
 
 const TELUGU = ["తెలుగు", "Telugu"]; // stable array: FlipWord restarts its timer when this changes
 
-const RIBBON = ["Made with love, jaggery & sesame", "Ships across India", null /* free delivery, from the shop settings */, "Made by hand in Hyderabad", "No preservatives"];
+const RIBBON = ["No palm oil", "Ships across India", null /* free delivery, from the shop settings */, "Made by hand in Hyderabad", "No preservatives"];
 
 const POINTS = [
   { art: "kajjikaya", title: "Made at home", text: "Everything is made by hand in our kitchen in Hyderabad, in small batches." },
@@ -111,11 +111,11 @@ export default function Home() {
         <img src="/logo-lg.webp" alt="" width="633" height="480" />
       </Link>
 
-      {/* ribbon: the promises, scrolling (listed twice so the loop is seamless; the copy is hidden from screen readers) */}
+      {/* ribbon: the promises, scrolling (listed four times so the loop has no gap on wide screens; the copies are hidden from screen readers) */}
       <div className="ribbon" aria-label="Why Norurey">
         <div className="ribbon-track">
-          {[0, 1].map((n) => (
-            <ul key={n} aria-hidden={n === 1}>
+          {[0, 1, 2, 3].map((n) => (
+            <ul key={n} aria-hidden={n > 0}>
               {ribbon.map((t) => <li key={t}>{t}</li>)}
             </ul>
           ))}
