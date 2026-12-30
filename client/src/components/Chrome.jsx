@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useShop } from "../context/ShopContext.jsx";
-import { SITE, telHref, waHref, waMessage } from "../config.js";
+import { SITE, igHref, telHref, waHref, waMessage } from "../config.js";
 import { Brand } from "./Header.jsx";
 
 export function Toasts() {
@@ -64,6 +64,7 @@ export function Footer() {
           {c.phone && <a href={telHref(c.phone)}>{c.phone}</a>}
           {waHref() && <a href={waHref(waMessage("contact"))} target="_blank" rel="noopener noreferrer">WhatsApp us</a>}
           {c.email && <a href={"mailto:" + c.email}>{c.email}</a>}
+          <a href={igHref()} target="_blank" rel="noopener noreferrer">Instagram</a>
           <span>{c.address}</span>
         </div>
         <div>

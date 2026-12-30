@@ -217,13 +217,9 @@ export default function Checkout() {
 
       <form className="co-grid" onSubmit={pay} noValidate>
         <div className="co-panel co-form">
-          <h2>Delivery and payment</h2>
-          <p className="muted">When you continue, a secure Razorpay window opens. Enter your mobile number (verified with a one-time code) and delivery address. Saved addresses fill in automatically. Pay online with UPI, card or net banking{shopConfig.codAvailable ? `, or choose cash on delivery with a ${formatPrice(shopConfig.codFee)} COD fee` : ""}. Order updates come to that number on WhatsApp.</p>
-          <label className="field"><span>Order notes</span><input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={400} placeholder="Less spicy, gift message…" /></label>
-
-          <div className="pay-methods" aria-hidden="true">
-            <span>UPI</span><span>Cards</span><span>Net Banking</span><span>Wallets</span>
-          </div>
+          <h2><label htmlFor="order-notes">Order notes</label></h2>
+          <p className="muted" id="order-notes-help">Anything we should know while making your order? This is optional.</p>
+          <div className="field"><textarea id="order-notes" aria-describedby="order-notes-help" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={400} placeholder="Less spicy, more spicy, gift message…" /></div>
         </div>
 
         <aside className="co-panel co-summary">

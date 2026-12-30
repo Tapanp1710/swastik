@@ -54,7 +54,7 @@ const PAGES = {
           <li><strong>Mobile number</strong>: to contact you about your order (on WhatsApp or by phone).</li>
           <li><strong>Name, delivery address, pincode and optional email</strong>: to deliver your order and send a receipt.</li>
           <li><strong>Order details</strong>: what you bought, amounts and order status.</li>
-          <li><strong>Messages</strong> you send through the contact form.</li>
+          <li><strong>Messages</strong> you send us, for example on WhatsApp or by email.</li>
         </ul>
         <p>Card, UPI and bank details are entered on our payment partner Razorpay's secure checkout. We never see or store them.</p>
         <h2>How it's stored</h2>

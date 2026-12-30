@@ -6,6 +6,7 @@ import { waHref, waMessage, formatPrice, SITE } from "../config.js";
 import ProductCard from "../components/ProductCard.jsx";
 import ProductModal from "../components/ProductModal.jsx";
 import FlipWord from "../components/FlipWord.jsx";
+import Reviews from "../components/Reviews.jsx";
 
 const TELUGU = ["తెలుగు", "Telugu"]; // stable array: FlipWord restarts its timer when this changes
 
@@ -194,6 +195,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <Reviews />
 
       {waHref() && <section className="cta">
         <div className="container cta-inner" data-reveal>

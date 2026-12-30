@@ -7,6 +7,7 @@ export const SITE = {
   brand: "Norurey",
   tagline: "Authentic Telugu Homemade Food",
   domain: "norurey.in",
+  instagram: "https://www.instagram.com/norurey.in/", // used unless another link is set in Admin → Settings
   currencySymbol: "₹",
   shipping: { freeAbove: 1000, fee: 50 }, // display defaults; the server's values are authoritative
   contact: { phone: "", whatsapp: "", email: "", address: "Hyderabad, Telangana, India", hours: "", instagram: "" }
@@ -20,6 +21,13 @@ export const formatPrice = (n) => SITE.currencySymbol + Number(n).toLocaleString
 // a pack's price; the vegan version's ("vp") is a little lower where a product has one
 export const packPrice = (v, vegan) => (vegan && v.vp) || v.p;
 export const telHref = (p) => "tel:" + String(p).replace(/\s/g, "");
+// Indian numbers read the same everywhere: +91 98765 43210; anything else is shown as typed
+export const showPhone = (p) => {
+  const n = digits(p).replace(/^(?:91|0)(?=\d{10}$)/, "");
+  return n.length === 10 ? `+91 ${n.slice(0, 5)} ${n.slice(5)}` : String(p);
+};
+export const igHref = () => SITE.contact.instagram || SITE.instagram;
+export const igName = () => "@" + (igHref().match(/instagram\.com\/([\w.]+)/i)?.[1] || SITE.brand);
 // shop WhatsApp: the WhatsApp number, else the phone; 10-digit numbers get +91
 export const waNumber = () => {
   const n = digits(SITE.contact.whatsapp || SITE.contact.phone);
