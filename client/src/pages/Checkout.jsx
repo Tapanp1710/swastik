@@ -159,8 +159,12 @@ export default function Checkout() {
           </svg>
           <h1>Thank you, {done.customerName.split(" ")[0]}!</h1>
           {done.status === "placed" && done.payment === "razorpay-cod"
-            ? <p className="lead">Your order <strong>{done.orderNumber}</strong> is confirmed. Please keep {formatPrice(done.total)} ready to pay on delivery{done.codFee > 0 ? ` (includes the ${formatPrice(done.codFee)} cash on delivery fee)` : ""}.</p>
+            ? <p className="lead">Your order <strong>{done.orderNumber}</strong> is confirmed. Please keep {formatPrice(done.total)} ready to pay on delivery.</p>
             : <p className="lead">Your order <strong>{done.orderNumber}</strong> is confirmed. We'll confirm on WhatsApp or phone before it ships.</p>}
+          <p className="shot-note">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1.5 1.5 0 0 1 1.5 1.5V18a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 18V9.5A1.5 1.5 0 0 1 4 8z" /><circle cx="12" cy="13.5" r="3.5" /></svg>
+            <span>Please take a screenshot of this page now, so you have your order number.</span>
+          </p>
           <div className="success-lines">
             {done.items.map((l) => (
               <div className="row" key={l.id + l.w + l.vegan}><span>{l.name} · {l.w}{l.vegan ? " · Vegan" : ""} × {l.qty}</span><span>{formatPrice(l.total)}</span></div>
@@ -170,7 +174,7 @@ export default function Checkout() {
             {done.codFee > 0 && <div className="row"><span>Cash on delivery fee</span><span>{formatPrice(done.codFee)}</span></div>}
             <div className="row total"><span>{done.payment === "razorpay-cod" ? "Total to pay on delivery" : "Total paid"}</span><strong>{formatPrice(done.total)}</strong></div>
           </div>
-          <p className="muted small">Save your order number. We'll message you on WhatsApp when your order ships.</p>
+          <p className="muted small">We'll message you on WhatsApp when your order ships.</p>
           <div className="hero-ctas center">
             <Link to="/#shop" className="btn btn-primary">Continue shopping</Link>
             {waHref() && <a className="btn btn-outline" href={waHref(msg)} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>}
