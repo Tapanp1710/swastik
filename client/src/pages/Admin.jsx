@@ -112,7 +112,6 @@ function AdminApp() {
     { id: "products", label: "Products", icon: "M20 12l-8 8-9-9V3h8l9 9zM7.5 7.5h.01" },
     { id: "offers", label: "Offers", icon: "M19 5L5 19M7 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM17 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" },
     { id: "customers", label: "Customers", icon: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8" },
-    { id: "messages", label: "Messages", icon: "M4 5h16v11H8l-4 4z", badge: summary?.unreadMessages },
     { id: "settings", label: "Settings", icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.3 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.3 2.5h4l.3-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4z", sub: SETTINGS_ROWS, key: "view" }
   ];
   const current = nav.find((x) => x.id === tab) || nav[0];
@@ -161,7 +160,6 @@ function AdminApp() {
         {tab === "products" && <Products go={open} />}
         {tab === "offers" && <Offers />}
         {tab === "customers" && <Customers />}
-        {tab === "messages" && <Messages />}
         {tab === "settings" && <Settings view={view} go={open} />}
       </section>
     </div>
@@ -189,7 +187,6 @@ function Dashboard({ d, error, go }) {
         <div className="stat"><span>Last 7 days</span><strong>{n(d.week.orders)}</strong><small>{formatPrice(d.week.revenue)}</small></div>
         <div className="stat"><span>Last 30 days</span><strong>{n(d.last30.orders)}</strong><small>{formatPrice(d.last30.revenue)}</small></div>
         <button className="stat is-link" onClick={() => go("orders", { status: "all" })}><span>All time</span><strong>{n(d.allTime)}</strong><small>since the shop opened</small></button>
-        <button className="stat is-link" onClick={() => go("messages")}><span>Messages</span><strong>{d.unreadMessages}</strong><small>not handled yet</small></button>
       </div>
 
       <section className="co-panel">
@@ -644,7 +641,6 @@ function ProductEditor({ product, onClose, onSaved }) {
   );
 }
 
-/* ---------- Contact messages ---------- */
 // Everyone who has logged in on the website. A customer is added once, at their first login.
 function Customers() {
   const [d, error] = useLoad("/admin/customers");
@@ -678,58 +674,6 @@ function Customers() {
         </>
       )}
     </>
-  );
-}
-
-function Messages() {
-  const [d, error, reload, update] = useLoad("/admin/messages");
-  const [msg, setMsg] = useState("");
-  const toggle = async (m) => {
-    try {
-      const r = await api("/admin/messages/" + m.id, { method: "PATCH", body: { handled: !m.handled } });
-      update((cur) => ({ messages: cur.messages.map((x) => (x.id === m.id ? r.message : x)) }));
-    } catch (e) { setMsg(e.message); }
-  };
-  return (
-    <>
-      <Loading error={error} data={d} />
-      {msg && <p className="form-msg is-error">{msg}</p>}
-      {d?.messages.length === 0 && <p className="muted center">No messages yet.</p>}
-      <div className="order-list">
-        {d?.messages.map((m) => (
-          <article className={"co-panel order-card" + (m.handled ? " is-done" : "")} key={m.id}>
-            <header>
-              <div><strong>{m.name}</strong><p className="muted small">{fmtDate(m.created_at)}</p></div>
-              <button className="btn btn-outline" onClick={() => toggle(m)}>{m.handled ? "Mark as new" : "Mark handled"}</button>
-            </header>
-            <p className="message-text">{m.message}</p>
-            {d.canReply && m.message.startsWith("WhatsApp: ") && Date.now() - new Date(m.created_at) < 864e5 && <Reply id={m.id} onSent={reload} />}
-            <footer>
-              {m.phone && <a href={telHref(m.phone)}>{m.phone}</a>}
-              {m.phone && <a href={`https://wa.me/91${m.phone.replace(/\D/g, "").slice(-10)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
-              {m.email && <a href={"mailto:" + m.email}>{m.email}</a>}
-            </footer>
-          </article>
-        ))}
-      </div>
-    </>
-  );
-}
-
-// Answer a customer's WhatsApp message (WhatsApp allows this for 24 hours after they write)
-function Reply({ id, onSent }) {
-  const [text, setText] = useState("");
-  const [msg, setMsg] = useState("");
-  const send = async (e) => {
-    e.preventDefault(); setMsg("Sending…");
-    try { await api(`/admin/messages/${id}/reply`, { method: "POST", body: { text } }); setText(""); setMsg("Sent."); onSent(); }
-    catch (err) { setMsg(err.message); }
-  };
-  return (
-    <form className="coupon" onSubmit={send}>
-      <div className="coupon-row is-reply"><input value={text} onChange={(e) => setText(e.target.value)} placeholder="Reply on WhatsApp" aria-label="Reply on WhatsApp" maxLength={2000} /><button className="btn btn-primary" disabled={!text.trim() || msg === "Sending…"}>Send</button></div>
-      {msg && <p className="muted small">{msg}</p>}
-    </form>
   );
 }
 
@@ -903,7 +847,7 @@ function WhatsAppBusiness() {
   return (
     <section className="co-panel settings-pw wa-business">
       <h2>WhatsApp Business messages</h2>
-      <p className="muted small">Customers get WhatsApp messages when their order is confirmed, shipped, delivered or cancelled, and you get every new order. Their replies appear in Messages, where you can answer them.</p>
+      <p className="muted small">Customers get WhatsApp messages when their order is confirmed, shipped, delivered or cancelled, and you get every new order. Replies to that number aren't shown in this portal.</p>
       <ul className="setup-list">
         {row(wa.ready && !wa.error, wa.error ? `Meta says: ${wa.error}` : wa.ready ? `Connected${wa.phone ? `: ${wa.phone.verified_name || ""} ${wa.phone.display_phone_number}` : ""}` : "Not connected yet: follow the steps below")}
         {wa.ready && row(approved === wa.templates.length, `${approved} of ${wa.templates.length} message templates approved by Meta`)}
