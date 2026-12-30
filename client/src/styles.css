@@ -680,7 +680,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 .account, .admin { padding-top: calc(var(--header-h) + 36px); padding-bottom: 96px; min-height: 80vh; }
 .account-head, .admin-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 24px; }
 .account-head .section-title, .admin-head .section-title { margin: 0; font-size: clamp(2rem, 4vw, 3rem); }
-.account-head .muted { margin: 4px 0 0; }
+.account-head .muted { margin: 16px 0 0; }
 .account-head .hero-ctas { margin: 0; }
 .order-list { display: grid; gap: 12px; }
 .order-card { padding: 18px 22px; animation: none; }
